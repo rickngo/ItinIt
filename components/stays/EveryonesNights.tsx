@@ -1,12 +1,20 @@
 import { type ReactNode, useRef } from "react";
-import { daysBetween, formatDate, guests, type Stay, stayStatus, type Trip } from "@/lib/model";
+import {
+  type TravelerId,
+  daysBetween,
+  formatDate,
+  guests,
+  type Stay,
+  stayStatus,
+  type Trip,
+} from "@/lib/model";
 import { inParts } from "../travelers/PeopleMarks";
 import { useColumns } from "../ui/hooks/useColumns";
 import { type Night, NightCell } from "./NightCell";
 import { checkOutsOn, Departure, leavesAfter, type NightsProps, useNightDrag } from "./NightStrip";
 import { firstOf, sure } from "@/lib/sure";
 
-type Block = { id: string; column: number; nights: Night[]; stay?: Stay; people: string[] };
+type Block = { id: string; column: number; nights: Night[]; stay?: Stay; people: TravelerId[] };
 
 function blocksOf(trip: Trip, week: Night[]): Block[] {
   const stays = week.flatMap((night, column) =>

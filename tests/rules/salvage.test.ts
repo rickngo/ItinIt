@@ -2,12 +2,13 @@ import { expect, test } from "vitest";
 import { type RecordKind, decodeTrip, type TimeRange, type Trip, validateTrip } from "../../lib/model";
 import { salvageTrip } from "../../lib/planning";
 import { everyDetail } from "../everyDetail";
+import { idFor } from "../ids";
 
 type Fields = Record<string, unknown>;
 const years = (time: TimeRange) => JSON.parse(JSON.stringify(time).replaceAll('"2027', '"2029')) as TimeRange;
 /** The trip as it would arrive after this change, which no form or save allows. */
 function broken(change: (trip: Trip) => void) {
-  const trip = everyDetail("me");
+  const trip = everyDetail();
   change(trip);
   const saved: unknown = JSON.parse(JSON.stringify(trip));
   expect(() => decodeTrip(saved)).toThrow();
@@ -15,7 +16,7 @@ function broken(change: (trip: Trip) => void) {
 }
 const put = (record: object, fields: Fields) => void Object.assign(record, fields);
 const of = <K extends RecordKind>(trip: Trip, kind: K, id: string) =>
-  (trip[kind] as Trip[K][number][]).find((r) => r.id === id)!;
+  (trip[kind] as Trip[K][number][]).find((r) => r.id === idFor(id))!;
 const late = (record: { time: TimeRange }) => put(record, { time: years(record.time) });
 const ids = (trip: Trip, kind: "visits" | "stays" | "transport" | "dayIdeas" | "separatePlans") =>
   trip[kind].map((r) => r.id);
@@ -29,10 +30,10 @@ test("only the plan that breaks a rule is left out, by its name", () => {
     ["Tokyo → Nara", (t) => put(of(t, "transport", "j2").legs[1]!.pending!, { arrivalDate: "2027-04-01" })],
     ["Transport", (t) => put(of(t, "transport", "j1"), { legs: null })],
     ["Night without a stay", (t) => put(of(t, "nightOverrides", "n1"), { day: "2029-01-01" })],
-    ["Night without a stay", (t) => put(of(t, "nightOverrides", "n1"), { id: "a1" })],
+    ["Night without a stay", (t) => put(of(t, "nightOverrides", "n1"), { id: idFor("a1") })],
     ["Apart", (t) => put(of(t, "separatePlans", "s1"), { paths: null })],
   ];
-  const whole = everyDetail("me");
+  const whole = everyDetail();
   const count = (trip: Trip) =>
     ids(trip, "visits").length +
     ids(trip, "stays").length +
@@ -62,11 +63,13 @@ test("what can still be read of a damaged plan is shown", () => {
 test("what belonged to a damaged plan stays on the itinerary", () => {
   const parent = broken((t) => late(of(t, "visits", "v1")))!;
   expect(parent.plans.map((p) => p.title)).toEqual(["Museum"]);
-  expect(parent.trip.visits.find((v) => v.id === "v2")!.parentId).toBeUndefined();
-  expect(ids(parent.trip, "dayIdeas")).toEqual(["i1", "i2"]);
+  expect(parent.trip.visits.find((v) => v.id === idFor("v2"))!.parentId).toBeUndefined();
+  expect(ids(parent.trip, "dayIdeas")).toEqual([idFor("i1"), idFor("i2")]);
   const separatePlans = broken((t) => late(of(t, "separatePlans", "s1")))!;
   expect(separatePlans.plans.map((p) => p.title)).toEqual(["Apart"]);
-  expect(ids(separatePlans.trip, "visits")).toEqual(["v1", "v2", "v3", "v4"]);
+  expect(new Set(ids(separatePlans.trip, "visits"))).toEqual(
+    new Set(["v1", "v2", "v3", "v4"].map((name) => idFor(name))),
+  );
   expect(separatePlans.trip.visits.some((v) => v.pathId)).toBe(false);
 });
 

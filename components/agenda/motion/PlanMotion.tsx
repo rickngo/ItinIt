@@ -1,11 +1,11 @@
 import { Component, type RefObject } from "react";
-import type { AgendaItem, Trip } from "@/lib/model";
+import type { TravelerId, AgendaItem, Trip } from "@/lib/model";
 import { changedPlans, movedPlans, type OwnEdit } from "./changedPlans";
 
 type Props = {
   trip: Trip;
   items: AgendaItem[];
-  travelerId?: string;
+  travelerId?: TravelerId;
   ownEdit?: OwnEdit;
   board: RefObject<HTMLElement | null>;
 };

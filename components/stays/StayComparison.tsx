@@ -3,7 +3,7 @@
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { dateRange, nightsLabel, quoteAmounts, sameDates } from "@/lib/stays";
-import { areaLabel, formatDate } from "@/lib/model";
+import { type ActivityId, areaLabel, formatDate } from "@/lib/model";
 import type { ActivityDetails } from "../library/activityDetails";
 import { policySentence } from "../library/ActivityLines";
 import { scrollIntoView } from "../ui/hooks/drawn";
@@ -24,9 +24,9 @@ export function StayComparison({
   place: HTMLElement;
   active?: string;
   disabled: boolean;
-  detailsOf: (id: string) => ActivityDetails;
-  open: (id: string) => void;
-  choose: (id?: string) => void;
+  detailsOf: (id: ActivityId) => ActivityDetails;
+  open: (id: ActivityId) => void;
+  choose: (id?: ActivityId) => void;
 }) {
   const chosen = stay.primaryActivityId ?? undefined;
   const wide = useWide();

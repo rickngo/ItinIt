@@ -1,4 +1,13 @@
-import { type AgendaItem, type Stay, type ItemDraft, type Trip, leadPlaceToStay } from "@/lib/model";
+import {
+  type ActivityId,
+  type ItemId,
+  type TravelerId,
+  type AgendaItem,
+  type Stay,
+  type ItemDraft,
+  type Trip,
+  leadPlaceToStay,
+} from "@/lib/model";
 import { saveStay } from "@/lib/planning";
 import type { Adding, StartedTransport, StartedStay } from "../../adding/adding";
 import { message } from "../../ui/message";
@@ -27,7 +36,7 @@ export function addingTo({
 }: {
   trip: Trip;
   items: AgendaItem[];
-  travelerId: string;
+  travelerId: TravelerId;
   tab: PlannerTab;
   panels: ReturnType<typeof useVisitPanels>;
   panelFocus: ReturnType<typeof usePanelFocus>;
@@ -35,8 +44,8 @@ export function addingTo({
   visits: ReturnType<typeof useVisitEdits>;
   plans: NewPlans;
   report: ReturnType<typeof useNotices>["report"];
-  added: (id: string) => void;
-  paused: (id: string) => void;
+  added: (id: ActivityId) => void;
+  paused: (id: ItemId) => void;
 }) {
   const editorOf = (initial: ItemDraft, base: Trip): VisitEditor => ({
     kind: "item",

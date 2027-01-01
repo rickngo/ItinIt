@@ -1,3 +1,4 @@
+import type { AccountId } from "@/lib/model";
 import { type ReactNode, useState } from "react";
 import { attempt } from "../ui/attempt";
 import { type Closed, CloudConflictError, type CloudTrip, removeDamagedPlans } from "@/lib/cloud";
@@ -96,7 +97,7 @@ export function DamagedTrip({
 }: {
   cloudTrip: CloudTrip;
   trouble: Trouble;
-  account: string;
+  account: AccountId;
   design: Design;
   store: TripsStore;
   openTrips: () => void;

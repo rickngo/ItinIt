@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { z } from "zod";
 import {
+  type TravelerId,
   calendarDays,
   dayAt,
   duringTrip,
@@ -11,6 +12,7 @@ import {
   travelClock,
   type Trip,
   zoneAtInstant,
+  idKinds,
 } from "@/lib/model";
 import { useScoped } from "../../ui/hooks/useScoped";
 import { useMinute } from "../../ui/hooks/useMinute";
@@ -35,7 +37,7 @@ const settings = z.object({
   end: time,
   list: z.boolean(),
   anytime: z.boolean(),
-  follows: z.string().optional(),
+  follows: idKinds.traveler.optional().catch(undefined),
   phoneView: z.enum(phoneViews).optional(),
   closedStays: z.boolean().optional(),
   openEarlier: z.boolean().optional(),
@@ -56,7 +58,7 @@ export const initialSettings: SavedSettings = {
 
 const defaultCards = cardSettings.parse({});
 type Watch = {
-  person?: string;
+  person?: TravelerId;
   owner?: string | null;
   ownClock?: TravelClock;
   phone?: boolean;
@@ -64,12 +66,12 @@ type Watch = {
 
 export function useAgendaSettings(
   trip: Trip,
-  traveler: string,
+  account: string,
   { person, owner, ownClock, phone = false }: Watch,
 ) {
-  const key = traveler + "." + trip.id;
+  const key = account + "." + trip.id;
   const agenda = usePreference("itinit.agenda." + key, settings, initialSettings);
-  const cards = usePreference("itinit.cards." + traveler, cardSettings, defaultCards);
+  const cards = usePreference("itinit.cards." + account, cardSettings, defaultCards);
   const [chosenMode, setReview] = useScoped<boolean | "everyone">(key, false);
   const mode = phone && chosenMode === true ? false : chosenMode;
   const phoneView = agenda.value.phoneView ?? "Whole trip";

@@ -1,5 +1,6 @@
 "use client";
 
+import type { TravelerId, AccountId } from "@/lib/model";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CloudTrip } from "@/lib/cloud";
 import { travelerPlans } from "@/lib/planning";
@@ -61,7 +62,7 @@ export function AccountLinks({
   error: string;
   clearError: () => void;
   cancel: () => void;
-  apply: (id: string, account: string) => void;
+  apply: (id: TravelerId, account: AccountId) => void;
 }) {
   const [personId, selectPerson] = useState("");
   const [accountId, selectAccount] = useState("");
@@ -156,7 +157,7 @@ export function AccountLinks({
             ref={confirm}
             disabled={busy || !person || !account || before === account}
             className="primary"
-            onClick={() => apply(personId, accountId)}
+            onClick={() => person && account && apply(person.id, account.id)}
           >
             {busy ? "Saving…" : correcting ? "Confirm changes" : "Link account"}
           </button>

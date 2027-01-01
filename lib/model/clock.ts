@@ -1,6 +1,7 @@
 import { byId } from "./trip";
 import { addDays } from "./dates";
 import { modeOf, timedLegs } from "./transport";
+import type { TravelerId } from "./ids";
 import type { Leg, TimedVisit, TimeRange, Trip } from "./schema";
 import {
   arrivesEarlier,
@@ -95,7 +96,7 @@ function placeDeparture(clock: TravelClock, { leg, zone, date, timed, instant }:
   clock.changes.sort(byInstant);
 }
 
-export function travelClock(trip: Trip, person?: string, without?: ReadonlySet<string>): TravelClock {
+export function travelClock(trip: Trip, person?: TravelerId, without?: ReadonlySet<string>): TravelClock {
   const counts = ({ id, travelerIds }: Leg) =>
     !without?.has(id) && (!travelerIds || (!!person && travelerIds.includes(person)));
   const read = (legs: Leg[]) => legs.map((link) => rideOf(trip, link, counts(link)));

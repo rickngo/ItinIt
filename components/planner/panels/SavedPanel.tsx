@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { SavedActivity } from "@/lib/model";
+import type { ItemId, SavedActivity } from "@/lib/model";
 import ActivityPanel from "../../library/ActivityPanel";
 import { PlaceToStayPanel } from "../../library/PlaceToStayPanel";
 import { RemoveSaved } from "../removals/RemoveSaved";
@@ -42,7 +42,7 @@ export function SavedPanel({
     focusField: target.focus,
     close: panels.close,
     interest: renderInterest(activity.id),
-    edit: (item: { id: string }) => edit(item.id),
+    edit: (item: { id: ItemId }) => edit(item.id),
     view: showOnAgenda,
     status: <PanelStatus status={status.panel} />,
     remove: () => setRemoving(true),

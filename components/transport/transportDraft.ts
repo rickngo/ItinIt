@@ -1,4 +1,6 @@
 import {
+  type LegId,
+  type TravelerId,
   addDays,
   daysBetween,
   isCalendarDate,
@@ -19,10 +21,10 @@ import { firstOf, sure, lastOf } from "@/lib/sure";
 
 export type Clock = ReturnType<typeof ticketInput>;
 export type LegDraft = {
-  passengers?: string[] | null;
+  passengers?: TravelerId[] | null;
   startChosen: boolean;
   endChosen: boolean;
-  id: string;
+  id: LegId;
   mode: Mode;
   start: Clock;
   end: Clock;
@@ -71,7 +73,7 @@ export function placeLeg(l: LegDraft, day: string, time: string) {
   };
 }
 
-export function savedLegs(trip: Trip, transport: Transport, travelerId?: string): LegDraft[] {
+export function savedLegs(trip: Trip, transport: Transport, travelerId?: TravelerId): LegDraft[] {
   return transport.legs.map((link) => {
     const l = transportLeg(trip, link);
     const zone = zoneForClock(travelClock(trip, travelerId), l.date, "09:00");

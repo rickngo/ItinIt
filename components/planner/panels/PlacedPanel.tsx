@@ -148,7 +148,7 @@ export function PlacedPanel({
         changeHolds={changeHolds}
         renderInterest={renderInterest}
         openItem={edit}
-        separate={(mode) => planSeparately(id, mode)}
+        separate={(mode) => planSeparately(placed.id, mode)}
         keepQuick={() => void keepQuick(placed)}
         remove={() => setRemoving(true)}
       />

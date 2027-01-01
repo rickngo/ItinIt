@@ -1,10 +1,13 @@
+import type { ActivityId, AccountId, TripId } from "@/lib/model";
 import type { AccountSettings } from "@/lib/accountSettings";
 import {
   type Account,
   type CloudTrip,
+  createCloudTrip,
   isOpened,
   laterOf,
   type ListedTrip,
+  type NewTrip,
   loadTripList,
   onSignedOut,
   type TripList,
@@ -16,7 +19,7 @@ import { createOpening } from "./opening";
 import { createRefreshing } from "./refreshing";
 import { createTripsState } from "./tripsState";
 
-type InterestListener = (activities: Scope, tripId?: string) => void;
+type InterestListener = (activities: Scope<ActivityId>, tripId?: TripId) => void;
 type TripsChange = ListedTrip[] | ((current: ListedTrip[]) => ListedTrip[]);
 
 const sameTrip = (a: ListedTrip, b: ListedTrip) =>
@@ -45,7 +48,7 @@ export function createTripsStore() {
 
   const shown = () => read().trips ?? [];
   const list = (): TripList => ({ trips: read().incoming ?? shown(), closed: read().closed });
-  const openedTrip = (id: string) =>
+  const openedTrip = (id: TripId) =>
     shown()
       .filter(isOpened)
       .find((c) => c.trip.id === id);
@@ -77,6 +80,13 @@ export function createTripsStore() {
   }
   const photosChanged = () => set({ photoSignal: read().photoSignal + 1 });
 
+  function wrote(saved?: CloudTrip) {
+    writes++;
+    if (saved) setTrips((trips) => trips.map((c) => (c.trip.id === saved.trip.id ? saved : c)));
+    if (read().incoming) refreshing.want("all");
+    hold(undefined);
+  }
+
   async function reload(request?: TripRequest) {
     const { trips, closed } = await loadTripList(list, request);
     set({ closed });
@@ -84,7 +94,7 @@ export function createTripsStore() {
     return trips;
   }
 
-  async function openTrip(id: string): Promise<"opened" | "closed" | "gone"> {
+  async function openTrip(id: TripId): Promise<"opened" | "closed" | "gone"> {
     if (!openedTrip(id)) {
       const opened = (await reload({ only: [id], open: [id] })).find((c) => c.trip.id === id);
       const put = (rows: ListedTrip[]) =>
@@ -105,7 +115,7 @@ export function createTripsStore() {
       return onSignedOut(opening.signedOut);
     },
     /** Listens to what friends do, for as long as somebody is signed in. */
-    watch: (accountId: string) => {
+    watch: (accountId: AccountId) => {
       const stop = watchTrips(
         accountId,
         (signal) => {
@@ -146,13 +156,8 @@ export function createTripsStore() {
         return () => void interestListeners.delete(listener);
       },
       openedTrip,
-      latest: (id: string) => openedTrip(id)?.trip,
-      wrote: (saved?: CloudTrip) => {
-        writes++;
-        if (saved) setTrips((trips) => trips.map((c) => (c.trip.id === saved.trip.id ? saved : c)));
-        if (read().incoming) refreshing.want("all");
-        hold(undefined);
-      },
+      latest: (id: TripId) => openedTrip(id)?.trip,
+      wrote,
       begin: refreshing.begin,
       settle: refreshing.settle,
       /** Shows these trips. News that came in after them keeps waiting. */
@@ -163,7 +168,13 @@ export function createTripsStore() {
       hold,
       reload,
       openTrip,
-      openAnother: async (id: string) => {
+      create: async (created: NewTrip) => {
+        const made = await createCloudTrip(created);
+        wrote();
+        setTrips((trips) => [made, ...trips]);
+        return made;
+      },
+      openAnother: async (id: TripId) => {
         for (const { trip } of shown())
           if (trip.id !== id && (await openTrip(trip.id)) === "opened") return trip.id;
       },

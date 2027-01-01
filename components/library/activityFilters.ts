@@ -18,7 +18,9 @@ function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewe
 }
 
 export function activityFacets({ rows, filters, update, viewer }: FilterProps): FacetList {
-  const people = new Map(rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)));
+  const people = new Map<string, string>(
+    rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)),
+  );
   const label = (key: Facet, value: string) => {
     if (key === "people") return value === viewer ? "My interest" : people.get(value) || "Traveler";
     if (key === "count") return value + " interested";

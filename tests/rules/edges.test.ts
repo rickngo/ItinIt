@@ -10,9 +10,11 @@ import {
   stayStatus,
   ticketEndpoint,
   timeOverlaps,
+  type ActivityId,
 } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { plan } from "../trips";
+import { idFor } from "../ids";
 
 const day = "2027-04-05";
 const zone = "Asia/Tokyo";
@@ -38,19 +40,19 @@ test("plans that only touch don’t overlap, and one shared minute does", () => 
 
 test("a stay is Booked only by the place to stay that was chosen, and names other dates than it was reserved for", () => {
   const dates = { checkIn: day, checkOut: "2027-04-07" };
-  const option = (activityId: string) => ({ ...newRow(emptyTrip(sampleTrip)), activityId });
+  const option = (activityId: ActivityId) => ({ ...newRow(emptyTrip(sampleTrip)), activityId });
   const stay = {
     ...sampleTrip.stays[0]!,
     ...dates,
-    options: [option("inn"), option("lodge")],
-    primaryActivityId: "inn",
-    bookings: [{ activityId: "lodge" }],
+    options: [option(idFor("inn")), option(idFor("lodge"))],
+    primaryActivityId: idFor("inn"),
+    bookings: [{ activityId: idFor("lodge") }],
   } as (typeof sampleTrip.stays)[number];
   expect(stayStatus(stay)).toBe("Planned");
-  expect(stayStatus({ ...stay, primaryActivityId: "lodge" })).toBe("Booked");
+  expect(stayStatus({ ...stay, primaryActivityId: idFor("lodge") })).toBe("Booked");
   expect(stayStatus({ ...stay, primaryActivityId: null })).toBe("Comparing · 2 options");
   const reservedFor = (reserved: typeof dates) =>
-    differentStayDates({ ...stay, bookings: [{ activityId: "inn", reserved }] });
+    differentStayDates({ ...stay, bookings: [{ activityId: idFor("inn"), reserved }] });
   expect(reservedFor(dates)).toBeUndefined();
   for (const other of [{ checkIn: "2027-04-04" }, { checkOut: "2027-04-08" }])
     expect(reservedFor({ ...dates, ...other })).toEqual({ ...dates, ...other });

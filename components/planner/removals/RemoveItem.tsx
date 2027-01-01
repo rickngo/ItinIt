@@ -1,5 +1,6 @@
 "use client";
 
+import type { ItemId } from "@/lib/model";
 import type { Planner } from "../usePlanner";
 import { RemoveSaved } from "./RemoveSaved";
 import { RemoveStay } from "./RemoveStay";
@@ -14,7 +15,7 @@ export function RemoveItem({
   library,
   id,
   close,
-}: Pick<Planner, "view" | "saving" | "changes" | "library"> & { id: string; close: () => void }) {
+}: Pick<Planner, "view" | "saving" | "changes" | "library"> & { id: ItemId; close: () => void }) {
   const { items, trip } = view;
   const activity = trip.activities.find((a) => a.id === id);
   if (activity)

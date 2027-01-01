@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { BadgeCheck, Clock3, ClockFading, MapPin, Plus, Route as RouteIcon, Users } from "lucide-react";
 import {
+  type TravelerId,
+  type LegId,
   differentTicketTime,
   elapsedTime,
   periodLabel,
@@ -47,8 +49,8 @@ import { firstOf, sure, lastOf } from "@/lib/sure";
 export type TransportLinesProps = {
   trip: Trip;
   legs: LegDraft[];
-  legId?: string;
-  person?: string;
+  legId?: LegId;
+  person?: TravelerId;
   placed: boolean;
   window: OpenWindow<TransportWindowName>;
   unsaved?: { legs: LegDraft[]; base: Trip };
@@ -56,9 +58,9 @@ export type TransportLinesProps = {
   disabled: boolean;
   save: TransportWindowProps["save"];
   saveMode: TransportWindowProps["saveMode"];
-  openLeg: (id?: string) => void;
+  openLeg: (id?: LegId) => void;
   remove?: () => void;
-  removeLeg: (id: string) => void;
+  removeLeg: (id: LegId) => void;
 };
 
 const longDate = (day: string) => formatDate(day, { weekday: "short", month: "short", day: "numeric" });
@@ -213,7 +215,7 @@ function LegList({
 }: {
   legs: LegDraft[];
   checks: LegCheck[];
-  open: (id: string) => void;
+  open: (id: LegId) => void;
 }) {
   return (
     <ul className="detail-list" aria-label="Legs">

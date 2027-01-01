@@ -1,13 +1,14 @@
+import type { SelectedId } from "@/lib/model";
 import { type PointerEvent, useRef, useState } from "react";
 import { useEscapeFirst } from "../../ui/hooks/useListener";
 
-type Grip = { id: string; edge: "start" | "end"; start: number; end: number; min: number; max: number };
+type Grip = { id: SelectedId; edge: "start" | "end"; start: number; end: number; min: number; max: number };
 type Resize = Grip & { pointerId: number; origin: number; moved: boolean };
 
 export function useAgendaResize(hourHeight: number) {
   const resizeRef = useRef<Resize | null>(null);
   const resizedRef = useRef(false);
-  const [preview, setPreview] = useState<{ id: string; start?: number; end: number } | null>(null);
+  const [preview, setPreview] = useState<{ id: SelectedId; start?: number; end: number } | null>(null);
 
   useEscapeFirst(() => {
     resizeRef.current = null;

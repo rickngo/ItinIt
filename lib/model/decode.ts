@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sharedClock } from "./clock";
-import { id, range, type Trip, tripSchema } from "./schema";
+import { id } from "./ids";
+import { range, type Trip, tripSchema } from "./schema";
 import { validateTrip } from "./validate";
 
 export function decodeTrip(value: unknown): Trip {

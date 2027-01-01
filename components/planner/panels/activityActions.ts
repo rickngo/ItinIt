@@ -1,4 +1,13 @@
-import { libraryItem, newId, type SavedActivity, type Trip, dateOf, zoneOf } from "@/lib/model";
+import {
+  type TravelerId,
+  type ActivityId,
+  libraryItem,
+  newId,
+  type SavedActivity,
+  type Trip,
+  dateOf,
+  zoneOf,
+} from "@/lib/model";
 import { deleteItem } from "@/lib/planning";
 import type { Selection } from "../../selection/selection";
 import type { ActivityActions } from "../../library/activityActions";
@@ -18,14 +27,14 @@ export function activityActions({
   persist,
 }: {
   trip: Trip;
-  travelerId: string;
+  travelerId: TravelerId;
   workingDay: string;
   group: Selection;
   panels: ReturnType<typeof useVisitPanels>;
   edits: ActivityEdits;
   selected?: SavedActivity;
-  placed?: { activityId?: string };
-  addStay: (day: string, property?: string) => void;
+  placed?: { activityId?: ActivityId };
+  addStay: (day: string, placeToStay?: ActivityId) => void;
   persist: (next: Trip) => Promise<unknown>;
 }) {
   const actions: ActivityActions = {

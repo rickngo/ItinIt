@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { decodeTrip, validateTrip } from "../../lib/model";
-import { database, uid } from "../cloudFixture";
+import { database } from "../cloudFixture";
 import { everyDetail } from "../everyDetail";
+import { me } from "../ids";
 
 const owner = 5;
 let db: Awaited<ReturnType<typeof database>>;
@@ -97,12 +98,12 @@ function orRefused<T>(read: () => T) {
 }
 
 test("the database takes what the app takes, and the app opens all that the database takes", async () => {
-  const full = JSON.parse(JSON.stringify(everyDetail("member-" + uid(owner))));
+  const full = JSON.parse(JSON.stringify(everyDetail()));
   const differences: string[] = [];
   let taken = 0;
   for (const { name, trip } of changesOf(full)) {
     const sent = orRefused(() => validateTrip(structuredClone(trip)));
-    const saved = await db.trial(owner, "save_trip", sent ?? trip, null).catch(() => undefined);
+    const saved = await db.trial(owner, "create_trip", sent ?? trip, me).catch(() => undefined);
     if (sent && !saved) differences.push("Only the app takes " + name);
     if (saved && !orRefused(() => decodeTrip(saved.trip)))
       differences.push("Only the database takes " + name);

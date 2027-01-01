@@ -1,4 +1,7 @@
 import {
+  type ModeId,
+  type LegId,
+  type TravelerId,
   byId,
   differentTicketTime,
   type Transport,
@@ -33,15 +36,15 @@ export function saveMode(trip: Trip, mode: SavedMode) {
   return t;
 }
 
-export function deleteMode(trip: Trip, id: string) {
+export function deleteMode(trip: Trip, id: ModeId) {
   if (trip.transport.some((j) => j.legs.some((l) => l.modeId === id)))
     throw Error("Choose another mode for its transport before deleting this one.");
   return { ...trip, modes: trip.modes.filter((m) => m.id !== id) };
 }
 
 export type LegPlan = {
-  travelerIds?: string[];
-  id: string;
+  travelerIds?: TravelerId[];
+  id: LegId;
   mode: Mode;
   route: Route;
   date: string;

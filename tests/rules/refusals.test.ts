@@ -7,6 +7,11 @@ import {
   type Trip,
   validateTrip,
   validTravelerAccess,
+  type ActivityId,
+  type ItemId,
+  type TravelerId,
+  type VisitId,
+  asId,
 } from "../../lib/model";
 import {
   addOption,
@@ -25,6 +30,7 @@ import {
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { editableItems, allApart, apart } from "../trips";
+import { idFor, me } from "../ids";
 
 const [separatePlans] = apart.separatePlans;
 const [original, separate] = separatePlans!.paths;
@@ -41,10 +47,10 @@ test("separate plans that contradict themselves are refused", () => {
   validateTrip(structuredClone(apart));
   const path = (t: Trip) => t.separatePlans[0]!.paths[1]!;
   expect(spoiled(apart, (t) => (path(t).name = original!.name.toUpperCase()))).toThrow(/distinct name/);
-  expect(spoiled(apart, (t) => (path(t).id = t.visits[0]!.id))).toThrow(/distinct name/);
-  expect(spoiled(apart, (t) => (t.visits.find((v) => v.id === outside.id)!.pathId = "missing"))).toThrow(
-    /within its separate plans/,
-  );
+  expect(spoiled(apart, (t) => (path(t).id = asId(t.visits[0]!.id)))).toThrow(/distinct name/);
+  expect(
+    spoiled(apart, (t) => (t.visits.find((v) => v.id === outside.id)!.pathId = idFor("missing"))),
+  ).toThrow(/within its separate plans/);
   expect(
     spoiled(apart, (t) => {
       const visit = t.visits.find((v) => v.id === inside.id)!;
@@ -58,7 +64,7 @@ test("a choice can't have chosen something that isn't an option", () => {
   const coffee = editableItems(sampleTrip).find((i) => i.title === "Morning coffee")!;
   const other = sampleTrip.activities[1]!;
   const trip = applyItem(sampleTrip, addOption(coffee, { id: other.id, title: other.name }));
-  const choose = (id: string | null) =>
+  const choose = (id: ActivityId | null) =>
     spoiled(trip, (t) => {
       const { plan } = t.visits.find((v) => v.id === coffee.id)!;
       if (plan.kind === "choice") plan.primaryActivityId = id;
@@ -107,11 +113,11 @@ test("over the date line, a flight may leave the day after the trip when it land
 });
 
 test("an account can only be linked to travelers on the trip", () => {
-  const access = { linkedIds: ["Maya"], selfId: "Maya", prompt: false };
+  const access = { linkedIds: [idFor("Maya")], selfId: idFor("Maya"), prompt: false };
   expect(validTravelerAccess(apart, access)).toBe(true);
-  expect(validTravelerAccess(apart, { ...access, linkedIds: ["Maya", "nobody"] })).toBe(false);
-  expect(validTravelerAccess(apart, { ...access, linkedIds: ["Maya", "Maya"] })).toBe(false);
-  expect(validTravelerAccess(apart, { ...access, selfId: "local-traveler" })).toBe(false);
+  expect(validTravelerAccess(apart, { ...access, linkedIds: [idFor("Maya"), idFor("nobody")] })).toBe(false);
+  expect(validTravelerAccess(apart, { ...access, linkedIds: [idFor("Maya"), idFor("Maya")] })).toBe(false);
+  expect(validTravelerAccess(apart, { ...access, selfId: me })).toBe(false);
 });
 
 test("only a real day written in full is a date", () => {
@@ -124,17 +130,17 @@ test("a separate plan needs people who share a plan, and leaves someone in the o
   const trip = allApart("Maya", "Kai");
   const draft: SeparatePlan = {
     time: trip.separatePlans[0]!.time,
-    forId: "local-traveler",
-    joining: ["local-traveler"],
+    forId: me,
+    joining: [me],
     guests: [],
     action: "fresh",
     choices: {},
     keepBookings: true,
   };
   const attempt = (changes: Partial<SeparatePlan>) => () => planSeparately(trip, { ...draft, ...changes });
-  expect(attempt({ forId: "nobody", joining: ["nobody"] })).toThrow(/same plan/);
-  expect(attempt({ joining: ["Maya"] })).toThrow(/same plan/);
-  expect(attempt({ joining: ["local-traveler", "Maya"] })).toThrow(/same plan/);
+  expect(attempt({ forId: idFor("nobody"), joining: [idFor("nobody")] })).toThrow(/same plan/);
+  expect(attempt({ joining: [idFor("Maya")] })).toThrow(/same plan/);
+  expect(attempt({ joining: [me, idFor("Maya")] })).toThrow(/same plan/);
   expect(attempt({})).toThrow(/at least one traveler/);
 });
 
@@ -144,8 +150,8 @@ test("a separate plan started from a visit keeps that visit inside", () => {
       { ...apart, separatePlans: [] },
       {
         time,
-        forId: "Maya",
-        joining: ["Maya"],
+        forId: idFor("Maya"),
+        joining: [idFor("Maya")],
         guests: [],
         action: "fresh",
         choices: {},
@@ -161,27 +167,27 @@ test("a separate plan started from a visit keeps that visit inside", () => {
 
 test("separate plans need two groups with people in them", () => {
   const arrange =
-    (...groups: string[][]) =>
+    (...groups: TravelerId[][]) =>
     () =>
       arrangePlans(apart, separatePlans!.id, groups, separatePlans!.time);
-  expect(arrange(["local-traveler", "Maya"], [])).toThrow(/Leave someone/);
-  expect(arrange([], ["local-traveler", "Maya"])).toThrow(/Leave someone/);
-  expect(arrange(["Maya"], ["local-traveler"])).not.toThrow();
-  expect(() => arrangePlans(apart, "missing", [["Maya"], ["local-traveler"]], separatePlans!.time)).toThrow(
+  expect(arrange([me, idFor("Maya")], [])).toThrow(/Leave someone/);
+  expect(arrange([], [me, idFor("Maya")])).toThrow(/Leave someone/);
+  expect(arrange([idFor("Maya")], [me])).not.toThrow();
+  expect(() => arrangePlans(apart, idFor("missing"), [[idFor("Maya")], [me]], separatePlans!.time)).toThrow(
     /no longer available/,
   );
 });
 
 test("attendance can only change for visits during separate plans, and not to nobody", () => {
   const attend =
-    (visitId: string, ids: string[], separatePlansId = separatePlans!.id) =>
+    (visitId: VisitId, ids: TravelerId[], separatePlansId = separatePlans!.id) =>
     () =>
       changeAttendance(apart, separatePlansId, visitId, ids);
-  expect(attend(inside.id, ["Maya"])).not.toThrow();
+  expect(attend(inside.id, [idFor("Maya")])).not.toThrow();
   expect(attend(inside.id, [])).toThrow(/Choose attendees/);
-  expect(attend(inside.id, ["Maya"], "missing")).toThrow(/Choose attendees/);
-  expect(attend("missing", ["Maya"])).toThrow(/Choose attendees/);
-  expect(attend(outside.id, ["Maya"])).toThrow(/Choose attendees/);
+  expect(attend(inside.id, [idFor("Maya")], idFor("missing"))).toThrow(/Choose attendees/);
+  expect(attend(idFor("missing"), [idFor("Maya")])).toThrow(/Choose attendees/);
+  expect(attend(outside.id, [idFor("Maya")])).toThrow(/Choose attendees/);
 });
 
 test("only a timed visit can be placed in a separate plan", () => {
@@ -189,7 +195,7 @@ test("only a timed visit can be placed in a separate plan", () => {
   const date = "2027-04-06";
   const time = "10:00";
   const parent = apart.visits.find((v) => v.holds)!;
-  const move = (id: string, to: { time?: string; parentId?: string }) => () =>
+  const move = (id: ItemId, to: { time?: string; parentId?: VisitId }) => () =>
     moveItem(apart, id, { date, pathId, ...to });
   expect(move(inside.id, { time })).not.toThrow();
   expect(move(inside.id, {})).toThrow(/Only timed visits/);
@@ -200,9 +206,11 @@ test("only a timed visit can be placed in a separate plan", () => {
 });
 
 test("changing something that is gone, or nothing, says so", () => {
-  expect(() => moveSeparatePlans(apart, "missing", "2027-04-06", "10:00")).toThrow(/no longer available/);
-  expect(() => startItem(apart, "missing", "10:00")).toThrow(/no longer available/);
-  expect(() => deleteTraveler(apart, "missing", true, [])).toThrow(/no longer on the trip/);
+  expect(() => moveSeparatePlans(apart, idFor("missing"), "2027-04-06", "10:00")).toThrow(
+    /no longer available/,
+  );
+  expect(() => startItem(apart, idFor("missing"), "10:00")).toThrow(/no longer available/);
+  expect(() => deleteTraveler(apart, idFor("missing"), true, [])).toThrow(/no longer on the trip/);
   expect(() => editActivities(apart, [], { category: "food" })).toThrow(/Choose activities/);
 });
 

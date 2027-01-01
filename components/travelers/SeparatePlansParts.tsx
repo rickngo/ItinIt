@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
-import { addDays, type Traveler } from "@/lib/model";
+import { type TravelerId, addDays, type Traveler } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
 import type { Clock } from "./separatePlansDraft";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
@@ -15,10 +15,10 @@ export function People({
   onChange,
 }: {
   people: Traveler[];
-  selected: string[];
+  selected: TravelerId[];
   fixed?: string;
-  self?: string;
-  onChange: (ids: string[]) => void;
+  self?: TravelerId;
+  onChange: (ids: TravelerId[]) => void;
 }) {
   return (
     <div className="plan-people">

@@ -1,9 +1,31 @@
 import { z } from "zod";
+import {
+  tripId,
+  travelerId,
+  activityId,
+  modeId,
+  ideaId,
+  visitId,
+  stayId,
+  transportId,
+  legId,
+  nightOverrideId,
+  separatePlansId,
+  pathId,
+  type TravelerId,
+  type ActivityId,
+  type ModeId,
+  type IdeaId,
+  type VisitId,
+  type StayId,
+  type LegId,
+  type PathId,
+  type ItemId,
+} from "./ids";
 
 export type Category = "activity" | "food" | "transport" | "stay";
 
 interface Described {
-  id: string;
   title: string;
   category: Category;
   location: string;
@@ -13,7 +35,7 @@ interface Described {
 }
 
 interface FromActivity {
-  activityId?: string;
+  activityId?: ActivityId;
   subcategory?: string;
   subRegion?: string;
   suggestedDuration?: number;
@@ -36,68 +58,73 @@ interface OnTheClock {
   time: string;
   endTime: string;
   conflict: boolean;
-  conflictIds: string[];
+  conflictIds: TimedItem["id"][];
 }
 
-export type Option = { id: string; title: string };
+export type Option = { id: ActivityId; title: string };
 
 export interface ActivityItem extends Described, FromActivity, Untimed {
   kind: "activity";
-  activityId: string;
+  id: ActivityId;
+  activityId: ActivityId;
   date: null;
   booked: false;
 }
 
 export interface IdeaItem extends Described, FromActivity, Untimed {
   kind: "idea";
-  activityId: string;
+  id: IdeaId;
+  activityId: ActivityId;
   date: string;
   day?: string;
   agendaZone?: string;
-  parentId?: string;
-  attendeeIds?: string[];
+  parentId?: VisitId;
+  attendeeIds?: TravelerId[];
   booked: false;
 }
 
 export interface StayItem extends Described, FromActivity, Untimed {
   kind: "stay";
+  id: StayId;
   date: string;
   endDate: string;
   comparing: boolean;
   booked: boolean;
   bookingReference?: string;
   reservedStay?: Pick<Stay, "checkIn" | "checkOut">;
-  attendeeIds?: string[];
+  attendeeIds?: TravelerId[];
 }
 
 /** What visits and legs of transport have in common: both stand on the calendar at a time of their own. */
 interface Scheduled extends OnTheClock {
   day?: string;
   agendaZone: string;
-  attendeeIds: string[];
+  attendeeIds: TravelerId[];
   unusualAttendance: boolean;
   booked: boolean;
   bookingReference?: string;
   ticketTime?: TimeRange;
-  mismatchedBookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: string })[];
+  mismatchedBookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: ActivityId })[];
 }
 
 export interface VisitItem extends Described, FromActivity, Scheduled {
   kind: "visit";
-  activityId: string;
+  id: VisitId;
+  activityId: ActivityId;
   holds?: boolean;
-  parentId?: string;
-  pathId?: string;
+  parentId?: VisitId;
+  pathId?: PathId;
   crossing: boolean;
   options?: Option[];
-  primaryOptionId?: string | null;
+  primaryOptionId?: ActivityId | null;
   optionBookings?: TimedVisit["bookings"];
-  bookedActivityId?: string;
+  bookedActivityId?: ActivityId;
   ticketZoneChosen?: boolean;
 }
 
 export interface LegItem extends Omit<Described, "location" | "region">, Scheduled {
   kind: "leg";
+  id: LegId;
   category: "transport";
   /** Of its mode, such as Train. */
   subcategory?: string;
@@ -118,8 +145,9 @@ export type Item = AgendaItem | ActivityItem;
 
 export type ItemDraft = Omit<Described, "region"> &
   Partial<Omit<FromActivity, "activityId">> & {
+    id: ItemId;
     kind?: Item["kind"];
-    activityId?: string;
+    activityId?: ActivityId;
     region?: string;
     date: string | null;
     time: string | null;
@@ -128,69 +156,26 @@ export type ItemDraft = Omit<Described, "region"> &
     holds?: boolean;
     typed?: true;
     inside?: "keep" | "unplan";
-    parentId?: string;
-    pathId?: string | null;
-    attendeeIds?: string[];
+    parentId?: VisitId;
+    pathId?: PathId | null;
+    attendeeIds?: TravelerId[];
     unusualAttendance?: boolean;
     agendaZone?: string;
     route?: Route;
     options?: Option[];
-    primaryOptionId?: string | null;
+    primaryOptionId?: ActivityId | null;
     optionBookings?: TimedVisit["bookings"];
     booked: boolean;
-    bookedActivityId?: string;
+    bookedActivityId?: ActivityId;
     bookingReference?: string;
     ticketTime?: TimeRange;
     ticketZoneChosen?: boolean;
     useTicketTime?: boolean;
   };
 
+export type ActivityDraft = ItemDraft & { id: ActivityId };
+
 const text = z.string();
-
-export const id = text.min(1);
-
-export const accountName = z.object({
-  first: id,
-  last: text,
-  preferred: text,
-  name: id,
-  revision: z.number().int().nonnegative(),
-});
-
-export type AccountName = z.infer<typeof accountName>;
-
-const label = z.object({ id, name: id, initial: text });
-
-const member = z.object({ id: z.uuid(), name: id, email: text, travelerId: id.nullable() });
-
-export const workspaceIdentity = z.object({
-  automatic: z.boolean(),
-  labels: z.array(label),
-  members: z.array(member).optional(),
-  clockTraveler: id.nullish(),
-});
-
-export type WorkspaceIdentity = z.infer<typeof workspaceIdentity>;
-
-export const travelerAccess = z.object({
-  selfId: id.nullable(),
-  linkedIds: z.array(id),
-  prompt: z.boolean(),
-});
-
-export type TravelerAccess = z.infer<typeof travelerAccess>;
-
-export const travelerAction = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("dismiss") }),
-  z.object({ action: z.literal("assign"), id, account: z.uuid() }),
-  z.object({ action: z.literal("claim"), id }),
-  z.object({ action: z.literal("switch"), id, from: id }),
-  z.object({ action: z.literal("unlink"), id }),
-  z.object({ action: z.literal("create"), name: text.trim().min(1) }),
-  z.object({ action: z.literal("delete"), id, confirmBookings: z.boolean() }),
-]);
-
-export type TravelerAction = z.infer<typeof travelerAction>;
 
 export type Place = { name: string; area: string; zones: string[] };
 
@@ -213,9 +198,7 @@ const zone = text.refine((s) => {
   }
 }, unknownZone);
 
-const row = z.object({ id, tripId: id, revision: z.int32().positive() });
-
-const named = row.extend({ name: text.trim().min(1) });
+const row = z.object({ tripId, revision: z.int32().positive() });
 
 const endpoint = z.object({ instant: z.iso.datetime(), zone });
 
@@ -237,6 +220,7 @@ export type NightlyPrice = z.infer<typeof nightlyPrice>;
 
 const activity = row
   .extend({
+    id: activityId,
     name: text.trim().min(1),
     kind: z.enum(["activity", "food", "stay"]),
     subcategory: text.trim().min(1).optional(),
@@ -258,32 +242,33 @@ const activity = row
   );
 
 const idea = row.extend({
+  id: ideaId,
   notes: text.optional(),
-  activityId: id,
+  activityId,
   order: z.int32(),
   placement: z.discriminatedUnion("kind", [
     z.object({
       kind: z.literal("day"),
       date,
       zone: zone.optional(),
-      travelerIds: z.array(id).min(1).optional(),
+      travelerIds: z.array(travelerId).min(1).optional(),
     }),
-    z.object({ kind: z.literal("parent"), parentId: id }),
+    z.object({ kind: z.literal("parent"), parentId: visitId }),
   ]),
 });
 
 const plan = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("activity"), activityId: id }),
+  z.object({ kind: z.literal("activity"), activityId }),
   z.object({
     kind: z.literal("choice"),
     label: text.trim().min(1),
-    candidateActivityIds: z.array(id).min(1),
-    primaryActivityId: id.nullable(),
+    candidateActivityIds: z.array(activityId).min(1),
+    primaryActivityId: activityId.nullable(),
   }),
 ]);
 
 const booking = z.object({
-  activityId: id,
+  activityId,
   reference: text.optional(),
   ticketTime: range.optional(),
   zoneChosen: z.literal(true).optional(),
@@ -292,7 +277,9 @@ const booking = z.object({
 /** Modes that every trip has. A trip saves only the ones its travelers add. */
 export const rideTypes = ["Train", "Flight", "Bus", "Car", "Ferry", "Taxi", "Walking"] as const;
 
-const mode = named.extend({
+const mode = row.extend({
+  id: modeId,
+  name: text.trim().min(1),
   type: text.trim().min(1).optional(),
   notes: text.optional(),
   website: text.optional(),
@@ -300,7 +287,7 @@ const mode = named.extend({
 
 export type SavedMode = z.infer<typeof mode>;
 
-export type Mode = Pick<SavedMode, "name" | "type" | "notes" | "website"> & { id?: string };
+export type Mode = Pick<SavedMode, "name" | "type" | "notes" | "website"> & { id?: ModeId };
 
 const route = z.object({ from: text.trim().min(1), to: text.trim().min(1) });
 
@@ -311,13 +298,13 @@ const untimed = z.object({ date, arrivalDate: date, departureZone: zone, arrival
 export type UntimedRide = z.infer<typeof untimed>;
 
 const legFields = z.object({
-  id,
+  id: legId,
   type: z.enum(rideTypes).optional(),
-  modeId: id.optional(),
+  modeId: modeId.optional(),
   route,
   time: range.optional(),
   pending: untimed.optional(),
-  travelerIds: z.array(id).min(1).optional(),
+  travelerIds: z.array(travelerId).min(1).optional(),
   zoneAssumed: z.literal(true).optional(),
   service: text.optional(),
   seat: text.optional(),
@@ -331,7 +318,7 @@ type LegFields = z.infer<typeof legFields>;
 
 /** A usual type, or a mode that this trip added. */
 export type LegMode =
-  { type: (typeof rideTypes)[number]; modeId?: undefined } | { type?: undefined; modeId: string };
+  { type: (typeof rideTypes)[number]; modeId?: undefined } | { type?: undefined; modeId: ModeId };
 
 /** Exact times, or only the days while the times aren’t known. */
 export type LegTime = { time: TimeRange; pending?: undefined } | { time?: undefined; pending: UntimedRide };
@@ -342,23 +329,24 @@ const isLeg = (leg: LegFields): leg is Leg => !leg.type !== !leg.modeId && !leg.
 
 const leg = legFields.refine(isLeg, "Transport has one mode, and either times or only days");
 
-const transport = row.extend({ legs: z.array(leg).min(1) });
+const transport = row.extend({ id: transportId, legs: z.array(leg).min(1) });
 
 export type Transport = z.infer<typeof transport>;
 
 const visit = row.extend({
+  id: visitId,
   attendance: z
     .object({
-      include: z.array(id),
-      exclude: z.array(id),
+      include: z.array(travelerId),
+      exclude: z.array(travelerId),
       crossing: z.boolean().optional(),
     })
     .optional(),
   plan,
   time: range,
   holds: z.literal(true).optional(),
-  parentId: id.optional(),
-  pathId: id.optional(),
+  parentId: visitId.optional(),
+  pathId: pathId.optional(),
   notes: text.optional(),
   bookings: z.array(booking),
 });
@@ -366,7 +354,7 @@ const visit = row.extend({
 const dates = z.object({ checkIn: date, checkOut: date }).refine((d) => d.checkIn < d.checkOut);
 
 const stayOption = z.object({
-  activityId: id,
+  activityId,
   quote: nightlyPrice
     .extend({
       basis: z.enum(["nightly", "total"]),
@@ -381,8 +369,9 @@ const stayOption = z.object({
 export type StayOption = z.infer<typeof stayOption>;
 
 const nightOverride = row.extend({
+  id: nightOverrideId,
   day: date,
-  travelerId: id.optional(),
+  travelerId: travelerId.optional(),
   status: z.enum(["No stay needed", "No stay yet", "In transit"]),
   reason: text.optional(),
 });
@@ -390,9 +379,10 @@ const nightOverride = row.extend({
 export type NightOverride = z.infer<typeof nightOverride>;
 
 const stay = row.extend({
+  id: stayId,
   options: z.array(stayOption).min(1),
-  primaryActivityId: id.nullable(),
-  travelerIds: z.array(id).min(1).optional(),
+  primaryActivityId: activityId.nullable(),
+  travelerIds: z.array(travelerId).min(1).optional(),
   arrival: z.iso.time({ precision: -1 }).optional(),
   departure: z.iso.time({ precision: -1 }).optional(),
   checkIn: date,
@@ -404,14 +394,15 @@ const stay = row.extend({
 });
 
 const separatePlans = row.extend({
+  id: separatePlansId,
   title: text.trim().min(1),
   time: range,
   paths: z
     .array(
       z.object({
-        id,
+        id: pathId,
         name: text.trim().min(1),
-        travelerIds: z.array(id).min(1),
+        travelerIds: z.array(travelerId).min(1),
       }),
     )
     .min(2, "Separate plans need at least two groups."),
@@ -424,11 +415,11 @@ export type Path = SeparatePlans["paths"][number];
 export type Traveler = Trip["travelers"][number];
 
 /** Goes up with every change to what a saved trip looks like. Migrations that convert trips use it too. */
-export const TRIP_FORMAT = 6;
+export const TRIP_FORMAT = 7;
 
 export const tripSchema = z.object({
   schemaVersion: z.literal(TRIP_FORMAT),
-  id,
+  id: tripId,
   title: text.trim().min(1),
   destination: text,
   startDate: date,
@@ -441,7 +432,7 @@ export const tripSchema = z.object({
   stays: z.array(stay),
   transport: z.array(transport),
   nightOverrides: z.array(nightOverride),
-  travelers: z.array(named),
+  travelers: z.array(row.extend({ id: travelerId, name: text.trim().min(1) })),
   separatePlans: z.array(separatePlans),
 });
 

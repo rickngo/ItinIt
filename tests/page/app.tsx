@@ -14,12 +14,12 @@ import { GET as places } from "../../app/api/places/route";
 import * as trips from "../../app/api/trips/route";
 import { newId, type Trip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { rpc, session } from "../cloudFixture";
-import { outside, type Person, readTrip, writeTrip } from "../person";
+import { session } from "../cloudFixture";
+import { type Person, readTrip, writeTrip, createFor } from "../person";
 
 export { act, cleanup, fireEvent, render, screen, waitFor, within };
 export { copyTrip } from "../trips";
-export { me } from "../person";
+export { me } from "../ids";
 
 const newUser = () => userEvent.setup({ delay: null, pointerEventsCheck: 0 });
 export let user = newUser();
@@ -84,8 +84,7 @@ export async function signIn(n = Number(process.env.VITEST_WORKER_ID) * 1000 + +
 export async function open(trip: Trip = sampleTrip) {
   await signIn();
   localStorage.setItem("itinit.active", person.id);
-  person.trip = trip;
-  await rpc(person.n, "save_trip", outside(person, trip), null);
+  await createFor(person, trip);
   await reload();
 }
 

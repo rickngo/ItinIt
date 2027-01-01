@@ -1,4 +1,12 @@
-import { formatDate, transportFor, type Trip, agendaItems, dayOf } from "@/lib/model";
+import {
+  type TravelerId,
+  type LegId,
+  formatDate,
+  transportFor,
+  type Trip,
+  agendaItems,
+  dayOf,
+} from "@/lib/model";
 import { changeNights, saveTransport, saveStay } from "@/lib/planning";
 import type { StayPlan } from "../../stays/stayPlan";
 import { inspectLegs } from "../../transport/inspectLegs";
@@ -36,7 +44,7 @@ export function newPlans({
   const saveNewStay = (editor: VisitEditor, { stay, added }: StayPlan) =>
     saveNights(editor, saveStay(editor.base, stay, added), stay.checkIn);
 
-  async function saveNewTransport(editor: VisitEditor, legs: LegDraft[], adjust: (legId: string) => void) {
+  async function saveNewTransport(editor: VisitEditor, legs: LegDraft[], adjust: (legId: LegId) => void) {
     const { base } = editor;
     const plans = inspectLegs(base, legs, editor.travelerId).map((check) => check.plan);
     const next = saveTransport(base, undefined, plans);
@@ -53,7 +61,9 @@ export function newPlans({
     };
     const saved = await commitEdit(next, base, {
       editor,
-      adjust: ({ id }) => adjust(id),
+      adjust: (item) => {
+        if (item.kind === "leg") adjust(item.id);
+      },
       afterShown: reveal,
       theirs: () => panels.discard(editor),
     });
@@ -62,7 +72,7 @@ export function newPlans({
     setResult(transportName(legs) + " · " + formatDate(day));
   }
 
-  async function skipNight(day: string, people: string[]): Promise<void> {
+  async function skipNight(day: string, people: TravelerId[]): Promise<void> {
     const status = "No stay needed";
     try {
       const saved = await commitEdit(changeNights(trip, day, people, status), trip, {

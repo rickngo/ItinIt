@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { itemTitle } from "@/lib/model";
+import { asId, type AnyId, type ItemId, itemTitle } from "@/lib/model";
 import { type Choose, ItemRows } from "../agenda/menu/ItemRows";
 import { SavedMenuRows } from "../library/SavedMenuRows";
 import { useContextMenu } from "../ui/hooks/useContextMenu";
@@ -10,16 +10,16 @@ import { ContextMenu, MenuPoint } from "../ui/windows/ContextMenu";
 import { useRemoving } from "./removals/useRemoving";
 import type { Planner } from "./usePlanner";
 
-type Target = { kind: "saved" | "planned" | "transport"; id: string };
+type Target = { kind: "saved" | "planned" | "transport"; id: AnyId };
 
 function targetOf(pressed: Element): Target | undefined {
   if (pressed.closest("a, input, select, textarea")) return;
   const row = pressed.closest<HTMLElement>("[data-activity], [data-stay], [data-transport]");
   const { activity, occurrence, stay, transport } = row?.dataset ?? {};
-  if (transport) return { kind: "transport", id: transport };
+  if (transport) return { kind: "transport", id: asId(transport) };
   const planned = occurrence ?? stay;
-  if (planned) return { kind: "planned", id: planned };
-  return activity ? { kind: "saved", id: activity } : undefined;
+  if (planned) return { kind: "planned", id: asId(planned) };
+  return activity ? { kind: "saved", id: asId(activity) } : undefined;
 }
 
 type Props = Pick<Planner, "view" | "page" | "group" | "openers" | "saving" | "changes" | "library">;
@@ -28,7 +28,7 @@ function rowsOf(
   { view, page, group, openers, library }: Props,
   { kind, id }: Target,
   choose: Choose,
-  remove: (id: string) => void,
+  remove: (id: ItemId) => void,
 ): [string, ReactNode] | undefined {
   const { items, travelerId, trip } = view;
   if (kind === "saved") {

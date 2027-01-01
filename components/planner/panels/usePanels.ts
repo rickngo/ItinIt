@@ -1,3 +1,4 @@
+import type { ActivityId } from "@/lib/model";
 import { useState } from "react";
 import { useRecent } from "../../library/useRecent";
 import { useDrafts } from "../drafts/useDrafts";
@@ -83,7 +84,7 @@ export function usePanels(opened: OpenTrip, screen: Screen, { saves, saving, edi
     escape: sideOpen && !group.active,
     paused: drafts.setResumeId,
   });
-  function added(id: string) {
+  function added(id: ActivityId) {
     if (tab === "activity") addRecent(id);
     panelFocus.focusNext({ activity: id });
   }

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import {
+  type SelectedId,
   addDays,
   arrivesEarlier,
   type CalendarDay,
@@ -44,7 +45,7 @@ export type Positioned<T extends MinuteSpan = Span> = T & {
 };
 export function duringResize(
   { item, start, end }: Span,
-  preview: (Partial<MinuteSpan> & { id: string }) | null,
+  preview: (Partial<MinuteSpan> & { id: SelectedId }) | null,
 ): MinuteSpan {
   return preview?.id === item.id
     ? { start: preview.start ?? start, end: preview.end ?? end }

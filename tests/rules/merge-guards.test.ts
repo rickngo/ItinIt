@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { newRow, type Trip } from "../../lib/model";
+import { newRow, type Trip, asId } from "../../lib/model";
 import {
   afterOwnEdits,
   applyItem,
@@ -13,6 +13,7 @@ import {
 import { quickItem } from "../../components/visits/quickItems";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { editableItems, apart, lisbon, plan, save, sleepingApart } from "../trips";
+import { idFor } from "../ids";
 
 const asks = /Someone else changed/;
 const day = "2027-05-06";
@@ -93,21 +94,21 @@ test("a record that changes kind goes on counting its versions", () => {
   const ferry = editableItems(trip).find((item) => item.id === idea!.id)!;
   const timed = applyItem(trip, { ...ferry, kind: "visit", time: "16:00", endTime: "17:00" });
   const both = mergeEdit(trip, timed, trip);
-  const visit = both.visits.find((v) => v.id === idea!.id);
+  const visit = both.visits.find((v) => v.id === asId(idea!.id));
   expect(visit?.revision).toBe(idea!.revision + 1);
 });
 
 test("trips with another ID are never combined", () => {
-  const other = { ...base, id: "another" };
+  const other = { ...base, id: idFor("another") };
   expect(() => mergeEdit(other, base, base)).toThrow(asks);
   expect(() => mergeEdit(base, base, other)).toThrow(asks);
   expect(() => mergeEdit(base, other, base)).toThrow(asks);
 });
 
-test("IDs are in the order of the database in every language", () => {
-  const ids = ["b", "a", "aa", "ab", "B", "a-b"];
+test("records are in the order of the database", () => {
+  const names = ["b", "a", "aa", "ab", "B", "a-b"];
   const next = edited(base, (trip) => {
-    for (const id of ids) trip.activities.push({ ...newRow(trip, id), kind: "activity", name: id });
+    for (const name of names) trip.activities.push({ ...newRow(trip, idFor(name)), kind: "activity", name });
   });
   const foreseen = foreseeEdit(base, next, base).activities.map((a) => a.id);
   expect(foreseen).toEqual([...foreseen].sort());

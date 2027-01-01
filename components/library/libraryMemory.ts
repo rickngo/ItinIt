@@ -1,3 +1,4 @@
+import type { TripId } from "@/lib/model";
 import { type Memory, useMemory } from "../ui/hooks/memory";
 import type { ActivityView } from "./activityRows";
 import type { PlaceToStayOrder } from "./placeToStayRows";
@@ -27,7 +28,7 @@ const initial: LibraryMemory = {
 };
 
 /** The sidebar and the page of a section share what was searched, filtered and sorted. */
-export function useLibraryView(memory: Memory<LibraryMemory>, tripId: string, section: SavedSection | "all") {
+export function useLibraryView(memory: Memory<LibraryMemory>, tripId: TripId, section: SavedSection | "all") {
   const [view, remember] = useMemory(memory, tripId + "/" + section, initial);
   const { activities, placesToStay, query } = view;
   return {

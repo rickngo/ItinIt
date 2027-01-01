@@ -56,7 +56,7 @@ export function TripMessages({
           busy={busy}
           help={() => show({ kind: "travelers", first: "help" })}
           dismiss={() =>
-            void persist(trip, false, trip, { traveler: { action: "dismiss" } }).catch((e: unknown) =>
+            void persist(trip, trip, { traveler: { action: "dismiss" } }).catch((e: unknown) =>
               setNotice(message(e)),
             )
           }

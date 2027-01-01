@@ -1,6 +1,7 @@
 import { type HTMLAttributes, useMemo } from "react";
 import { nightInfo } from "@/lib/stays";
 import {
+  type SelectedId,
   agendaItems,
   type CalendarDay,
   calendarDays,
@@ -207,7 +208,7 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   const hours = Array.from({ length: Math.max(0, until - firstHour) }, (_, i) => firstHour + i);
   const hasFlexible = items.some((item) => item.kind === "idea" && !item.parentId);
   const severalMonths = trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7);
-  function pick(id: string): HTMLAttributes<HTMLElement> {
+  function pick(id: SelectedId): HTMLAttributes<HTMLElement> {
     if (!handlers || readOnly) return {};
     return {
       "aria-pressed": selecting ? ids?.includes(id) : undefined,

@@ -1,5 +1,6 @@
 "use client";
 
+import { type SelectedId } from "@/lib/model";
 import { CalendarArrowRight, Clock3, Copy, Pencil, SquareDashedMousePointer, Trash2 } from "lucide-react";
 import type { Selection, Task } from "./selection";
 
@@ -41,7 +42,7 @@ export function SelectionBar({
   disabled,
 }: {
   selection: Selection;
-  order?: string[];
+  order?: SelectedId[];
   disabled: boolean;
 }) {
   if (!selection.active) return null;

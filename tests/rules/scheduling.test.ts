@@ -10,7 +10,7 @@ import {
 } from "../../lib/model";
 import { applyItem, deleteItem, moveItem, startItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { editableItems, lisbon, plan } from "../trips";
+import { editableItems, lisbon, plan, exploreGion, matcha } from "../trips";
 
 const [first, second] = ["2027-05-05", "2027-05-06"];
 const visits = (trip: Trip) => agendaItems(trip).filter((item) => item.kind === "visit");
@@ -92,19 +92,19 @@ test("a parent activity carries its visits, and deleting it keeps them", () => {
   const walk = sampleTrip.visits.find((v) => v.parentId)!;
   const inside = (trip: Trip): [AgendaItem, AgendaItem] => [
     agendaItems(trip).find((item) => item.id === walk.id)!,
-    agendaItems(trip).find((item) => item.id === "idea-matcha")!,
+    agendaItems(trip).find((item) => item.id === matcha.id)!,
   ];
-  const moved = moveItem(sampleTrip, "explore-gion", { date: "2027-04-06", time: "17:00" });
+  const moved = moveItem(sampleTrip, exploreGion.id, { date: "2027-04-06", time: "17:00" });
   expect(clockFields(moved.visits.find((v) => v.holds)!.time)).toEqual({
     date: "2027-04-06",
     time: "17:00",
     endTime: "20:00",
   });
   expect(inside(moved)).toMatchObject([
-    { date: "2027-04-06", time: "17:30", endTime: "19:00", parentId: "explore-gion" },
-    { date: "2027-04-06", time: null, parentId: "explore-gion" },
+    { date: "2027-04-06", time: "17:30", endTime: "19:00", parentId: exploreGion.id },
+    { date: "2027-04-06", time: null, parentId: exploreGion.id },
   ]);
-  const gone = deleteItem(moved, "explore-gion");
+  const gone = deleteItem(moved, exploreGion.id);
   expect(gone.visits.some((v) => v.holds || v.parentId)).toBe(false);
   expect(inside(gone)).toMatchObject([
     { date: "2027-04-06", time: "17:30", endTime: "19:00" },
@@ -120,13 +120,13 @@ test("an activity becomes a parent and back, with a choice for what is inside", 
   expect(item(parent, temple.id)).toMatchObject({ holds: true, title: "Kiyomizu-dera", time: "10:00" });
   const walk = sampleTrip.visits.find((v) => v.parentId)!;
   const back = (trip: Trip, inside: "keep" | "unplan") =>
-    applyItem(trip, { ...item(trip, "explore-gion")!, holds: undefined, inside });
+    applyItem(trip, { ...item(trip, exploreGion.id)!, holds: undefined, inside });
   const kept = back(sampleTrip, "keep");
-  expect(item(kept, "explore-gion")).toMatchObject({ holds: undefined, time: "15:00", endTime: "18:00" });
+  expect(item(kept, exploreGion.id)).toMatchObject({ holds: undefined, time: "15:00", endTime: "18:00" });
   expect(item(kept, walk.id)).toMatchObject({ parentId: undefined, time: "15:30", endTime: "17:00" });
-  expect(item(kept, "idea-matcha")).toMatchObject({ parentId: undefined, date: "2027-04-05", time: null });
+  expect(item(kept, matcha.id)).toMatchObject({ parentId: undefined, date: "2027-04-05", time: null });
   const unplanned = back(sampleTrip, "unplan");
-  expect([item(unplanned, walk.id), item(unplanned, "idea-matcha")]).toEqual([undefined, undefined]);
+  expect([item(unplanned, walk.id), item(unplanned, matcha.id)]).toEqual([undefined, undefined]);
   expect(unplanned.activities).toEqual(sampleTrip.activities);
   const booked = structuredClone(sampleTrip);
   const libraryId = sampleTrip.activities.find((a) => a.name === "Walk through Gion")!.id;
@@ -137,9 +137,9 @@ test("an activity becomes a parent and back, with a choice for what is inside", 
 
 test("a parent activity can't go inside another one or a separate plan", () => {
   expect(() =>
-    moveItem(sampleTrip, "explore-gion", { date: "2027-04-05", time: "16:00", parentId: "explore-gion" }),
+    moveItem(sampleTrip, exploreGion.id, { date: "2027-04-05", time: "16:00", parentId: exploreGion.id }),
   ).toThrow(/main agenda/);
-  expect(() => moveItem(sampleTrip, "explore-gion", { date: "2027-04-05" })).toThrow(/onto a time/);
+  expect(() => moveItem(sampleTrip, exploreGion.id, { date: "2027-04-05" })).toThrow(/onto a time/);
 });
 
 test("planning a saved idea under another name leaves the idea alone", () => {

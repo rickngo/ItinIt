@@ -2,7 +2,14 @@
 
 import { type ReactNode, useState } from "react";
 import { BadgeCheck, CircleCheck, CircleDashed, Shuffle } from "lucide-react";
-import { endpointLabel, type ItemDraft, newId, savedActivities, type Trip } from "@/lib/model";
+import {
+  type ActivityId,
+  endpointLabel,
+  type ItemDraft,
+  newId,
+  savedActivities,
+  type Trip,
+} from "@/lib/model";
 import { addOption, bookingFor, chooseOption, dropOption, optionBookings } from "@/lib/planning";
 import type { ActivityDetails } from "../library/activityDetails";
 import { AddressLine, ActivityNotesLine, TypeLine, WebsiteLine } from "../library/ActivityLines";
@@ -23,7 +30,7 @@ export function OptionList({ form, ...props }: VisitLinesProps & { form: FormPro
   const { act, disabled, item, openOption, placed, renderInterest, trip, window } = props;
   const booked = optionBookings(item);
   const mismatched = placed?.kind === "visit" ? placed.mismatchedBookings : [];
-  const note = (id: string) =>
+  const note = (id: ActivityId) =>
     mismatched.some((b) => b.activityId === id) ? (
       <small className="booking-warning">Check booking time</small>
     ) : (
@@ -66,7 +73,7 @@ export function OptionLines({
   ...props
 }: Omit<VisitLinesProps, "details"> & {
   form: FormProps;
-  option: string;
+  option: ActivityId;
   details?: ActivityDetails;
 }) {
   const { act, disabled, item, openOption, placed, renderInterest, trip, window } = props;

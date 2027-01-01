@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { BedDouble, MoonStar } from "lucide-react";
-import { formatDate, type Stay, type ItemDraft, staysFor, leadPlaceToStay } from "@/lib/model";
+import {
+  type ActivityId,
+  type TravelerId,
+  formatDate,
+  type Stay,
+  type ItemDraft,
+  staysFor,
+  leadPlaceToStay,
+} from "@/lib/model";
 import { suggestedStay } from "@/lib/suggestedType";
 import { TypePicker } from "../library/TypePicker";
 import { moveCheckIn, nightsOf, wrongDates } from "../stays/checkDates";
@@ -46,7 +54,7 @@ export function AddStayWindow({
   extend: (stay: Stay) => void;
   openDetails: (stay: StartedStay) => void;
   pause: (stay: StartedStay) => void;
-  skipNight: (day: string, people: string[]) => void;
+  skipNight: (day: string, people: TravelerId[]) => void;
   pasting: Pasting;
 }) {
   const { base: trip, initial } = editor;
@@ -99,7 +107,7 @@ export function AddStayWindow({
     if (saved || !name.trim()) draft.rename(search);
     setChoosing(false);
   }
-  function choose(id: string) {
+  function choose(id: ActivityId) {
     draft.pick(id);
     setChoosing(false);
   }

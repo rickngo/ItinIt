@@ -1,7 +1,7 @@
 "use client";
 
 import { BookmarkPlus, CalendarSearch, Pencil, Shuffle, Trash2 } from "lucide-react";
-import { isPlacedActivity } from "@/lib/model";
+import { type ItemId, type SelectedId, isPlacedActivity } from "@/lib/model";
 import { taskIcons, verbs } from "../../selection/SelectionBar";
 import type { Task } from "../../selection/selection";
 import { MenuRow } from "../../ui/lists/MenuRow";
@@ -17,7 +17,7 @@ export function TaskRows({
   ids,
   choose,
   tasks,
-}: Pick<BoardState, "selection" | "unsavedDetails"> & { ids: string[]; choose: Choose; tasks: Task[] }) {
+}: Pick<BoardState, "selection" | "unsavedDetails"> & { ids: SelectedId[]; choose: Choose; tasks: Task[] }) {
   return tasks.map((task) => (
     <MenuRow
       key={task}
@@ -49,9 +49,9 @@ export function ItemRows({
   | "onPlanSeparately"
   | "onRemove"
 > & {
-  id: string;
+  id: ItemId;
   /** Every leg, when the row stands for all of them. */
-  together?: string[];
+  together?: SelectedId[];
   choose: Choose;
   /** Only where the itinerary isn’t on the screen. */
   onView?: () => void;
@@ -60,23 +60,27 @@ export function ItemRows({
   const { selection, travelerId, trip, unsavedDetails } = plan;
   const item = items.find((row) => row.id === id);
   const placed = item && isPlacedActivity(item) ? item : undefined;
-  const offers = placed && visitOffers(trip, placed, travelerId ?? "");
+  const offers = placed && visitOffers(trip, placed, travelerId);
   return (
     <>
       <MenuRow icon={Pencil} words="Edit" choose={choose(() => onEdit?.(id))} />
       <TaskRows {...{ selection, unsavedDetails, choose }} ids={together} tasks={["move", "duplicate"]} />
-      {offers?.planSeparately && (
+      {placed && offers?.planSeparately && (
         <MenuRow
           icon={SeparatePlansIcon}
           words="Plan separately"
-          choose={choose(() => onPlanSeparately?.(id))}
+          choose={choose(() => onPlanSeparately?.(placed.id))}
         />
       )}
-      {offers?.addOptions && (
-        <MenuRow icon={Shuffle} words="Add options" choose={choose(() => onAddOptions?.(id))} />
+      {placed && offers?.addOptions && (
+        <MenuRow icon={Shuffle} words="Add options" choose={choose(() => onAddOptions?.(placed.id))} />
       )}
-      {offers?.keepQuick && (
-        <MenuRow icon={BookmarkPlus} words="Save as activity" choose={choose(() => onKeepQuick?.(id))} />
+      {placed && offers?.keepQuick && (
+        <MenuRow
+          icon={BookmarkPlus}
+          words="Save as activity"
+          choose={choose(() => onKeepQuick?.(placed.id))}
+        />
       )}
       {onView && <MenuRow icon={CalendarSearch} words="View on itinerary" choose={choose(onView)} />}
       <hr />

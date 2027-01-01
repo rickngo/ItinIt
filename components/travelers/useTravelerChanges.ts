@@ -1,4 +1,4 @@
-import { newRow, type TravelerAction, type Trip } from "@/lib/model";
+import { type TravelerId, newRow, type TravelerAction, type Trip } from "@/lib/model";
 import { addTravelers } from "@/lib/planning";
 import { chooseCompany, type Overlay } from "../planner/dialogs/overlay";
 import type { TripSaves } from "../planner/saving/useTripSaves";
@@ -16,17 +16,17 @@ export function useTravelerChanges({
 }: {
   trip: Trip;
   automatic: boolean;
-  travelerId: string;
+  travelerId: TravelerId;
   deferral: ReturnType<typeof useStored>;
   open: (overlay: Overlay | null) => void;
   saves: TripSaves;
-  switchProfile: (id: string) => void;
+  switchProfile: (id?: TravelerId) => void;
   setResult: (text: string) => void;
 }) {
   async function changeTraveler(action: TravelerAction) {
     if (action.action === "dismiss") {
       try {
-        await persist(trip, false, trip, { traveler: action });
+        await persist(trip, trip, { traveler: action });
         deferral.save(null);
       } catch {
         deferral.save("1");
@@ -39,7 +39,7 @@ export function useTravelerChanges({
         ? await commitEdit(addTravelers(trip, [{ ...newRow(trip), name: action.name }]), trip, {
             traveler: action,
           })
-        : await persist(trip, false, trip, { traveler: action });
+        : await persist(trip, trip, { traveler: action });
     if (!saved) return;
     open(null);
     deferral.save(null);
@@ -56,7 +56,7 @@ export function useTravelerChanges({
       return;
     }
     const name = trip.travelers.find((t) => t.id === action.id)?.name;
-    if (action.action === "delete" && action.id === travelerId) switchProfile("");
+    if (action.action === "delete" && action.id === travelerId) switchProfile();
     if (action.action === "assign") {
       setResult("Account linked to " + name);
     } else setResult(name + (action.action === "unlink" ? " · Account unlinked" : " · Traveler deleted"));
@@ -64,7 +64,7 @@ export function useTravelerChanges({
 
   async function goWith(next: Trip) {
     open(chooseCompany);
-    if (automatic) await persist(trip, false, trip, { traveler: { action: "dismiss" } });
+    if (automatic) await persist(trip, trip, { traveler: { action: "dismiss" } });
     if (next !== trip) {
       if (!(await commitEdit(next, trip))) return;
       setResult("Separate plans updated");

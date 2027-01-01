@@ -2,7 +2,15 @@
 
 import { memo, useState } from "react";
 import { CalendarPlus, ChevronRight, GripVertical } from "lucide-react";
-import { areaLabel, formatDate, type Stay, type SavedActivity, stayStatus } from "@/lib/model";
+import {
+  type ItemId,
+  type ActivityId,
+  areaLabel,
+  formatDate,
+  type Stay,
+  type SavedActivity,
+  stayStatus,
+} from "@/lib/model";
 import { useSidebarDrag } from "../agenda/dragging/useSidebarDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -18,13 +26,13 @@ export type LibraryRow = {
 };
 
 export type SidebarActions = {
-  details: (id: string) => void;
-  edit: (id: string) => void;
+  details: (id: ActivityId) => void;
+  edit: (id: ItemId) => void;
   schedule: (activity: SavedActivity) => void;
-  toggle: (id: string) => void;
+  toggle: (id: ActivityId) => void;
 };
 
-export type Occurrence = { id: string; day: string };
+export type Occurrence = { id: ItemId; day: string };
 
 export const SidebarRow = memo(function SidebarRow({
   a,

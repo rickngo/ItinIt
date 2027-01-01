@@ -1,13 +1,14 @@
 import { expect, test } from "vitest";
 import { editQuestions } from "../../lib/editQuestions";
-import { agendaItems, type IdeaItem, type Trip, validateTrip } from "../../lib/model";
+import { agendaItems, type IdeaItem, type Trip, validateTrip, type TravelerId } from "../../lib/model";
 import { applyItem, deleteTraveler, mergeEdit, moveItem, travelerPlans } from "../../lib/planning";
 import { quickItem } from "../../components/visits/quickItems";
 import { ownAttendance } from "../../components/visits/offers";
 import { anytimeForSome, apart, sleepingApart } from "../trips";
+import { idFor, me } from "../ids";
 
-const [me, maya, sam] = ["local-traveler", "Maya", "Sam"];
-const named = (trip: Trip, title: string, person?: string) =>
+const [maya, sam] = [idFor("Maya"), idFor("Sam")];
+const named = (trip: Trip, title: string, person?: TravelerId) =>
   agendaItems(trip, person).find((item) => item.title === title);
 const run = (trip: Trip) => named(trip, "Morning run") as IdeaItem;
 const kinds = (base: Trip, next: Trip) => editQuestions(base, next).map(({ kind }) => kind);
@@ -47,7 +48,7 @@ test("an Anytime item keeps its people on another day, and asks before a time sh
 
 test("a possible stop inside a parent activity is for everyone, so it asks first", () => {
   const base = applyItem(trip, { ...quickItem("2027-04-07", "09:00", "Old town"), holds: true });
-  const parentId = named(base, "Old town")!.id;
+  const parentId = base.visits.at(-1)!.id;
   const inside = moveItem(base, run(base).id, { date: "2027-04-07", parentId });
   validateTrip(inside);
   expect(run(inside)).toMatchObject({ parentId, attendeeIds: undefined });
@@ -57,7 +58,7 @@ test("a possible stop inside a parent activity is for everyone, so it asks first
 test("a plan from separate plans keeps its people in Anytime, and joins the plan it is dropped in", () => {
   const walk = named(apart, "Bamboo grove walk")!;
   const anytime = moveItem(apart, walk.id, { date: walk.date!, share: true });
-  const going = (walk as { attendeeIds: string[] }).attendeeIds;
+  const going = (walk as IdeaItem).attendeeIds!;
   expect(named(anytime, "Bamboo grove walk")).toMatchObject({ kind: "idea", attendeeIds: going });
   expect(kinds(apart, anytime)).toEqual([]);
   const back = moveItem(anytime, walk.id, { date: walk.date!, time: walk.time!, travelerId: going[0] });
@@ -66,11 +67,11 @@ test("a plan from separate plans keeps its people in Anytime, and joins the plan
 });
 
 test("deleting a traveler deletes what only they had in Anytime", () => {
-  expect(travelerPlans(trip, maya!).filter(({ label }) => label.endsWith("Anytime"))).toMatchObject([
+  expect(travelerPlans(trip, maya).filter(({ label }) => label.endsWith("Anytime"))).toMatchObject([
     { exclusive: false },
     { exclusive: true },
   ]);
-  const next = deleteTraveler(trip, maya!, true, []);
+  const next = deleteTraveler(trip, maya, true, []);
   validateTrip(next);
   expect(run(next).attendeeIds).toEqual([sam]);
   expect(named(next, "Shopping")).toBeUndefined();
@@ -80,11 +81,11 @@ test("deleting a traveler deletes what only they had in Anytime", () => {
 test("naming people in Anytime competes with a traveler who is deleted meanwhile", () => {
   const base = { ...anytimeForSome(), stays: [], transport: [] };
   const joined = applyItem(base, ownAttendance(base, run(base), me)!.item);
-  expect(() => mergeEdit(base, joined, deleteTraveler(base, maya!, true, []))).toThrow(/Someone else/);
+  expect(() => mergeEdit(base, joined, deleteTraveler(base, maya, true, []))).toThrow(/Someone else/);
 });
 
 test("a trip with unknown or repeated people in Anytime is refused", () => {
-  for (const travelerIds of [["nobody"], [maya!, maya!], []]) {
+  for (const travelerIds of [[idFor("nobody")], [maya, maya], []]) {
     const wrong = sleepingApart();
     const base = applyItem(wrong, quickItem("2027-04-07", undefined, "Morning run"));
     base.dayIdeas[0]!.placement = { kind: "day", date: "2027-04-07", travelerIds };

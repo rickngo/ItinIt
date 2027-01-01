@@ -1,14 +1,15 @@
+import { type AccountId, idKinds } from "../model";
 import { z } from "zod";
 import { browserClient } from "./client";
 
 const signal = z.discriminatedUnion("event", [
-  z.object({ event: z.literal("trip"), trip: z.string(), revision: z.int().nullable() }),
-  z.object({ event: z.literal("interest"), trip: z.string(), activity: z.string().optional() }),
+  z.object({ event: z.literal("trip"), trip: idKinds.trip, revision: z.int().nullable() }),
+  z.object({ event: z.literal("interest"), trip: idKinds.trip, activity: idKinds.activity.optional() }),
   z.object({ event: z.literal("photo") }),
 ]);
 export type TripSignal = z.infer<typeof signal>;
 
-export function watchTrips(accountId: string, receive: (signal: TripSignal) => void, missed: () => void) {
+export function watchTrips(accountId: AccountId, receive: (signal: TripSignal) => void, missed: () => void) {
   const db = browserClient();
   let stopped = false;
   let channel: ReturnType<typeof db.channel> | undefined;

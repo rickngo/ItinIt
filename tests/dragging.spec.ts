@@ -4,7 +4,8 @@ import { addDays, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
 import { addTravelers, planSeparately, resizeSeparatePlans, saveTransport } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { hourTop, line, open, read, test, tick } from "./app";
-import { apart, lisbon } from "./trips";
+import { apart, lisbon, exploreGion } from "./trips";
+import { idFor, me, traveler } from "./ids";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -185,7 +186,7 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
   await expect(coffee).toHaveAttribute("data-ag-item", id);
 
   await saved(page);
-  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   await parent.scrollIntoViewIfNeeded();
   const box = (await parent.boundingBox())!;
   const museum = idea(page, "Kyoto Railway Museum");
@@ -200,7 +201,7 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
     .poll(async () => {
       const trip = await read(page);
       const museum = trip.activities.find((a) => a.name === "Kyoto Railway Museum")!.id;
-      const inside = trip.visits.filter((v) => v.parentId === "explore-gion");
+      const inside = trip.visits.filter((v) => v.parentId === exploreGion.id);
       return inside.some((v) => v.plan.kind === "activity" && v.plan.activityId === museum);
     })
     .toBe(true);
@@ -212,7 +213,7 @@ test("a parent activity never goes inside another, and none lights up for it", a
   const second = trip.visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === temple)!;
   second.holds = true;
   await open(page, trip);
-  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   const other = page.locator(`[data-ag-item="${second.id}"]`);
   await parent.scrollIntoViewIfNeeded();
   const from = (await other.boundingBox())!;
@@ -278,9 +279,9 @@ test("a booked stay dragged on the calendar asks first, and keeps its reservatio
 });
 
 test("a route saved without times lands once when dropped, with its details", async ({ page }) => {
-  const trip = emptyTrip({ ...sampleTrip, id: "fictional", title: "Tokyo connections" });
+  const trip = emptyTrip({ ...sampleTrip, id: idFor("fictional"), title: "Tokyo connections" });
   const mode = {
-    ...newRow(trip, "rail"),
+    ...newRow(trip, idFor("rail")),
     kind: "transport",
     name: "Train",
     subcategory: "Train",
@@ -290,7 +291,7 @@ test("a route saved without times lands once when dropped, with its details", as
     page,
     saveTransport(trip, undefined, [
       {
-        id: "leg",
+        id: idFor("leg"),
         mode,
         route: { from: "Tokyo", to: "Kyoto" },
         date,
@@ -320,11 +321,11 @@ test("a route saved without times lands once when dropped, with its details", as
 });
 
 test("dragging an edge resizes a visit and a separate plan, and names what it overlaps", async ({ page }) => {
-  const people = ["local-traveler", "Maya"].map((id) => ({ ...newRow(sampleTrip, id), name: id }));
+  const people = [traveler(sampleTrip, "Kai", me), traveler(sampleTrip, "Maya")];
   const trip = planSeparately(addTravelers(sampleTrip, people), {
     time: makeRange("2027-04-08", "16:00", "17:00", sampleTrip.timeZone),
-    forId: "local-traveler",
-    joining: ["local-traveler"],
+    forId: me,
+    joining: [me],
     guests: [],
     action: "fresh",
     choices: {},
@@ -464,13 +465,13 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
       ...apart,
       separatePlans: [],
       visits: apart.visits.map(({ pathId: _, ...v }) =>
-        v.parentId === "explore-gion" ? { ...v, time: { ...v.time, end: time.end } } : v,
+        v.parentId === exploreGion.id ? { ...v, time: { ...v.time, end: time.end } } : v,
       ),
     },
     {
       time,
-      forId: "Maya",
-      joining: ["Maya"],
+      forId: idFor("Maya"),
+      joining: [idFor("Maya")],
       guests: [],
       action: "fresh",
       choices: {},
@@ -482,7 +483,7 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
   await walk.scrollIntoViewIfNeeded();
   const box = (await walk.boundingBox())!;
   const plans = (await page.locator(".ag-separate-plans").boundingBox())!;
-  const parent = (await page.locator('[data-ag-item="explore-gion"]').boundingBox())!;
+  const parent = (await page.locator(`[data-ag-item="${exploreGion.id}"]`).boundingBox())!;
   expect([parent.y, parent.height]).toEqual([plans.y, plans.height]);
   const x = box.x + box.width / 2 - 8;
   const bottom = box.y + box.height;
@@ -502,11 +503,11 @@ test("a press on free time in separate plans adds an activity there, for that si
   page,
 }) => {
   const trip = lisbon("Friends in Lisbon");
-  const friends = ["local-traveler", "Maya"].map((id) => ({ ...newRow(trip, id), name: id }));
+  const friends = [traveler(trip, "Kai", me), traveler(trip, "Maya")];
   const separate = {
     time: makeRange("2027-05-05", "10:00", "16:00", trip.timeZone),
-    forId: "Maya",
-    joining: ["Maya"],
+    forId: idFor("Maya"),
+    joining: [idFor("Maya")],
     guests: [],
     action: "fresh" as const,
     choices: {},
@@ -527,7 +528,7 @@ test("a press on free time in separate plans adds an activity there, for that si
   const activity = activities.find(({ name }) => name === "Tea tasting")!;
   const added = visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === activity.id)!;
   const sides = separatePlans[0].paths.filter(({ id }) => id === added.pathId);
-  expect(sides.map(({ travelerIds }) => travelerIds)).toEqual([["local-traveler"]]);
+  expect(sides.map(({ travelerIds }) => travelerIds)).toEqual([[me]]);
 });
 
 test("an activity dragged out of separate plans asks before it is shared with everyone", async ({ page }) => {

@@ -1,4 +1,7 @@
 import {
+  type ItemId,
+  type SelectedId,
+  type ActivityId,
   byId,
   agendaItems,
   isTimed,
@@ -29,19 +32,20 @@ type Review = {
   next: Trip;
   before: Map<string, AgendaItem>;
   after: Map<string, AgendaItem>;
-  changed: Set<string>;
+  changed: Set<ItemId>;
   labels?: Map<string, string>;
 };
 
 function reviewOf(base: Trip, next: Trip, labels?: Map<string, string>): Review {
   const before = byId(agendaItems(base));
   const after = byId(agendaItems(next));
-  const changed = new Set([
+  const changed = new Set<ItemId>([
     ...changedRecords(timedPlans(base), timedPlans(next)),
     ...changedRecords(base.dayIdeas, next.dayIdeas),
     ...changedRecords(base.stays, next.stays),
   ]);
-  for (const [id, item] of before) {
+  for (const item of before.values()) {
+    const { id } = item;
     const other = after.get(id);
     if (
       other &&
@@ -55,7 +59,7 @@ function reviewOf(base: Trip, next: Trip, labels?: Map<string, string>): Review 
 }
 
 function separatePlansRows({ base, next }: Review) {
-  const period = (trip: Trip, id: string) => {
+  const period = (trip: Trip, id: SelectedId) => {
     const separatePlans = trip.separatePlans.find((s) => s.id === id);
     return separatePlans && periodLabel(separatePlans.time, true);
   };
@@ -68,7 +72,7 @@ function separatePlansRows({ base, next }: Review) {
   });
 }
 
-function itemRow({ base, next, before, after, labels }: Review, id: string) {
+function itemRow({ base, next, before, after, labels }: Review, id: SelectedId) {
   const old = before.get(id);
   const planned = after.get(id);
   const item = planned ?? sure(old);
@@ -100,13 +104,13 @@ function overlapRows({ after, changed }: Review) {
   return [...pairs.values()];
 }
 
-function bookingRows({ base, next, before, after }: Review, id: string) {
+function bookingRows({ base, next, before, after }: Review, id: SelectedId) {
   const old = before.get(id);
   const planned = after.get(id);
   const plan = timedPlans(base).find((v) => v.id === id);
   const stay = base.stays.find((s) => s.id === id);
   const target = timedPlans(next).find((v) => v.id === id) ?? next.stays.find((s) => s.id === id);
-  const reserved = (activityId: string | undefined, ticket = plan?.time) =>
+  const reserved = (activityId: ActivityId | undefined, ticket = plan?.time) =>
     ticket
       ? periodLabel(ticket, true)
       : dateRange(sure(stay).bookings.find((b) => b.activityId === activityId)?.reserved ?? sure(stay));

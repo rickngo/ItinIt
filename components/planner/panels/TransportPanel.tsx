@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { type Transport, transportLeg, type Trip } from "@/lib/model";
+import { type LegId, type Transport, transportLeg, type Trip } from "@/lib/model";
 import { saveTransport } from "@/lib/planning";
 import { NameHeading } from "../../library/NameHeading";
 import { inspectLegs } from "../../transport/inspectLegs";
@@ -39,7 +39,7 @@ export function TransportPanel({
   const { report } = notices;
   const { id } = transport;
   const [legId, openLeg] = useState(target.legId);
-  const [removing, setRemoving] = useState<{ legId?: string }>();
+  const [removing, setRemoving] = useState<{ legId?: LegId }>();
   const window = useOpenWindow<TransportWindowName>(target.open, panels.settled);
   const legs = savedLegs(trip, transport, travelerId);
   const one = legs.length > 1 ? legs.find((l) => l.id === legId) : firstOf(legs);

@@ -1,3 +1,4 @@
+import { type TravelerId, asId } from "@/lib/model";
 import { type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { useTooltip } from "../hooks/useTooltip";
 
@@ -10,7 +11,7 @@ export function matchType(name: HTMLElement, panel: HTMLElement) {
  * Opens over a card whose name is cut off, or that says how many people it is for.
  * Only visual: each card needs an accessible name with the full text.
  */
-export function useExpandingCardNames(person: (id: string) => ReactNode) {
+export function useExpandingCardNames(person: (id: TravelerId) => ReactNode) {
   const element = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [shown, show] = useState({ name: "", people: "" });
@@ -59,7 +60,7 @@ export function useExpandingCardNames(person: (id: string) => ReactNode) {
             .filter(Boolean)
             .map((id) => (
               <li key={id} className="expanding-person">
-                {person(id)}
+                {person(asId(id))}
               </li>
             ))}
         </ul>

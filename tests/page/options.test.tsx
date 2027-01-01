@@ -27,6 +27,7 @@ import {
   waitFor,
   within,
 } from "./app";
+import { idFor } from "../ids";
 
 const [monday, tuesday] = ["2027-05-05", "2027-05-06"];
 const detail = () => document.querySelector<HTMLElement>(".detail-window")!;
@@ -194,19 +195,19 @@ function parent() {
   const trip = lisbon("Explore Alfama");
   const time = makeRange(monday, "13:00", "16:00", trip.timeZone);
   trip.activities.push({
-    ...newRow(trip, "alfama-day"),
+    ...newRow(trip, idFor("alfama-day")),
     name: "Alfama day",
     kind: "activity",
     region: "Alfama",
   });
   trip.visits.push({
-    ...newRow(trip, "parent"),
+    ...newRow(trip, idFor("parent")),
     holds: true,
-    plan: { kind: "activity", activityId: "alfama-day" },
+    plan: { kind: "activity", activityId: idFor("alfama-day") },
     time,
     bookings: [],
   });
-  const workshop = { endTime: "14:45", parentId: "parent", booked: true };
+  const workshop = { endTime: "14:45", parentId: idFor("parent"), booked: true };
   return plan(trip, "Tile workshop", monday, "14:00", workshop);
 }
 
@@ -234,7 +235,7 @@ test("the question before moving a parent activity can be turned off, but never 
   await card(monday, "Tile workshop,");
   await noWindow();
   const booked = agendaItems(await read()).find((item) => item.title === "Tile workshop")!;
-  expect(booked).toMatchObject({ date: monday, time: "14:00", parentId: "parent" });
+  expect(booked).toMatchObject({ date: monday, time: "14:00", parentId: idFor("parent") });
 });
 
 test("possible stops close with Escape, a click elsewhere and their own button", async () => {

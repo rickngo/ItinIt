@@ -8,6 +8,8 @@ import type { Page } from "@playwright/test";
 import type { AccountSettings } from "../lib/accountSettings";
 import type { ActivityInterest, CloudTrip, InvitedTrip, Photos } from "../lib/cloud";
 import { type AccountName, type Trip } from "../lib/model";
+import type { z } from "zod";
+import type { changedTrip } from "../lib/cloud/trips";
 
 // Vitest and Playwright each have their own, so both can run at once.
 const port = Number(process.env.FIXTURE_PORT ?? 3165);
@@ -66,6 +68,7 @@ export async function login(page: Page, n: number, trip: string) {
   await page.goto("/");
 }
 
+type News = z.infer<typeof changedTrip>;
 type Answers = {
   load_trips: CloudTrip[];
   load_trip: CloudTrip | null;
@@ -76,10 +79,12 @@ type Answers = {
   photos: Photos;
   save_photo: void;
   delete_account: void;
+  create_trip: CloudTrip;
+  /** Only in a database from before trips had real IDs. */
   save_trip: CloudTrip;
-  save_change: { saved: boolean };
-  change_traveler: CloudTrip;
-  assign_traveler: CloudTrip;
+  save_change: News & { saved: boolean };
+  change_traveler: News;
+  assign_traveler: News;
   view_link: string | null;
   change_view_link: string | null;
   read_link: Trip & { plans?: unknown };
@@ -107,6 +112,7 @@ const methods: Record<Method, string[]> = {
   save_photo: ["photo"],
   delete_account: ["heirs"],
   assign_traveler: ["id", "revision", "traveler", "account"],
+  create_trip: ["trip", "self"],
   save_trip: ["trip", "revision"],
   save_change: ["id", "revision", "change", "exact"],
   remove_editor: ["id", "account"],
@@ -122,7 +128,7 @@ const methods: Record<Method, string[]> = {
   read_link: ["token"],
   activity_interests: ["id", "activities"],
   set_activity_interest: ["id", "activity_id", "interested", "alone"],
-  change_traveler: ["id", "revision", "action", "traveler", "from", "trip", "confirm_bookings"],
+  change_traveler: ["id", "revision", "action", "traveler", "from", "change", "confirm_bookings"],
 };
 
 const named = (method: Method, args: unknown[]) =>
@@ -208,12 +214,13 @@ export async function database(before?: string) {
     if (visit)
       await db.query(
         `update itinit_private.visits set starts_at=starts_at+interval '1 year',ends_at=ends_at+interval '1 year',
-          display_day=null where trip_id=$1 and chosen_id in (
-            select id from itinit_private.activities where trip_id=$1 and name=$2)`,
+          display_day=null where trip_id=$1 and id in (
+            select visit_id from itinit_private.visit_options o join itinit_private.activities a
+              on a.trip_id=o.trip_id and a.id=o.activity_id where o.trip_id=$1 and chosen and name=$2)`,
         [id, visit],
       );
     const { affectedRows } = await db.query(
-      `update itinit_private.trips set revision=revision+1${visit ? "" : ", end_date=start_date"} where id=$1`,
+      `update itinit_private.trips set revision=revision+1,changes_since=revision+1${visit ? "" : ", end_date=start_date"} where id=$1`,
       [id],
     );
     if (!affectedRows) throw Error("Trip not found");
@@ -233,6 +240,30 @@ export async function database(before?: string) {
             and has_table_privilege(r.role,c.oid,'select,insert,update,delete')`,
       )
     ).rows;
+  const functionTexts = async () =>
+    (
+      await db.query<{ name: string; text: string }>(
+        `select proname as name, prosrc as text from pg_proc
+          where pronamespace in ('public'::regnamespace,'itinit_private'::regnamespace) order by 1`,
+      )
+    ).rows;
+  const rulesAndTriggers = async () =>
+    (
+      await db.query<{ text: string }>(
+        `select pg_get_constraintdef(oid) as text from pg_constraint where connamespace='itinit_private'::regnamespace
+          union all select pg_get_triggerdef(oid) from pg_trigger where not tgisinternal`,
+      )
+    ).rows.map((row) => row.text);
+  const linksWithoutIndex = async () =>
+    (
+      await db.query<{ link: string }>(
+        `select conrelid::regclass || ': ' || pg_get_constraintdef(c.oid) as link from pg_constraint c
+          where contype='f' and connamespace='itinit_private'::regnamespace and not exists(
+            select from pg_index i where i.indrelid=c.conrelid and i.indpred is null
+              and (select array_agg(key order by key) from unnest((i.indkey::int2[])[0:cardinality(c.conkey)-1]) key)
+                =(select array_agg(key order by key) from unnest(c.conkey) key))`,
+      )
+    ).rows.map((row) => row.link);
   const feedback = async () =>
     (
       await db.query<{
@@ -321,11 +352,15 @@ export async function database(before?: string) {
   });
   return {
     rpc,
+    query: db.query.bind(db) as PGlite["query"],
     trial,
     signals,
     canListen,
     functions,
     openTables,
+    functionTexts,
+    rulesAndTriggers,
+    linksWithoutIndex,
     feedback,
     settleFeedback,
     steps: migrations.slice(start).map((file) => ({ file, apply: () => migrate(db, [file]) })),

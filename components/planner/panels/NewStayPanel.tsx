@@ -1,6 +1,6 @@
 "use client";
 
-import { leadPlaceToStay, travelerNames } from "@/lib/model";
+import { type ActivityId, leadPlaceToStay, travelerNames } from "@/lib/model";
 import { useState } from "react";
 import { MoonStar } from "lucide-react";
 import { changeNights, choosePlaceToStay } from "@/lib/planning";
@@ -34,7 +34,7 @@ export function NewStayPanel({
   const { base, initial } = editor;
   const day = sure(initial.date);
   const [fromSaved] = useState(!!initial.activityId);
-  const [placeToStay, openPlaceToStay] = useState<string>();
+  const [placeToStay, openPlaceToStay] = useState<ActivityId>();
   const window = useOpenWindow<StayWindowName>(editor.stay?.open);
   const form = useDraftSave({ panels, saving }, editor, "stay", window.name);
   const draft = useNewStay(editor, () => {
@@ -48,7 +48,8 @@ export function NewStayPanel({
       : undefined;
   const about = several ? shown : leadPlaceToStay(plan.stay);
   const activity = about ? edits.find(about) : undefined;
-  const detailsOf = (id: string) => draft.newDetails(id) ?? savedDetails(base, sure(edits.find(id)), edits);
+  const detailsOf = (id: ActivityId) =>
+    draft.newDetails(id) ?? savedDetails(base, sure(edits.find(id)), edits);
   const details = about ? detailsOf(about) : undefined;
 
   const { busy } = form;

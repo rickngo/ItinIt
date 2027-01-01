@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { byId, type RecordKind, recordKinds, type RecordRow, type Trip } from "../model";
-import { id, tripSchema } from "../model/schema";
+import { byId, recordKinds, type RecordRow, type Trip } from "../model";
+import { id } from "../model/ids";
+import { tripSchema } from "../model/schema";
 import { tripDetailKeys } from "./clocks";
-import { changedRecords, sortById, stable } from "./records";
+import { changedRecords, sortById } from "./records";
 import type { Edit } from "./ownEdits";
 
-/** What an edit changes, for a database that already has the trip it started from. */
+/** What turns one version of a trip into the next. Edits are sent in this form, and news comes in it. */
 export const tripChange = z.object({
   details: tripSchema
     .pick({ title: true, destination: true, startDate: true, endDate: true, timeZone: true })
@@ -15,7 +16,7 @@ export const tripChange = z.object({
     z.object({ saved: z.array(z.looseObject({ id })), removed: z.array(id) }),
   ),
 });
-type TripChange = z.infer<typeof tripChange>;
+export type TripChange = z.infer<typeof tripChange>;
 
 export function changeOf({ base, next }: Edit): TripChange {
   const details = Object.fromEntries(
@@ -32,48 +33,23 @@ export function changeOf({ base, next }: Edit): TripChange {
   return { details, records };
 }
 
-const rows = z.array(z.looseObject({ id }));
-/** What changed in a trip since a revision: the IDs, and those records that are still there. */
-export const tripNews = z.object({
-  since: z.int(),
-  changed: z.array(id),
-  news: z.looseObject({
-    id,
-    ...(Object.fromEntries(recordKinds.map((key) => [key, rows])) as Record<RecordKind, typeof rows>),
-  }),
-});
-type TripNews = z.infer<typeof tripNews>;
-
-/** The news that turns one version of a trip into another, also where only a record's revision differs. */
-export function newsBetween(base: Trip, next: Trip): Omit<TripNews, "since"> {
-  const changed: string[] = [];
-  const lists = recordKinds.map((key) => {
-    const before = new Map((base[key] as RecordRow[]).map((row) => [row.id, stable(row)]));
-    const saved = (next[key] as RecordRow[]).filter((row) => before.get(row.id) !== stable(row));
-    const left = new Set(next[key].map((row) => row.id));
-    changed.push(...saved.map((row) => row.id), ...[...before.keys()].filter((old) => !left.has(old)));
-    return [key, saved.map((row) => ({ ...row })) as z.infer<typeof rows>] as const;
-  });
-  const fresh = Object.fromEntries(lists) as Record<RecordKind, z.infer<typeof rows>>;
-  return { changed, news: { ...next, ...fresh } };
-}
-
 /** The database returns these by ID, and the others in the order they were made. */
 export const orderedById = ["activities", "modes", "dayIdeas", "visits", "stays", "nightOverrides"] as const;
 
 /** Records that stayed the same stay the same objects. The caller checks the result, because news comes from outside. */
-export function withNews(trip: Trip, { changed, news }: Omit<TripNews, "since">): unknown {
-  const ids = new Set(changed);
-  const lists = recordKinds.map((key) => {
-    const fresh = byId(news[key]);
+export function withChange(trip: Trip, { details, records }: TripChange): unknown {
+  const lists = recordKinds.flatMap((key) => {
+    const change = records[key];
+    if (!change) return [];
+    const fresh = byId(change.saved);
+    const gone = new Set(change.removed);
     const kept: { id: string }[] = trip[key].flatMap((row: RecordRow) => {
       const after = fresh.get(row.id);
       fresh.delete(row.id);
-      return after ? [after] : ids.has(row.id) ? [] : [row];
+      return after ? [after] : gone.has(row.id) ? [] : [row];
     });
     const list = [...kept, ...fresh.values()];
-    const sorted = orderedById.some((name) => name === key);
-    return [key, sorted ? sortById(list) : list] as const;
+    return [[key, orderedById.some((name) => name === key) ? sortById(list) : list] as const];
   });
-  return { ...news, ...Object.fromEntries(lists) };
+  return { ...trip, ...details, ...Object.fromEntries(lists) };
 }

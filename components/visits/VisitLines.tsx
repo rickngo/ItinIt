@@ -13,6 +13,9 @@ import {
   Users,
 } from "lucide-react";
 import {
+  type ItemId,
+  type ActivityId,
+  type TravelerId,
   endpointLabel,
   fitsSeparatePlans,
   type ItemDraft,
@@ -48,10 +51,10 @@ export type VisitLinesProps = {
   item: ItemDraft;
   placed?: PlacedActivity;
   details?: ActivityDetails;
-  option?: string;
-  openOption: (id?: string) => void;
-  travelerId: string;
-  selfId?: string;
+  option?: ActivityId;
+  openOption: (id?: ActivityId) => void;
+  travelerId: TravelerId;
+  selfId?: TravelerId;
   window: OpenWindow<VisitWindowName>;
   unsaved?: ItemDraft;
   base?: Trip;
@@ -60,8 +63,8 @@ export type VisitLinesProps = {
   place?: VisitFormProps["onSave"];
   act: (item: ItemDraft) => void;
   changeHolds: (holds: boolean) => void;
-  renderInterest: (id: string, name?: string) => ReactNode;
-  openItem: (id: string) => void;
+  renderInterest: (id: ActivityId, name?: string) => ReactNode;
+  openItem: (id: ItemId) => void;
   separate?: (mode: "new" | "attendance") => void;
   keepQuick?: () => void;
   remove?: () => void;
@@ -112,7 +115,14 @@ export function VisitLines(props: VisitLinesProps) {
       </DetailLine>
       {item.options && <OptionList {...props} form={form} />}
       {details && <AddressLine details={details} window={window} disabled={disabled} />}
-      {holds && <InsideList inside={inside} disabled={disabled} open={props.openItem} parent={placed} />}
+      {holds && (
+        <InsideList
+          inside={inside}
+          disabled={disabled}
+          open={props.openItem}
+          parent={placed?.kind === "visit" ? placed : undefined}
+        />
+      )}
       {!quick && !item.options && <BookingLine {...shared} />}
       <NotesLine text={notes.join("\n")} {...line("notes")}>
         {window.name === "notes" && <NotesWindow {...form} details={details} />}

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { dateRange, nightsLabel, quoteAmounts, sameDates } from "@/lib/stays";
 import {
+  type ActivityId,
   differentStayDates,
   formatDate,
   formatTime,
@@ -48,17 +49,17 @@ import { firstOf, sure } from "@/lib/sure";
 export type StayLinesProps = {
   trip: Trip;
   plan: StayPlan;
-  placeToStay?: string;
+  placeToStay?: ActivityId;
   placed: boolean;
-  detailsOf: (id: string) => ActivityDetails;
+  detailsOf: (id: ActivityId) => ActivityDetails;
   placesToStay: SavedActivity[];
   window: OpenWindow<StayWindowName>;
   unsaved?: { plan: StayPlan; base: Trip };
   disabled: boolean;
   save: StayWindowProps["save"];
   act: (plan: StayPlan) => void;
-  openPlaceToStay: (id?: string) => void;
-  schedule?: (placeToStay: string, kind: "check-in" | "check-out", time?: string) => void;
+  openPlaceToStay: (id?: ActivityId) => void;
+  schedule?: (placeToStay: ActivityId, kind: "check-in" | "check-out", time?: string) => void;
   remove?: () => void;
   children?: ReactNode;
 };
@@ -184,7 +185,12 @@ function GuestsLine({
   );
 }
 
-function ChoosePlaceToStay({ act, disabled, placeToStay, plan }: StayLinesProps & { placeToStay: string }) {
+function ChoosePlaceToStay({
+  act,
+  disabled,
+  placeToStay,
+  plan,
+}: StayLinesProps & { placeToStay: ActivityId }) {
   const chosen = plan.stay.primaryActivityId === placeToStay;
   return (
     <DetailAction
@@ -202,7 +208,7 @@ function DropPlaceToStay({
   placeToStay,
   name,
   plan,
-}: StayLinesProps & { placeToStay: string; name: string }) {
+}: StayLinesProps & { placeToStay: ActivityId; name: string }) {
   return (
     <RemoveChoice
       words="Remove from comparison"
@@ -265,7 +271,7 @@ function PlacesToStay(props: StayLinesProps) {
 }
 
 type FormProps = Pick<StayWindowProps, "trip" | "plan" | "unsaved" | "save" | "close">;
-type PlaceToStayLineProps = StayLinesProps & { placeToStay: string; form: FormProps };
+type PlaceToStayLineProps = StayLinesProps & { placeToStay: ActivityId; form: FormProps };
 
 function BookingLine({ plan: { stay }, placeToStay, form, window, disabled }: PlaceToStayLineProps) {
   const { link } = sure(stay.options.find((o) => o.activityId === placeToStay));

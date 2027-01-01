@@ -1,5 +1,6 @@
 "use client";
 
+import type { AccountId, TripId, ActivityId } from "@/lib/model";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { type ActivityInterest, loadActivityInterests, setActivityInterest } from "@/lib/cloud";
@@ -13,9 +14,9 @@ import { useTooltip } from "../ui/hooks/useTooltip";
 
 const nobody: ActivityInterest[] = [];
 
-type ListenForInterest = (listener: (activities: Scope, tripId?: string) => void) => () => void;
+type ListenForInterest = (listener: (activities: Scope<ActivityId>, tripId?: TripId) => void) => () => void;
 
-export function useActivityInterest(tripId: string, viewer: string, listen: ListenForInterest) {
+export function useActivityInterest(tripId: TripId, viewer: AccountId, listen: ListenForInterest) {
   const scope = JSON.stringify([tripId, viewer]);
   const [state, setState] = useState<{
     scope: string;
@@ -26,8 +27,8 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
   const [writing, setWriting] = useState(false);
   const writeLock = useRef(false);
   const generation = useRef(0);
-  const wanted = useRef<Scope>(undefined);
-  const asking = useRef<Scope>(undefined);
+  const wanted = useRef<Scope<ActivityId>>(undefined);
+  const asking = useRef<Scope<ActivityId>>(undefined);
 
   const drop = useCallback(() => {
     generation.current++;
@@ -36,7 +37,7 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
     wanted.current = undefined;
     setWriting(false);
   }, []);
-  const replace = (activities: Scope, fresh: ActivityInterest[]) =>
+  const replace = (activities: Scope<ActivityId>, fresh: ActivityInterest[]) =>
     setState((previous) => {
       const kept =
         activities === "all" || previous?.scope !== scope
@@ -44,12 +45,12 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
           : previous.rows.filter((r) => !activities.has(r.activityId));
       return { scope, rows: kept.length + fresh.length ? [...kept, ...fresh] : nobody };
     });
-  async function load(activities: Scope = "all") {
+  async function load(activities: Scope<ActivityId> = "all") {
     wanted.current = joined(wanted.current, activities);
     if (writeLock.current || asking.current) return;
     const request = ++generation.current;
     while (wanted.current) {
-      const asked: Scope = wanted.current;
+      const asked: Scope<ActivityId> = wanted.current;
       asking.current = asked;
       wanted.current = undefined;
       const answer = await loadActivityInterests(tripId, asked).then(
@@ -81,7 +82,7 @@ export function useActivityInterest(tripId: string, viewer: string, listen: List
   useListener("window", ["focus", "online"], () => void load());
 
   const rows = useMemo(() => (state?.scope === scope ? state.rows : nobody), [state, scope]);
-  async function toggle(activityId: string) {
+  async function toggle(activityId: ActivityId) {
     if (writeLock.current || state?.scope !== scope) return;
     writeLock.current = true;
     setWriting(true);
@@ -259,7 +260,7 @@ export function InterestGroup({
   disabled,
 }: {
   interest: Interest;
-  activityId: string;
+  activityId: ActivityId;
   name?: string;
   disabled: boolean;
 }) {

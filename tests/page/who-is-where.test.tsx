@@ -22,6 +22,7 @@ import {
   waitFor,
   within,
 } from "./app";
+import { idFor } from "../ids";
 
 const cells = (row: HTMLElement) =>
   within(row)
@@ -76,9 +77,9 @@ test("a gap in everyone’s stays is filled for the people without one", async (
   await noPanel();
   const trip = await read();
   expect(trip.nightOverrides).toMatchObject([
-    { day: "2027-04-08", travelerId: "Sam", status: "No stay needed" },
+    { day: "2027-04-08", travelerId: idFor("Sam"), status: "No stay needed" },
   ]);
-  expect(trip.stays.find((stay) => stay.checkIn === "2027-04-09")?.travelerIds).toEqual(["Sam"]);
+  expect(trip.stays.find((stay) => stay.checkIn === "2027-04-09")?.travelerIds).toEqual([idFor("Sam")]);
   await click(/^No stay needed for Sam · Apr 8/);
 });
 

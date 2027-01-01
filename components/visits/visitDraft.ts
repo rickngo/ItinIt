@@ -1,4 +1,6 @@
 import {
+  type ActivityId,
+  type TravelerId,
   addDays,
   calendarDays,
   clockFields,
@@ -23,9 +25,9 @@ export type VisitStart = {
   initial: ItemDraft;
   trip: Trip;
   isNew: boolean;
-  travelerId?: string;
+  travelerId?: TravelerId;
   unsaved?: boolean;
-  option?: string;
+  option?: ActivityId;
   adding?: boolean;
 };
 
@@ -59,7 +61,7 @@ export type VisitChange =
   | { type: "start"; start: string }
   | { type: "end"; end: string }
   | { type: "late"; late: boolean }
-  | { type: "booked"; booked: boolean; option?: string }
+  | { type: "booked"; booked: boolean; option?: ActivityId }
   | { type: "ticket"; open: boolean }
   | { type: "ticketStart"; start: LocalTime }
   | { type: "ticketEnd"; end: LocalTime };

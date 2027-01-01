@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  type ActivityId,
   formatDate,
   formatTime,
   type AgendaItem,
@@ -70,19 +71,19 @@ function placedActivityIds(plan: PlacedActivity) {
   return plan.activityId ? [plan.activityId] : [];
 }
 
-export const visitsTo = (items: AgendaItem[], id: string) =>
+export const visitsTo = (items: AgendaItem[], id: ActivityId) =>
   items.filter(isPlacedActivity).filter((visit) => placedActivityIds(visit).includes(id));
 
 export function isOption(plan: PlacedActivity) {
   return plan.kind === "visit" && !!plan.options;
 }
 
-export function bookedActivity(plan: PlacedActivity, id: string) {
+export function bookedActivity(plan: PlacedActivity, id: ActivityId) {
   if (plan.kind === "idea") return false;
   return plan.options ? !!plan.optionBookings?.some((b) => b.activityId === id) : plan.booked;
 }
 
-export function mismatchedActivity(plan: PlacedActivity, id: string) {
+export function mismatchedActivity(plan: PlacedActivity, id: ActivityId) {
   return plan.kind === "visit" && plan.mismatchedBookings.some((b) => b.activityId === id);
 }
 

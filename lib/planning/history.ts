@@ -16,7 +16,9 @@ function editLabel(before: Trip, after: Trip, keys: RecordKind[]) {
   const key = named.find((k) => keys.includes(k));
   if (!key) return;
   const changed = [...changedRecords<RecordRow>(before[key], after[key])];
-  const parents = new Set([...after.visits, ...before.visits].filter((v) => v.holds).map((v) => v.id));
+  const parents = new Set<string>(
+    [...after.visits, ...before.visits].filter((v) => v.holds).map((v) => v.id),
+  );
   const id = changed.find((row) => parents.has(row)) ?? changed[0];
   const nameIn = (trip: Trip) =>
     id && ([...trip.activities, ...trip.travelers].find((row) => row.id === id)?.name ?? planName(trip, id));

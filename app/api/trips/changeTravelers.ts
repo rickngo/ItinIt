@@ -1,22 +1,29 @@
 import { z } from "zod";
 import { call } from "@/lib/cloud/call";
-import { newRow, travelerAction, type TravelerAction, type Trip } from "@/lib/model";
-import { addTravelers, deleteTraveler, mergeEdit, newsBetween } from "@/lib/planning";
+import {
+  type TravelerId,
+  newRow,
+  travelerAction,
+  type TravelerAction,
+  type Trip,
+  idKinds,
+} from "@/lib/model";
+import { addTravelers, changeOf, deleteTraveler, mergeEdit } from "@/lib/planning";
 import { damaged, failed, open, read, refuse, savedTrip, unavailable } from "./answers";
 
-const travelerEdit = z.object({ id: z.string(), revision: z.int(), change: travelerAction });
+const travelerEdit = z.object({ id: idKinds.trip, revision: z.int(), change: travelerAction });
 
-type Change = { traveler: string | null; trip?: Trip };
+type Change = { traveler: TravelerId | null; next?: Trip };
 
-function applyChange(current: Trip, change: TravelerAction, linkedIds: string[]): Change {
+function applyChange(current: Trip, change: TravelerAction, linkedIds: TravelerId[]): Change {
   if (change.action === "delete")
     return {
       traveler: change.id,
-      trip: deleteTraveler(current, change.id, change.confirmBookings, linkedIds),
+      next: deleteTraveler(current, change.id, change.confirmBookings, linkedIds),
     };
   if (change.action === "create") {
     const guest = { ...newRow(current), name: change.name };
-    return { traveler: guest.id, trip: mergeEdit(current, addTravelers(current, [guest]), current) };
+    return { traveler: guest.id, next: mergeEdit(current, addTravelers(current, [guest]), current) };
   }
   return { traveler: "id" in change ? change.id : null };
 }
@@ -38,12 +45,13 @@ export async function PATCH(request: Request) {
   const { linkedIds } = row.access;
   if (change.action === "delete" && linkedIds.includes(change.id))
     return refuse(403, "Unlink this traveler first.");
-  let next: Change;
+  let applied: Change;
   try {
-    next = applyChange(row.trip, change, linkedIds);
+    applied = applyChange(row.trip, change, linkedIds);
   } catch (e) {
     return refuse(400, e instanceof Error ? e.message : "Check the traveler details.");
   }
+  const { traveler, next } = applied;
   const saved =
     change.action === "assign"
       ? await call(db, "itinit_assign_traveler", {
@@ -56,14 +64,11 @@ export async function PATCH(request: Request) {
           p_id: id,
           p_revision: revision,
           p_action: change.action,
-          p_traveler: next.traveler,
+          p_traveler: traveler,
           p_from: change.action === "switch" ? change.from : null,
-          p_trip: next.trip ?? null,
+          p_change: next && changeOf({ base: row.trip, next }),
           p_confirm_bookings: change.action === "delete" && change.confirmBookings,
         });
-  if (saved.error) return saved.error.code === "40001" ? conflict() : failed(saved, 400);
-  const after = read(savedTrip, saved.data);
-  if (!after) return damaged(id);
-  const news = { since: revision, ...newsBetween(row.trip, after.trip) };
-  return Response.json({ ...Object(saved.data), trip: undefined, ...news });
+  if (!saved.error) return Response.json(saved.data);
+  return saved.error.code === "40001" ? conflict() : failed(saved, 400);
 }

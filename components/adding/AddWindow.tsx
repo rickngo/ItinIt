@@ -3,6 +3,8 @@
 import { use, useState } from "react";
 import { CircleDot, MapPinPlus } from "lucide-react";
 import {
+  type ActivityId,
+  type VisitId,
   type AgendaItem,
   clockLabel,
   type ItemDraft,
@@ -30,7 +32,7 @@ import { sure } from "@/lib/sure";
 type AddWindowProps = {
   day?: string;
   minute?: number;
-  parentId?: string;
+  parentId?: VisitId;
   near?: (AgendaItem | undefined)[];
   startNaming?: boolean;
   anchor: string;
@@ -114,7 +116,7 @@ function OpenAddWindow({
     const draft = day ? form.entered() : form.item;
     adding.pause(named("problem" in draft ? form.item : draft), form.trip);
   }
-  const plan = (id: string) => finish(() => adding.plan(id, ...when(), parentId));
+  const plan = (id: ActivityId) => finish(() => adding.plan(id, ...when(), parentId));
   const openDetails = () => {
     const entered = form.dirty || !!name;
     const open = (draft: ItemDraft) =>

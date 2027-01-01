@@ -1,4 +1,4 @@
-import { type SavedActivity, staysFor, type Trip } from "@/lib/model";
+import { type TravelerId, type SavedActivity, staysFor, type Trip } from "@/lib/model";
 import { compare } from "./activityRows";
 import { staysAt } from "./placeToStayRows";
 import type { LibraryRow } from "./SidebarRow";
@@ -13,7 +13,7 @@ export function sidebarLists({
 }: {
   trip: Trip;
   items: SavedActivity[];
-  travelerId: string;
+  travelerId: TravelerId;
   order: (activity: SavedActivity) => string | number;
   descending: boolean;
 }) {

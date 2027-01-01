@@ -4,7 +4,8 @@ import { addTravelers, saveTransport } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { change, clickDay, open, test, tick, viewAs, viewer, visitNotes } from "./app";
 import { flight, nightFlightHome, vancouver } from "./dayTwice";
-import { apart, manyRegions, plan } from "./trips";
+import { apart, manyRegions, plan, exploreGion } from "./trips";
+import { traveler } from "./ids";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -18,7 +19,7 @@ test("a parent activity and its visit keep to their time lines through edits, zo
   page,
 }) => {
   await open(page);
-  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   const walk = parent.locator(".ag-region-visit");
   const heading = parent.locator(".ag-parent-heading");
   const reveal = parent.getByRole("button", { name: "Details for Explore Gion" });
@@ -85,13 +86,13 @@ test("a parent activity and its visit keep to their time lines through edits, zo
 
 test("a parent activity's title settles when its card is just wide enough", async ({ page }) => {
   const trip = structuredClone(sampleTrip);
-  const region = trip.visits.find((visit) => visit.id === "explore-gion")!;
-  trip.activities.find((activity) => activity.id === "activity-explore-gion")!.name = "Explore Gion Gardens";
+  const region = trip.visits.find((visit) => visit.id === exploreGion.id)!;
+  trip.activities.find((activity) => activity.name === "Explore Gion")!.name = "Explore Gion Gardens";
   const visit = trip.visits.find((entry) => entry.parentId === region.id)!;
   visit.time.start.instant = "2027-04-05T06:45:00Z";
   await open(page, trip);
   await page.evaluate(() => document.fonts.ready);
-  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   const heading = parent.locator(".ag-parent-heading");
   await parent.evaluate((node) => (node.style.width = "180px"));
   await expect(heading).toBeHidden();
@@ -112,7 +113,7 @@ test("a parent activity card grows upward to show its name while everything else
   page,
 }) => {
   await open(page);
-  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   const heading = parent.locator(".ag-parent-heading");
   const frame = parent.locator(".ag-parent-frame");
   await parent.scrollIntoViewIfNeeded();
@@ -144,7 +145,7 @@ test("a parent activity card grows upward to show its name while everything else
 
 test("one press anywhere on a parent activity opens it", async ({ page }) => {
   await open(page);
-  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   const reveal = parent.getByRole("button", { name: "Details for Explore Gion" });
   const name = page.getByRole("dialog").getByRole("heading", { name: "Explore Gion" });
   await parent.scrollIntoViewIfNeeded();
@@ -172,12 +173,12 @@ test("one press anywhere on a parent activity opens it", async ({ page }) => {
 
 test("visits inside a parent activity use its width, and share it when they overlap", async ({ page }) => {
   await page.setViewportSize({ width: 1001, height: 978 });
-  const inside = { parentId: "explore-gion", endTime: "17:30" };
+  const inside = { parentId: exploreGion.id, endTime: "17:30" };
   const trip = structuredClone(sampleTrip);
-  trip.visits = trip.visits.filter((v) => v.parentId !== "explore-gion");
+  trip.visits = trip.visits.filter((v) => v.parentId !== exploreGion.id);
   const one = plan(trip, "Cooking class", "2027-04-05", "16:30", inside);
   await open(page, plan(one, "Market walk", "2027-04-05", "17:15", { ...inside, endTime: "17:55" }));
-  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   const box = async (name: string) =>
     (await parent.locator(".ag-region-visit").filter({ hasText: name }).boundingBox())!;
   const [outer, first, second] = [
@@ -303,7 +304,7 @@ test("a visit under its panel comes into view, then the calendar returns", async
 });
 
 test("the day and hour in view stay for another traveler, section or visit", async ({ page, context }) => {
-  const people = ["local-traveler", "Maya"].map((id) => ({ ...newRow(sampleTrip, id), name: id }));
+  const people = ["local-traveler", "Maya"].map((name) => traveler(sampleTrip, name));
   await open(page, addTravelers(sampleTrip, people));
   const tuesday = page.locator('[data-ag-header="2027-04-06"]');
   await button(page, "View settings").click();

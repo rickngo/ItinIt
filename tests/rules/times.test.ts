@@ -7,13 +7,13 @@ import {
   clockFields,
   inZone,
   makeRange,
-  newRow,
   periodLabel,
   ticketEndpoint,
   travelClock,
   type Trip,
   type TimedItem,
   type VisitItem,
+  type TravelerId,
 } from "../../lib/model";
 import {
   applyItem,
@@ -28,6 +28,7 @@ import {
 import { moveRange } from "../../lib/planning/clocks";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { apart, lisbon, plan } from "../trips";
+import { idFor, traveler, me } from "../ids";
 
 const [tokyo, taipei, seoul] = ["Asia/Tokyo", "Asia/Taipei", "Asia/Seoul"] as const;
 const day = "2027-04-06";
@@ -44,9 +45,15 @@ const visit = itemOf("visit");
 const leg = itemOf("leg");
 const named = (trip: Trip, title: string) => agendaItems(trip).find((i) => i.title === title) as VisitItem;
 
-function travel(trip: Trip, mode: string, from: [string, string], to: [string, string], people?: string[]) {
+function travel(
+  trip: Trip,
+  mode: string,
+  from: [string, string],
+  to: [string, string],
+  people?: TravelerId[],
+) {
   const leg: LegPlan = {
-    id: mode + from[0],
+    id: idFor(mode + from[0]),
     mode: { name: mode, type: mode },
     route: { from: "North", to: "South" },
     date: day,
@@ -92,26 +99,26 @@ test("the calendar marks a change of clocks, and every flight, but not a train t
 
 test("only a flight has a landing", () => {
   const item = (mode: string) =>
-    leg(travel(empty(), mode, ["09:00", tokyo], ["12:00", taipei]), mode + "09:00");
+    leg(travel(empty(), mode, ["09:00", tokyo], ["12:00", taipei]), idFor(mode + "09:00"));
   expect(item("Flight").landing).toMatchObject({ zone: taipei });
   expect(item("Train").landing).toBeUndefined();
   expect(named(sampleTrip, "Morning coffee")).not.toHaveProperty("landing");
 });
 
 test("transport shows where it leaves and arrives, and a visit its hours", () => {
-  const flight = leg(travel(empty(), "Flight", ["09:00", tokyo], ["12:00", taipei]), "Flight09:00");
+  const flight = leg(travel(empty(), "Flight", ["09:00", tokyo], ["12:00", taipei]), idFor("Flight09:00"));
   expect(visitTime(flight)).toMatch(/9:00.* – .*12:00/);
   expect(visitTime(named(sampleTrip, "Morning coffee"))).toMatch(/8:00–9:00 AM/);
 });
 
 test("a shared plan follows the zone where most of its people are", () => {
   const trip = empty();
-  trip.travelers = ["Ana", "Ben", "Caro"].map((name) => ({ ...newRow(trip, name), name }));
+  trip.travelers = ["Ana", "Ben", "Caro"].map((name) => traveler(trip, name));
   const dinner = plan(trip, "Dinner", "2027-04-07", "19:00");
-  const zone = (people: string[]) =>
+  const zone = (people: TravelerId[]) =>
     named(travel(dinner, "Flight", ["09:00", tokyo], ["12:00", taipei], people), "Dinner").agendaZone;
-  expect(zone(["Ana", "Ben"])).toBe(taipei);
-  expect(zone(["Caro"])).toBe(tokyo);
+  expect(zone([idFor("Ana"), idFor("Ben")])).toBe(taipei);
+  expect(zone([idFor("Caro")])).toBe(tokyo);
 });
 
 test("a booked visit keeps its moment and shows it on the clock of its people", () => {
@@ -119,8 +126,8 @@ test("a booked visit keeps its moment and shows it on the clock of its people", 
   const show = booked.visits[0]!;
   show.bookings[0]!.ticketTime = structuredClone(show.time);
   show.bookings[0]!.zoneChosen = true;
-  booked.travelers = [{ ...newRow(booked, "Ana"), name: "Ana" }];
-  const flown = travel(booked, "Flight", ["09:00", tokyo], ["12:00", taipei], ["Ana"]);
+  booked.travelers = [traveler(booked, "Ana")];
+  const flown = travel(booked, "Flight", ["09:00", tokyo], ["12:00", taipei], [idFor("Ana")]);
   expect(flown.visits.find((v) => v.id === show.id)!.time.start.instant).toBe(show.time.start.instant);
   expect(named(flown, "Show")).toMatchObject({ time: "18:00", endTime: "19:00", agendaZone: taipei });
 });
@@ -163,10 +170,11 @@ test("shifting a late plan back before midnight leaves it on that evening", () =
 });
 
 test("a traveler's plans list only their own nights", () => {
-  const trip = changeNight(apart, apart.startDate, "Maya", "No stay needed", "");
-  const nights = (id: string) => travelerPlans(trip, id).filter((p) => p.label.startsWith("No stay needed"));
-  expect(nights("Maya")).toHaveLength(1);
-  expect(nights("local-traveler")).toHaveLength(0);
+  const trip = changeNight(apart, apart.startDate, idFor("Maya"), "No stay needed", "");
+  const nights = (id: TravelerId) =>
+    travelerPlans(trip, id).filter((p) => p.label.startsWith("No stay needed"));
+  expect(nights(idFor("Maya"))).toHaveLength(1);
+  expect(nights(me)).toHaveLength(0);
 });
 
 test("an activity without a type stays without one", () => {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronUp } from "lucide-react";
 import {
+  type ItemId,
   agendaItems,
   areaLabel,
   type Category,
@@ -60,7 +61,7 @@ export function NextUp({
       : "Tonight";
   const lead = current ?? later[0];
   const rest = later.filter((visit) => visit !== lead);
-  function details(id: string) {
+  function details(id: ItemId) {
     setOpen(false);
     edit(id);
   }

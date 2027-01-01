@@ -1,5 +1,10 @@
 import { defaultGuests, quoteFromPlace } from "../stays";
 import {
+  asId,
+  type IdeaId,
+  type VisitId,
+  type TravelerId,
+  type ActivityId,
   activityVisit,
   addDays,
   agendaItems,
@@ -57,7 +62,7 @@ function addStay(
   t: Trip,
   draft: ItemDraft & { date: string },
   placeToStay: SavedActivity,
-  travelerId?: string,
+  travelerId?: TravelerId,
 ) {
   const checkOut = draft.endDate || addDays(draft.date, 1);
   const quote = quoteFromPlace(placeToStay, { checkIn: draft.date, checkOut });
@@ -73,10 +78,10 @@ function addStay(
   });
 }
 
-const onlySome = (t: Trip, ids: string[] = []) =>
+const onlySome = (t: Trip, ids: TravelerId[] = []) =>
   ids.length && ids.length < t.travelers.length ? ids : undefined;
 
-function addIdea(t: Trip, id: string, draft: ItemDraft & { date: string }, activityId: string) {
+function addIdea(t: Trip, id: IdeaId, draft: ItemDraft & { date: string }, activityId: ActivityId) {
   t.dayIdeas.push({
     ...newRow(t, id),
     activityId,
@@ -180,11 +185,11 @@ function visitBookings(
 
 function addVisit(
   t: Trip,
-  id: string,
+  id: VisitId,
   draft: Timed,
   source: SavedActivity,
   before: Before,
-  travelerId?: string,
+  travelerId?: TravelerId,
 ) {
   const plan = visitPlan(t, draft, source);
   const clock = travelClock(t);
@@ -211,7 +216,7 @@ function addVisit(
   if (separatePlans && activityVisit(visit)) setVisitPath(t, visit, pathFor(separatePlans, travelerId)?.id);
 }
 
-export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Trip {
+export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: TravelerId): Trip {
   checkDraft(draft);
   const t = structuredClone(trip);
   const original = agendaItems(trip).find((i) => i.id === draft.id);
@@ -221,7 +226,7 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: string): Tr
   if (item?.booked && !isTimedDraft(draft) && draft.date)
     throw Error("Keep a time for this booking or remove the booking first.");
   const source = activityOf(t, draft);
-  const id = original?.id ?? newId();
+  const id = asId(original?.id ?? newId());
   if (before.visit?.holds && !draft.holds) emptyParent(t, id, before.visit.time, draft.inside);
   if (original) removePlacement(t, id);
   if (draft.date && draft.category === "stay")

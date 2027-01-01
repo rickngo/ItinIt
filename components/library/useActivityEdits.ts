@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPause } from "../ui/timers";
 import { attempt } from "../ui/attempt";
 import {
+  type ActivityId,
+  type TripId,
   type Category,
   type ItemDraft,
   libraryItem,
@@ -68,7 +70,7 @@ class FieldError extends Error {
 
 type Draft = {
   invalid?: Field;
-  id: string;
+  id: ActivityId;
   revision: number;
   changes: Partial<Values>;
   due: number;
@@ -143,13 +145,13 @@ export type ActivityEdits = ReturnType<typeof useActivityEdits>;
 export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) => Promise<Trip>) {
   const [pending, setPending] = useState<Record<string, Draft>>({});
   const sending = useRef(false);
-  const key = (id: string) => JSON.stringify([trip.id, id]);
-  const draft = (id: string) => pending[key(id)];
-  const find = (id: string) => trip.activities.find((a) => a.id === id);
+  const key = (id: ActivityId) => JSON.stringify([trip.id, id]);
+  const draft = (id: ActivityId) => pending[key(id)];
+  const find = (id: ActivityId) => trip.activities.find((a) => a.id === id);
   const drafts = Object.values(pending).filter((d) => draft(d.id) === d);
   const next = drafts.filter((d) => !d.error && d.due < Infinity).sort((a, b) => a.due - b.due)[0];
 
-  function replace(id: string, update: (prev?: Draft) => Draft | undefined) {
+  function replace(id: ActivityId, update: (prev?: Draft) => Draft | undefined) {
     setPending((current) => {
       const copy = { ...current };
       const value = update(copy[key(id)]);
@@ -222,8 +224,8 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     change,
     savedValues: (a: SavedActivity) => fields(trip, a),
     values: (a: SavedActivity) => ({ ...fields(trip, a), ...draft(a.id)?.changes }),
-    discard: (id: string) => replace(id, () => undefined),
-    forget: (tripId: string) =>
+    discard: (id: ActivityId) => replace(id, () => undefined),
+    forget: (tripId: TripId) =>
       setPending((all) =>
         Object.fromEntries(Object.entries(all).filter(([k]) => (JSON.parse(k) as string[])[0] !== tripId)),
       ),

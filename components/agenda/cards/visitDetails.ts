@@ -1,4 +1,5 @@
 import {
+  type ItemId,
   clocksDiffer,
   elapsedTime,
   endpointLabel,
@@ -35,7 +36,7 @@ export function placeLabel(item: Item) {
   return item.options?.length && !item.primaryOptionId ? "" : item.location;
 }
 
-function clockChangeLabel({ clock, clockChanges }: AgendaState, id: string) {
+function clockChangeLabel({ clock, clockChanges }: AgendaState, id: ItemId) {
   const change = clockChanges.find((c) => c.leg === id && !c.departs);
   const before = change && zoneBefore(clock, change);
   return before && before !== change.zone

@@ -9,10 +9,12 @@ import {
   newRow,
   type SavedActivity,
   type Trip,
+  type TravelerId,
 } from "../lib/model";
 import { applyItem, planSeparately } from "../lib/planning";
 import { addTravelers } from "../lib/planning/travelers";
 import { sampleTrip } from "../lib/sampleTrip";
+import { idFor, traveler, me } from "./ids";
 
 export const lisbon = (title: string, days = 4) =>
   emptyTrip({
@@ -53,31 +55,28 @@ export function manyRegions(trip: Trip): Trip {
 
 export const allApart = (...names: string[]) =>
   names.reduce(
-    (trip, id) =>
+    (trip, name) =>
       planSeparately(trip, {
         time: makeRange("2027-04-10", "11:00", "13:00", trip.timeZone),
-        forId: id,
-        joining: [id],
+        forId: idFor(name),
+        joining: [idFor(name)],
         guests: [],
         action: "fresh",
         choices: {},
         keepBookings: true,
       }),
-    addTravelers(
-      sampleTrip,
-      ["local-traveler", ...names].map((id) => ({ ...newRow(sampleTrip, id), name: id })),
-    ),
+    addTravelers(sampleTrip, [
+      traveler(sampleTrip, "local-traveler", me),
+      ...names.map((name) => traveler(sampleTrip, name)),
+    ]),
   );
 
 export const apart = planSeparately(
-  addTravelers(
-    sampleTrip,
-    ["local-traveler", "Maya"].map((id) => ({ ...newRow(sampleTrip, id), name: id })),
-  ),
+  addTravelers(sampleTrip, [traveler(sampleTrip, "local-traveler", me), traveler(sampleTrip, "Maya")]),
   {
     time: makeRange("2027-04-06", "10:00", "11:30", sampleTrip.timeZone),
-    forId: "Maya",
-    joining: ["Maya"],
+    forId: idFor("Maya"),
+    joining: [idFor("Maya")],
     guests: [],
     action: "fresh",
     choices: {},
@@ -88,7 +87,6 @@ export const apart = planSeparately(
 /** Alex, Maya and Sam in Kyoto. After a night together, Sam sleeps elsewhere, then nowhere. */
 export function sleepingApart(): Trip {
   const [house, guesthouse, hotel] = ["Shared House", "Quiet Guesthouse", "Solo Hotel"];
-  const people = { "local-traveler": "Alex", Maya: "Maya", Sam: "Sam" };
   const { timeZone, startDate, endDate } = sampleTrip;
   const empty = emptyTrip({
     id: newId(),
@@ -98,17 +96,17 @@ export function sleepingApart(): Trip {
     endDate,
     timeZone,
   });
-  const rows = Object.entries(people).map(([id, name]) => ({ ...newRow(empty, id), name }));
+  const rows = [traveler(empty, "Alex", me), traveler(empty, "Maya"), traveler(empty, "Sam")];
   const base = addTravelers(empty, rows);
   const trip = save(base, "stay", house!, guesthouse!, hotel!);
-  const stay = (name: string, checkIn: string, checkOut: string, travelerIds?: string[]) => {
+  const stay = (name: string, checkIn: string, checkOut: string, travelerIds?: TravelerId[]) => {
     const { id } = trip.activities.find((place) => place.name === name)!;
     const dates = { checkIn: "2027-04-" + checkIn, checkOut: "2027-04-" + checkOut };
     const options = [{ activityId: id }];
     return { ...newRow(trip), ...dates, options, primaryActivityId: id, bookings: [], travelerIds };
   };
-  const pair = ["local-traveler", "Maya"];
-  const ride = (from: string, to: string, hour: string, travelerIds?: string[]) => ({
+  const pair = [me, idFor("Maya")];
+  const ride = (from: string, to: string, hour: string, travelerIds?: TravelerId[]) => ({
     ...newRow(trip),
     legs: [
       {
@@ -122,15 +120,23 @@ export function sleepingApart(): Trip {
   });
   return {
     ...trip,
-    stays: [stay(house!, "05", "06"), stay(guesthouse!, "06", "10", pair), stay(hotel!, "06", "08", ["Sam"])],
+    stays: [
+      stay(house!, "05", "06"),
+      stay(guesthouse!, "06", "10", pair),
+      stay(hotel!, "06", "08", [idFor("Sam")]),
+    ],
     transport: [ride("Kyoto", "Nara", "09"), ride("Nara", "Uji", "12", pair)],
   };
 }
 
 /** Three travelers with a run for Maya and Sam, shopping for Maya and snacks for everyone, all on one day. */
 export function anytimeForSome(): Trip {
-  const add = (trip: Trip, name: string, attendeeIds?: string[]) =>
+  const add = (trip: Trip, name: string, attendeeIds?: TravelerId[]) =>
     applyItem(trip, { ...quickItem("2027-04-07", undefined, name), attendeeIds });
-  const run = add(sleepingApart(), "Morning run", ["Maya", "Sam"]);
-  return add(add(run, "Shopping", ["Maya"]), "Buy snacks");
+  const run = add(sleepingApart(), "Morning run", [idFor("Maya"), idFor("Sam")]);
+  return add(add(run, "Shopping", [idFor("Maya")]), "Buy snacks");
 }
+
+/** The sample trip’s parent activity, and the idea that waits inside it. */
+export const exploreGion = sampleTrip.visits.find((visit) => visit.holds)!;
+export const matcha = sampleTrip.dayIdeas.find((idea) => idea.placement.kind === "parent")!;

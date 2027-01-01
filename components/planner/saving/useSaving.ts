@@ -35,7 +35,7 @@ export function useSaving({ store }: PlannerProps, opened: OpenTrip, screen: Scr
     setResult: notices.setResult,
   });
   const edits = useActivityEdits(trip, queue.pending, (next) =>
-    saves.persist(next, false, trip, { background: true }),
+    saves.persist(next, trip, { background: true }),
   );
   return {
     recall,

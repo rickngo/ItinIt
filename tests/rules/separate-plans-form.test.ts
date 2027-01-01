@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { makeRange, newRow } from "../../lib/model";
+import { makeRange } from "../../lib/model";
 import { addTravelers, planSeparately } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import {
@@ -7,17 +7,15 @@ import {
   openSeparatePlans,
   type SeparatePlansChange,
 } from "../../components/travelers/separatePlansDraft";
+import { traveler } from "../ids";
 
-const [me, amy, sam] = ["local-traveler", "Amy", "Sam"].map((id) => ({
-  ...newRow(sampleTrip, id),
-  name: id,
-}));
-const together = addTravelers(sampleTrip, [me, amy, sam]);
+const you = traveler(sampleTrip, "You");
+const together = addTravelers(sampleTrip, [you, traveler(sampleTrip, "Amy"), traveler(sampleTrip, "Sam")]);
 const day = together.startDate;
 const apart = planSeparately(together, {
   time: makeRange(day, "09:00", "14:00", together.timeZone),
-  forId: me.id,
-  joining: [me.id],
+  forId: you.id,
+  joining: [you.id],
   guests: [],
   action: "copy",
   choices: {},
@@ -31,17 +29,17 @@ const change = (draft: ReturnType<typeof openSeparatePlans>, ...changes: Separat
   changes.reduce(changeSeparatePlans, draft);
 
 test("new plans start with the traveler alone, and ask for company on a trip without others", () => {
-  expect(openSeparatePlans({ trip: together, viewer: me, day })).toMatchObject({
-    joining: [me.id],
+  expect(openSeparatePlans({ trip: together, viewer: you, day })).toMatchObject({
+    joining: [you.id],
     addingGuest: false,
     guests: [],
     carry: false,
   });
-  expect(openSeparatePlans({ trip: sampleTrip, viewer: me, day })).toMatchObject({ addingGuest: true });
+  expect(openSeparatePlans({ trip: sampleTrip, viewer: you, day })).toMatchObject({ addingGuest: true });
 });
 
 test("the end of new plans moves to another day with the start, but keeps its time", () => {
-  const opened = openSeparatePlans({ trip: together, viewer: me, day, startTime: "10:00" });
+  const opened = openSeparatePlans({ trip: together, viewer: you, day, startTime: "10:00" });
   const later = change(opened, start({ time: "12:00" }));
   expect(later.end).toEqual(opened.end);
   const next = change(opened, start({ date: together.endDate, time: "10:00" }));
@@ -51,7 +49,7 @@ test("the end of new plans moves to another day with the start, but keeps its ti
 test("plans that take their visits along keep their length", () => {
   const opened = openSeparatePlans({
     trip: apart,
-    viewer: me,
+    viewer: you,
     day,
     initial: apart.separatePlans[0],
     mode: "edit",
@@ -71,7 +69,7 @@ test("plans that take their visits along keep their length", () => {
 test("an unfinished start leaves the end alone", () => {
   const opened = openSeparatePlans({
     trip: apart,
-    viewer: me,
+    viewer: you,
     day,
     initial: apart.separatePlans[0],
     mode: "edit",

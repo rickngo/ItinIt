@@ -1,5 +1,5 @@
 import { sameDates } from "@/lib/stays";
-import { formatDate, leadPlaceToStay, sameName, transportLeg, type Trip } from "@/lib/model";
+import { type TravelerId, formatDate, leadPlaceToStay, sameName, transportLeg, type Trip } from "@/lib/model";
 import { wrongDates } from "../../stays/checkDates";
 import { inspectLegs, type LegCheck, type LegField } from "../../transport/inspectLegs";
 import { airportCode } from "../../transport/transportDraft";
@@ -52,7 +52,7 @@ export function transportIn(found: Found[]) {
   return transport;
 }
 
-export function checkLegs(trip: Trip, found: Found[], person: string) {
+export function checkLegs(trip: Trip, found: Found[], person: TravelerId) {
   const checks = new Map<string, LegCheck>();
   for (const transport of transportIn(found)) {
     const legs = transport.map((ride) => ride.leg);

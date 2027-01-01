@@ -4,8 +4,9 @@ import { saveTransport } from "../lib/planning";
 import { finger, type Point } from "./finger";
 import { menuButton, change, copyTrip, line, open, read, test, viewAs } from "./app";
 import { flight, nightFlightHome, vancouver } from "./dayTwice";
-import { allApart, apart, plan } from "./trips";
+import { allApart, apart, exploreGion, plan } from "./trips";
 import { sampleTrip } from "../lib/sampleTrip";
+import { idFor, me } from "./ids";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -355,7 +356,7 @@ test("a trip with several travelers fits in the header", async ({ page }) => {
 test("a tap opens a parent activity whose name is covered", async ({ page }) => {
   await open(page);
   await choose(page, "Three days");
-  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   await parent.getByRole("button", { name: "Details for Explore Gion" }).tap();
   await expect(sheet(page).getByRole("heading", { name: "Explore Gion" })).toBeVisible();
   await expect(sheet(page).getByText("Possible stop")).toBeVisible();
@@ -513,9 +514,9 @@ test("the grid for separate plans fits four of them, and changing it moves nothi
   await button(page, "Save changes").tap();
   await expect(sheet(page)).toHaveCount(0);
   expect((await read(page)).separatePlans[0].paths.map((p) => p.travelerIds)).toEqual([
-    ["local-traveler", "Maya"],
-    ["Samantha"],
-    ["Leonardo"],
+    [me, idFor("Maya")],
+    [idFor("Samantha")],
+    [idFor("Leonardo")],
   ]);
 });
 

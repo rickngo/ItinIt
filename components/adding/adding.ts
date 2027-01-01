@@ -1,5 +1,5 @@
 import { createContext, type ReactNode } from "react";
-import type { AgendaItem, ItemDraft, Trip } from "@/lib/model";
+import type { ItemId, TravelerId, VisitId, AgendaItem, ItemDraft, Trip } from "@/lib/model";
 import type { StayPlan, StayWindowName } from "../stays/stayPlan";
 import type { LegDraft } from "../transport/transportDraft";
 import type { TransportWindowName } from "../transport/useLegDraft";
@@ -13,9 +13,9 @@ export type Pasting = { shown: boolean; start: () => void; show: (leave: () => v
 export type Adding = {
   trip: Trip;
   items: AgendaItem[];
-  travelerId: string;
-  plan: (id: string, day: string, time?: string, parentId?: string) => void;
-  quick: (day: string, time?: string, name?: string, parentId?: string) => void;
+  travelerId: TravelerId;
+  plan: (id: ItemId, day: string, time?: string, parentId?: VisitId) => void;
+  quick: (day: string, time?: string, name?: string, parentId?: VisitId) => void;
   save: (draft: ItemDraft, base: Trip) => void;
   openDetails: (draft: ItemDraft, base: Trip, entered: boolean) => void;
   pause: (draft: ItemDraft, base: Trip) => void;

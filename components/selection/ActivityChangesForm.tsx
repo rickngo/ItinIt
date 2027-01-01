@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MAX_SUGGESTED_DURATION, sameName, type Trip } from "@/lib/model";
+import { type SelectedId, MAX_SUGGESTED_DURATION, sameName, type Trip } from "@/lib/model";
 import { type ActivityChanges, editActivities, personalEdit } from "@/lib/planning";
 import { AreaField } from "../library/AreaField";
 import { SubcategorySelect } from "../library/SubcategorySelect";
@@ -12,14 +12,14 @@ import { firstOf } from "@/lib/sure";
 
 export type EditProps = {
   base: Trip;
-  ids: string[];
+  ids: SelectedId[];
   busy: boolean;
   close: () => void;
   save: (next: Trip, label: string, guard: string[]) => Promise<void>;
   error: string;
 };
 
-function edited(base: Trip, ids: string[], fields: ActivityChanges) {
+function edited(base: Trip, ids: SelectedId[], fields: ActivityChanges) {
   try {
     return editActivities(base, ids, fields);
   } catch {

@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { agendaItems, newRow, ticketEndpoint, validateTrip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { manyRegions, sleepingApart } from "../trips";
+import { manyRegions, sleepingApart, exploreGion } from "../trips";
 import {
   act,
   button,
@@ -37,6 +37,7 @@ import {
   within,
   pickType,
 } from "./app";
+import { idFor } from "../ids";
 
 const [monday, tuesday, wednesday] = ["2027-04-05", "2027-04-06", "2027-04-07"];
 const [friday, saturday] = ["2027-04-09", "2027-04-10"];
@@ -199,7 +200,7 @@ test("closed Anytime names one plan a day, counts the rest and stays closed", as
   const trip = structuredClone(sampleTrip);
   for (const name of ["Morning coffee", "Matcha parfait"])
     trip.dayIdeas.push({
-      ...newRow(trip, "any-" + name),
+      ...newRow(trip, idFor("any-" + name)),
       activityId: trip.activities.find((a) => a.name === name)!.id,
       placement: { kind: "day", date: friday },
       order: trip.dayIdeas.length,
@@ -368,7 +369,7 @@ test("a new parent activity appears on the calendar at its time, without a regio
   await change("Day and time", { "Start time": "18:00", "End time": "20:00" });
   await click(/^Add/, (await panel()).querySelector("footer")!);
   await noPanel();
-  const parent = (await read()).visits.find((v) => v.holds && v.id !== "explore-gion")!;
+  const parent = (await read()).visits.find((v) => v.holds && v.id !== exploreGion.id)!;
   expect(column(tuesday).querySelector(`.ag-region[data-ag-item="${parent.id}"]`)).not.toBeNull();
 });
 
@@ -418,7 +419,10 @@ test("two flights in a row show each landing by its own local clock", async () =
       start: ticketEndpoint(startDay, start, zone!),
       end: ticketEndpoint(endDay, end, arrival!),
     };
-    trip.transport.push({ ...newRow(trip), legs: [{ id: from, type: "Flight", route: { from, to }, time }] });
+    trip.transport.push({
+      ...newRow(trip),
+      legs: [{ id: idFor(from), type: "Flight", route: { from, to }, time }],
+    });
   }
   validateTrip(trip);
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-04-16T04:00:00Z") });

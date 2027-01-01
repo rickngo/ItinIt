@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useWhenReady } from "../../ui/hooks/useWhenReady";
 import { type Account, type CloudTrip, isOpened, type ListedTrip } from "@/lib/cloud";
-import type { Trip } from "@/lib/model";
+import type { TripId, ItemId, Trip } from "@/lib/model";
 import { eraseOffline, keepOffline } from "@/lib/offline";
 import { hasRecord, sameRecord } from "../../trips/liveChanges";
 import type { ActivityEdits } from "../../library/useActivityEdits";
@@ -46,8 +46,8 @@ export function useIncomingTrips({
   panels: ReturnType<typeof useVisitPanels>;
   edits: ActivityEdits;
   open: (overlay: null) => void;
-  openTrip: (id: string) => void;
-  reopen: (id: string) => void;
+  openTrip: (id: TripId) => void;
+  reopen: (id: ItemId) => void;
   setResult: (text: string) => void;
 }) {
   const { incoming, loadedAt } = store;

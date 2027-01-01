@@ -39,7 +39,7 @@ export function PlannerDialogs({
           selection={group}
           busy={busy}
           onSave={async (next, base, label, reviewed) => {
-            await persist(next, false, base, { label, reviewed });
+            await persist(next, base, { label, reviewed });
             group.cancel();
             setResult(label + " · Saved");
           }}

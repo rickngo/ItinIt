@@ -4,6 +4,7 @@ import { useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { Check, Plus } from "lucide-react";
 import {
+  type TravelerId,
   byId,
   agendaItems,
   attendees,
@@ -81,7 +82,7 @@ function PlanActivities({
 export function PlanGrid({ form, initial }: { form: SeparatePlansFormState; initial: SeparatePlans }) {
   const { fill, people, selfId } = form;
   const { groups } = form.draft;
-  const setGroups = (groups: string[][]) => fill({ groups });
+  const setGroups = (groups: TravelerId[][]) => fill({ groups });
   const photos = useTravelerPhotos();
   const row = useId();
   const scroller = useRef<HTMLDivElement>(null);
@@ -89,7 +90,7 @@ export function PlanGrid({ form, initial }: { form: SeparatePlansFormState; init
     flushSync(() => setGroups([...groups, []]));
     sure(scroller.current).scrollLeft = sure(scroller.current).scrollWidth;
   };
-  const put = (id: string, to: number) =>
+  const put = (id: TravelerId, to: number) =>
     setGroups(
       groups.map((ids, i) => {
         const others = ids.filter((other) => other !== id);

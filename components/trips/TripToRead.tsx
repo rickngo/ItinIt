@@ -1,5 +1,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import {
+  asId,
+  type AccountId,
   agendaItems,
   formatDate,
   formatTime,
@@ -91,7 +93,7 @@ export function TripToRead({
   notice,
   children,
 }: {
-  account: string;
+  account: AccountId;
   cloudTrip: CloudTrip;
   design: Design;
   notice: ReactNode;
@@ -115,7 +117,7 @@ export function TripToRead({
                 <select
                   aria-label="Viewing itinerary"
                   value={person}
-                  onChange={(e) => choose(e.target.value)}
+                  onChange={(e) => choose(asId(e.target.value))}
                 >
                   {trip.travelers.map((t) => (
                     <option key={t.id} value={t.id}>

@@ -1,4 +1,5 @@
 import { addDays } from "./dates";
+import { type VisitId, type LegId, type TravelerId, type ActivityId } from "./ids";
 import {
   type Transport,
   type Leg,
@@ -19,7 +20,7 @@ export const usualModes: Mode[] = rideTypes.map((type) => ({
   type,
 }));
 
-export function transportFor(t: Trip, person?: string): Transport[] {
+export function transportFor(t: Trip, person?: TravelerId): Transport[] {
   return t.transport
     .map((j) => ({
       ...j,
@@ -36,9 +37,10 @@ export const isTimedLeg = (leg: Leg): leg is TimedLeg => !!leg.time;
 
 export const timedLegs = (t: Trip) => t.transport.flatMap((j) => j.legs.filter(isTimedLeg));
 
-export type TimedPlan = Pick<TimedVisit, "id" | "time" | "parentId"> &
+export type TimedPlan = Pick<TimedVisit, "time" | "parentId"> &
   Partial<Pick<Leg, "route">> & {
-    bookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: string })[];
+    id: VisitId | LegId;
+    bookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: ActivityId })[];
   };
 
 /** Everything with a time of its own on the calendar: visits and transport. */

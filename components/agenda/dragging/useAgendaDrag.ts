@@ -1,5 +1,9 @@
 import { type DragEvent, useRef, useState } from "react";
 import {
+  asId,
+  type AnyId,
+  type VisitId,
+  type TransportId,
   addDays,
   dateOf,
   daysBetween,
@@ -18,6 +22,7 @@ import {
   TRANSPORT_DRAG_TYPE,
   QUICK_ITEM,
   type DraftKind,
+  type DraggedId,
 } from "../agendaDrag";
 import { useListener } from "../../ui/hooks/useListener";
 import { useTouchOnly } from "../../ui/hooks/useMedia";
@@ -29,8 +34,8 @@ import { useEdgeScroll } from "./useEdgeScroll";
 export type DropTarget = {
   day: string;
   minute?: number;
-  parentId?: string;
-  sourceId?: string;
+  parentId?: VisitId;
+  sourceId?: DraggedId;
   strip?: "stay" | "idea";
 };
 
@@ -109,7 +114,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     );
   }
 
-  const isPlaceToStay = (id?: string) => trip.activities.some((a) => a.id === id && a.kind === "stay");
+  const isPlaceToStay = (id?: DraggedId) => trip.activities.some((a) => a.id === id && a.kind === "stay");
 
   const shownDay = (day: string) => dates.find((date) => date.day === day);
   const endsWithFlight = (day: string) => shownDay(day)?.until !== undefined;
@@ -139,7 +144,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     );
   }
 
-  function start(draft: DraftKind, target: DropTarget, transportId?: string) {
+  function start(draft: DraftKind, target: DropTarget, transportId?: TransportId) {
     if (target.minute === undefined || !onAddDraft) return false;
     onAddDraft(draft, target.day, minuteTime(target.minute), transportId);
     return true;
@@ -173,10 +178,11 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     return true;
   }
 
-  function place(id: string, target: DropTarget, night?: string) {
-    if (trip.separatePlans.some((separatePlans) => separatePlans.id === id)) {
+  function place(id: AnyId | DraggedId, target: DropTarget, night?: string) {
+    const separatePlans = trip.separatePlans.find((row) => row.id === id);
+    if (separatePlans) {
       if (target.minute === undefined) return false;
-      onMoveSeparatePlans?.(id, target.day, minuteTime(target.minute));
+      onMoveSeparatePlans?.(separatePlans.id, target.day, minuteTime(target.minute));
       return true;
     }
     const planned = items.find((item) => item.id === id);
@@ -197,7 +203,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
         : (target.minute ?? (planned?.time ? timeMinutes(planned.time) : undefined));
     const time = minute === undefined ? undefined : minuteTime(minute);
     if (id === QUICK_ITEM) onQuick?.(day, time, undefined, target.parentId);
-    else onMove?.(id, day, time, target.parentId, "drag");
+    else onMove?.(asId(id), day, time, target.parentId, "drag");
     return true;
   }
 
@@ -208,12 +214,12 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     aim(null);
     const draft = event.dataTransfer.getData(DRAFT_DRAG_TYPE);
     if (draft === "separatePlans" || draft === "transport")
-      return start(draft, target, event.dataTransfer.getData(TRANSPORT_DRAG_TYPE));
+      return start(draft, target, asId(event.dataTransfer.getData(TRANSPORT_DRAG_TYPE)));
     const id = event.dataTransfer.getData(ACTIVITY_DRAG_TYPE) || event.dataTransfer.getData(ITEM_DRAG_TYPE);
     if (!id) return false;
     const night = dragged.current?.night;
     dragged.current = null;
-    return place(id, target, night);
+    return place(asId(id), target, night);
   }
 
   function timeAtY(element: Element, clientY: number) {

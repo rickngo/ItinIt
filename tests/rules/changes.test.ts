@@ -1,14 +1,13 @@
 import { expect, test } from "vitest";
-import { type RecordKind, recordKinds, decodeTrip, type Trip } from "../../lib/model";
+import { recordKinds, decodeTrip, type Trip } from "../../lib/model";
 import {
   applyItem,
   changeOf,
   deleteItem,
   moveItem,
-  newsBetween,
   tripChange,
   updateTripDetails,
-  withNews,
+  withChange,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { everyDetail } from "../everyDetail";
@@ -29,7 +28,7 @@ const edits: [string, Trip, Trip][] = [
   ["a removal", sampleTrip, deleteItem(sampleTrip, coffee.id)],
   ["a visit that moves to Anytime", sampleTrip, moveItem(sampleTrip, coffee.id, { date: "2027-04-07" })],
   ["the title", sampleTrip, updateTripDetails(sampleTrip, { ...sampleTrip, title: "Kyoto again" })],
-  ["every kind of detail", { ...sampleTrip, ...emptied(everyDetail("me")) }, everyDetail("me")],
+  ["every kind of detail", { ...sampleTrip, ...emptied(everyDetail()) }, everyDetail()],
 ];
 function emptied(trip: Trip): Trip {
   return {
@@ -44,15 +43,7 @@ function emptied(trip: Trip): Trip {
 }
 
 test.each(edits)("sending only what changed saves the same trip: %s", (_, base, next) => {
-  const { details, records } = sent(base, next);
-  const list = (key: RecordKind) => records[key] ?? { saved: [], removed: [] };
-  const changed = recordKinds.flatMap((key) => [
-    ...list(key).saved.map((row) => row.id),
-    ...list(key).removed,
-  ]);
-  const saved = Object.fromEntries(recordKinds.map((key) => [key, list(key).saved]));
-  const news = { ...base, ...details, ...saved } as Parameters<typeof withNews>[1]["news"];
-  expect(byId(decodeTrip(withNews(base, { changed, news })))).toEqual(byId(decodeTrip(next)));
+  expect(byId(decodeTrip(withChange(base, sent(base, next))))).toEqual(byId(decodeTrip(next)));
 });
 
 test("a change holds nothing that stayed the same", () => {
@@ -63,17 +54,9 @@ test("a change holds nothing that stayed the same", () => {
   expect(change.records.visits!.removed).toEqual([]);
 });
 
-test("news names what is gone, and nothing else", () => {
+test("a change names what is gone, and nothing else", () => {
   const next = deleteItem(sampleTrip, coffee.id);
-  const news = newsBetween(sampleTrip, next);
-  expect(news.changed).toEqual([coffee.id]);
-  expect(withNews(sampleTrip, news)).toEqual(next);
-});
-
-test("news between two versions has a record whose revision alone changed", () => {
-  const next = structuredClone(sampleTrip);
-  next.visits[0]!.revision++;
-  const news = newsBetween(sampleTrip, next);
-  expect(news.changed).toEqual([next.visits[0]!.id]);
-  expect(withNews(sampleTrip, news)).toEqual(next);
+  const change = changeOf({ base: sampleTrip, next });
+  expect(change.records).toEqual({ visits: { saved: [], removed: [coffee.id] } });
+  expect(withChange(sampleTrip, change)).toEqual(next);
 });

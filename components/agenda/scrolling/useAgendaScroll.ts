@@ -1,3 +1,4 @@
+import type { ItemId } from "@/lib/model";
 import { type RefObject, useEffectEvent, useLayoutEffect } from "react";
 import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaView } from "../agendaProps";
@@ -101,6 +102,6 @@ export function useAgendaScroll(
       position.follow(box);
     },
     rememberClickedDay: position.rememberClickedDay,
-    onEdit: onEdit && ((id: string) => onEdit(id, position.clickedDay())),
+    onEdit: onEdit && ((id: ItemId) => onEdit(id, position.clickedDay())),
   };
 }

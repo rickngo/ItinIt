@@ -11,7 +11,8 @@ import {
 } from "../../lib/planning";
 import { clockConflict, peopleConflict, reviewIsStale } from "../../lib/planning/mergeConflicts";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { editableItems, apart, lisbon, plan, save } from "../trips";
+import { editableItems, apart, lisbon, plan, save, matcha } from "../trips";
+import { traveler } from "../ids";
 
 const edit = (trip: Trip, change: (trip: Trip) => void) => {
   const next = structuredClone(trip);
@@ -23,7 +24,7 @@ const during = apart.visits.find((v) => v.time.start.instant === separatePlans!.
 const coffee = apart.visits[0]!;
 const pottery = apart.visits.find((v) => v.bookings.length)!;
 const note = (id: string) => (t: Trip) => void (t.visits.find((v) => v.id === id)!.notes = "Changed");
-const guest = (trip: Trip) => addTravelers(trip, [{ ...newRow(trip, "Kai"), name: "Kai" }]);
+const guest = (trip: Trip) => addTravelers(trip, [traveler(trip, "Kai")]);
 const competes = (base: Trip, next: Trip, latest: Trip) => {
   const there = peopleConflict({ base, next, latest });
   expect(peopleConflict({ base, next: latest, latest: next })).toBe(there);
@@ -64,7 +65,7 @@ test("a reviewed change goes stale when anything that belongs to it changes", ()
   expect(stale([separatePlans!.id], note(during.id))).toBe(true);
   expect(stale([separatePlans!.id], note(coffee.id))).toBe(false);
   expect(stale([child.parentId!], note(child.id))).toBe(true);
-  expect(stale([child.parentId!], (t) => (t.dayIdeas.find((i) => i.id === "idea-matcha")!.notes = "x"))).toBe(
+  expect(stale([child.parentId!], (t) => (t.dayIdeas.find((i) => i.id === matcha.id)!.notes = "x"))).toBe(
     true,
   );
   expect(stale([transport!.legs[0]!.id], (t) => (t.transport[0]!.legs[0]!.seat = "12A"))).toBe(true);

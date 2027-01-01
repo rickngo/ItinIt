@@ -1,6 +1,6 @@
 "use client";
 
-import type { Trip } from "@/lib/model";
+import type { TravelerId, Trip } from "@/lib/model";
 import { useItineraryNames } from "../../travelers/ItineraryNames";
 
 export function PeopleField({
@@ -10,9 +10,9 @@ export function PeopleField({
   onChange,
 }: {
   trip: Trip;
-  ids?: string[];
+  ids?: TravelerId[];
   field: string;
-  onChange: (ids?: string[]) => void;
+  onChange: (ids?: TravelerId[]) => void;
 }) {
   const names = useItineraryNames();
   const everyone = trip.travelers.map((person) => person.id);

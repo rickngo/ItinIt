@@ -20,6 +20,7 @@ import {
   waitFor,
   within,
 } from "./app";
+import { createTrip } from "../saving";
 
 const heading = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
 const share = () => dialog("Share trip");
@@ -94,7 +95,7 @@ for (const [name, works] of [
 async function follow() {
   const owner = friend();
   const trip = copyTrip(sampleTrip);
-  await rpc(owner, "save_trip", trip, null);
+  await createTrip(owner, trip);
   const token = await rpc(owner, "change_invite_link", trip.id, "create");
   history.replaceState(null, "", "/invite/" + token);
   await load();

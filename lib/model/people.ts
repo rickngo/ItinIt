@@ -1,14 +1,6 @@
-import {
-  type Leg,
-  type DayIdea,
-  type SeparatePlans,
-  type Stay,
-  type TimedVisit,
-  type TravelerAccess,
-  type Trip,
-  type WorkspaceIdentity,
-  travelerAccess,
-} from "./schema";
+import { type TravelerAccess, travelerAccess, type WorkspaceIdentity } from "./access";
+import { type TravelerId } from "./ids";
+import { type Leg, type DayIdea, type SeparatePlans, type Stay, type TimedVisit, type Trip } from "./schema";
 
 export function itineraryNames(trip: Trip, labels: WorkspaceIdentity["labels"] = []) {
   const names = new Map<string, string>();
@@ -39,8 +31,8 @@ export function validTravelerAccess(trip: Trip, value: unknown): value is Travel
   );
 }
 
-export function pathFor(separatePlans: SeparatePlans, travelerId: string) {
-  return separatePlans.paths.find((p) => p.travelerIds.includes(travelerId));
+export function pathFor(separatePlans: SeparatePlans, travelerId?: TravelerId) {
+  return separatePlans.paths.find((p) => !!travelerId && p.travelerIds.includes(travelerId));
 }
 
 export function visitPath(trip: Trip, { pathId }: Pick<TimedVisit, "pathId">) {
@@ -67,7 +59,7 @@ export function samePeople(a: string[], b: string[]) {
   return a.length === b.length && a.every((id) => b.includes(id));
 }
 
-export function travelerNames(trip: Trip, ids: string[], self?: string, labels?: Map<string, string>) {
+export function travelerNames(trip: Trip, ids: string[], self?: TravelerId, labels?: Map<string, string>) {
   return ids
     .map((id) => (id === self ? "You" : (labels?.get(id) ?? trip.travelers.find((t) => t.id === id)?.name)))
     .filter(Boolean)

@@ -45,7 +45,11 @@ export async function signedInCall<T extends { status: number }>(ask: () => Prom
 export const askDatabase = (name: string, args?: Record<string, unknown>) =>
   signedInCall(() => call(browserClient(), name, args));
 
-export async function rpc<T>(name: string, answer: z.ZodType<T>, args?: Record<string, unknown>): Promise<T> {
+export async function rpc<Answer extends z.ZodType>(
+  name: string,
+  answer: Answer,
+  args?: Record<string, unknown>,
+): Promise<z.output<Answer>> {
   const { data, error, status } = await askDatabase(name, args);
   if (error) throw error.code === "42501" && args?.p_id ? new TripAccessError() : failure(error, status);
   const read = answer.safeParse(data);

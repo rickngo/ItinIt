@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, Settings, X } from "lucide-react";
 import { HelpMark } from "../../ui/marks/HelpMark";
-import { formatTime, timeMinutes } from "@/lib/model";
+import { asId, formatTime, timeMinutes } from "@/lib/model";
 import { useItineraryNames } from "../../travelers/ItineraryNames";
 import type { Palette } from "../../ui/marks/CategoryColors";
 import { menuRef } from "../../ui/windows/menu";
@@ -140,7 +140,7 @@ function Rows({ settings: s }: { settings: Controls }) {
           aria-label="Itinerary time"
           value={s.follows ?? ""}
           disabled={!s.travelers.length}
-          onChange={(e) => s.change({ follows: e.target.value })}
+          onChange={(e) => s.change({ follows: asId(e.target.value) })}
         >
           {s.travelers.map((t) => (
             <option key={t.id} value={t.id}>

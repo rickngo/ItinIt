@@ -1,5 +1,6 @@
 "use client";
 
+import { type TripId } from "@/lib/model";
 import { type CloudTrip, deleteTrip, getViewLink, leaveTrip } from "@/lib/cloud";
 import { Dialog } from "../ui/windows/Dialog";
 import { useLoaded } from "../ui/hooks/useLoaded";
@@ -14,8 +15,8 @@ export function RemoveTrip({
   cloudTrip: CloudTrip;
   close: () => void;
   /** Loads what is shown afterwards, before anything is lost. */
-  prepare: () => Promise<string | undefined>;
-  removed: (next?: string) => void;
+  prepare: () => Promise<TripId | undefined>;
+  removed: (next?: TripId) => void;
 }) {
   const { trip, members = [] } = cloudTrip;
   const owner = cloudTrip.role === "owner";

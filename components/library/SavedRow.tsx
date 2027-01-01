@@ -3,7 +3,7 @@
 import { memo, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { CalendarDays, CalendarPlus, Pencil, Square, SquareCheck } from "lucide-react";
-import type { SavedActivity, Trip } from "@/lib/model";
+import { asId, type ActivityId, type SavedActivity, type Trip } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -25,16 +25,16 @@ import { focusDetails, focusRow } from "./listEffects";
 import { type ActivityEdits, type Field, labels } from "./useActivityEdits";
 import { firstOf, sure } from "@/lib/sure";
 
-export type InlineEdit = { id: string; field: Field; original: string };
+export type InlineEdit = { id: ActivityId; field: Field; original: string };
 
 /** Without an activity, `edit` closes the field that is open. */
 export type RowActions = {
-  details: (id: string, visits?: boolean) => void;
+  details: (id: ActivityId, visits?: boolean) => void;
   schedule: (activity: SavedActivity) => void;
   edit: (activity?: SavedActivity, field?: Field) => void;
-  toggle: (id: string) => void;
+  toggle: (id: ActivityId) => void;
   pick: Selection["pick"];
-  order: () => string[];
+  order: () => ActivityId[];
 };
 
 export const SavedRow = memo(function SavedRow({
@@ -155,7 +155,7 @@ export const SavedRow = memo(function SavedRow({
                 const target = buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
                 target?.focus();
                 const next = target?.closest<HTMLElement>("[data-activity]")?.dataset.activity;
-                if (next && !selecting) details(next);
+                if (next && !selecting) details(asId(next));
               }}
             >
               <span

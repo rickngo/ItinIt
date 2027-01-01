@@ -30,6 +30,7 @@ import { saveTransport } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { again, flight, nightFlightHome, saturday, vancouver } from "../dayTwice";
 import { lisbon, plan } from "../trips";
+import { idFor } from "../ids";
 
 const day = "2027-05-05";
 const minutes = (time: string) => timeMinutes(time);
@@ -98,7 +99,7 @@ function flown([date, time, from]: string[], [arrivalDate, until, to]: string[])
   const trip = { ...lisbon("Flight"), timeZone: from };
   return saveTransport(trip, undefined, [
     {
-      id: "flight",
+      id: idFor("flight"),
       mode: { name: "Flight", type: "Flight" },
       route: { from: "A", to: "B" },
       date,

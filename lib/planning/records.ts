@@ -1,4 +1,6 @@
 import {
+  type ActivityId,
+  type ItemId,
   byId,
   type Category,
   type ItemDraft,
@@ -18,7 +20,7 @@ export const clean = (s?: string) => s?.trim() || "";
 export const knownRegion = (t: Trip, name?: string) =>
   regionNames(t).find((known) => sameName(known, name)) ?? (clean(name) || undefined);
 
-export function removePlacement(t: Trip, id: string) {
+export function removePlacement(t: Trip, id: ItemId) {
   t.dayIdeas = t.dayIdeas.filter((r) => r.id !== id);
   t.visits = t.visits.filter((r) => r.id !== id);
   t.stays = t.stays.filter((r) => r.id !== id);
@@ -35,7 +37,7 @@ export function dropQuickItems(t: Trip) {
   t.activities = t.activities.filter((a) => !a.itineraryOnly || placed.has(a.id));
 }
 
-export function activityForCopy(t: Trip, id: string) {
+export function activityForCopy(t: Trip, id: ActivityId) {
   const activity = t.activities.find((a) => a.id === id);
   if (!activity?.itineraryOnly) return id;
   const copy = { ...activity, ...newRow(t) };
@@ -84,13 +86,14 @@ export function sameRecord(a: object, b: object) {
 
 export function changedRecords<T extends { id: string }>(before: T[], after: T[]) {
   const prior = byId(before);
-  const ids = new Set<string>();
+  const ids = new Set<T["id"]>();
   for (const r of after) {
     const old = prior.get(r.id);
     if (!old || !sameRecord(old, r)) ids.add(r.id);
     prior.delete(r.id);
   }
-  return new Set([...ids, ...prior.keys()]);
+  for (const { id } of prior.values()) ids.add(id);
+  return ids;
 }
 
 /** Transport is saved with its legs, never as an activity. */

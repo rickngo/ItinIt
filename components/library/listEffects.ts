@@ -1,3 +1,4 @@
+import type { ActivityId } from "@/lib/model";
 import { type RefObject, useLayoutEffect } from "react";
 import type { ActivityView } from "./activityRows";
 
@@ -16,7 +17,7 @@ export function useTopAfter(
 
 export const focusDetails = () => document.querySelector<HTMLElement>(".activity-panel .detail-box")?.focus();
 
-export function focusRow(scroller: Scroller, id: string) {
+export function focusRow(scroller: Scroller, id: ActivityId) {
   const title = scroller.current?.querySelector<HTMLElement>(
     `[data-activity="${CSS.escape(id)}"] .activity-title`,
   );

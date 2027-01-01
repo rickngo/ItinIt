@@ -1,5 +1,6 @@
 import { dateRange } from "../stays";
 import {
+  type TravelerId,
   byId,
   agendaItems,
   attendees,
@@ -34,7 +35,7 @@ export function addTravelers(trip: Trip, people: Traveler[]) {
   return t;
 }
 
-export function travelerPlans(trip: Trip, id: string) {
+export function travelerPlans(trip: Trip, id: TravelerId) {
   const items = byId(agendaItems(trip));
   const names = new Map(trip.activities.map((a) => [a.id, a.name]));
   const rows: { id: string; label: string; zone?: string; exclusive: boolean; bookings: string[] }[] = [];
@@ -101,14 +102,14 @@ export function travelerPlans(trip: Trip, id: string) {
   return rows;
 }
 
-export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linkedIds: string[]) {
+export function deleteTraveler(base: Trip, id: TravelerId, confirmed: boolean, linkedIds: TravelerId[]) {
   if (!base.travelers.some((r) => r.id === id)) throw Error("This traveler is no longer on the trip.");
   if (linkedIds.includes(id)) throw Error("Unlink this traveler first.");
   const plans = travelerPlans(base, id);
   if (!confirmed && plans.some((p) => p.bookings.length))
     throw Error("Review the confirmed bookings before deleting this traveler.");
   const remove = new Set(plans.filter((p) => p.exclusive).map((p) => p.id));
-  const without = (ids: string[]) => ids.filter((person) => person !== id);
+  const without = (ids: TravelerId[]) => ids.filter((person) => person !== id);
   const next = structuredClone(base);
   next.travelers = next.travelers.filter((t) => t.id !== id);
   next.visits = next.visits.filter((v) => !remove.has(v.id));

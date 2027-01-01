@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Columns2 } from "lucide-react";
-import { savedActivities, staysFor, type Trip } from "@/lib/model";
+import {
+  type StayId,
+  type ActivityId,
+  type TravelerId,
+  savedActivities,
+  staysFor,
+  type Trip,
+} from "@/lib/model";
 import type { Memory } from "../ui/hooks/memory";
 import { SearchField } from "../ui/lists/SearchField";
 import { FilterMenu } from "../ui/lists/FilterMenu";
@@ -19,7 +26,7 @@ import { type LibraryMemory, useLibraryView } from "./libraryMemory";
 import { sure } from "@/lib/sure";
 
 const nothing = new Set<string>();
-const none: string[] = [];
+const none: ActivityId[] = [];
 const regionKey = (name = "") => name.trim().toLowerCase();
 
 export function PlacesToStay({
@@ -37,17 +44,17 @@ export function PlacesToStay({
   onCompare,
 }: {
   trip: Trip;
-  travelerId?: string;
+  travelerId?: TravelerId;
   viewer: string;
   memory: Memory<LibraryMemory>;
   open?: string;
   disabled: boolean;
   create: () => void;
-  onEdit: (id: string) => void;
-  onFill: (id: string, part: PlaceFillTarget) => void;
-  onAdd: (id: string) => void;
-  onOpen: (id: string, property: string) => void;
-  onCompare: (ids: string[]) => void;
+  onEdit: (id: ActivityId) => void;
+  onFill: (id: ActivityId, part: PlaceFillTarget) => void;
+  onAdd: (id: ActivityId) => void;
+  onOpen: (id: StayId, placeToStay: ActivityId) => void;
+  onCompare: (ids: ActivityId[]) => void;
 }) {
   const library = useLibraryView(memory, trip.id, "stay");
   const {
@@ -70,7 +77,7 @@ export function PlacesToStay({
     JSON.stringify([library.query.trim(), library.placesToStay]),
     nothing,
   );
-  const [picked, pick] = useScoped<string[]>(viewer, none);
+  const [picked, pick] = useScoped<ActivityId[]>(viewer, none);
   const collapsed = searching ? filtered : folded;
   const setCollapsed = searching ? foldFiltered : fold;
   const selected = picked.filter((id) => placesToStay.some((h) => h.id === id));

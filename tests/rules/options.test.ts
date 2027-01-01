@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { agendaItems, type ItemDraft } from "../../lib/model";
+import { agendaItems, type ItemDraft, type ActivityId } from "../../lib/model";
 import {
   addOption,
   applyItem,
@@ -11,6 +11,7 @@ import {
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { editableItems, save } from "../trips";
+import { idFor } from "../ids";
 
 const trip = save(sampleTrip, "food", "Ramen", "Sushi");
 const [ramen, sushi] = trip.activities.slice(-2).map((a) => ({ id: a.id, title: a.name }));
@@ -59,15 +60,15 @@ test("the last option left becomes the plan, with its own details", () => {
 });
 
 test("a new option is saved as an activity, and a saved one isn't added twice", () => {
-  const fresh = { id: "udon", title: " Udon " };
+  const fresh = { id: idFor("udon"), title: " Udon " };
   const next = applyItem(trip, addOption(addOption({ ...coffee, booked: false }, ramen!), fresh));
   expect(next.activities).toHaveLength(trip.activities.length + 1);
-  expect(next.activities.at(-1)).toMatchObject({ id: "udon", name: "Udon" });
+  expect(next.activities.at(-1)).toMatchObject({ id: idFor("udon"), name: "Udon" });
 });
 
 test("a choice shows the chosen option's details, or the first one's until then", () => {
   const next = applyItem(trip, addOption({ ...coffee, booked: false }, ramen!));
-  const shown = (primaryActivityId: string | null) => {
+  const shown = (primaryActivityId: ActivityId | null) => {
     const t = structuredClone(next);
     const visit = t.visits.find((v) => v.id === coffee.id)!;
     if (visit.plan.kind !== "choice") throw Error();
@@ -79,11 +80,15 @@ test("a choice shows the chosen option's details, or the first one's until then"
 });
 
 test("a new reservation replaces only the one for the same place to stay", () => {
-  const stay = compareWith(trip.stays[0]!, "inn");
-  const both = changePlaceToStay(stay, "inn", { booking: { activityId: "inn", reference: "INN" } });
-  expect(both.bookings).toEqual([...stay.bookings, { activityId: "inn", reference: "INN" }]);
-  const renewed = changePlaceToStay(both, "inn", { booking: { activityId: "inn", reference: "NEW" } });
+  const stay = compareWith(trip.stays[0]!, idFor("inn"));
+  const both = changePlaceToStay(stay, idFor("inn"), {
+    booking: { activityId: idFor("inn"), reference: "INN" },
+  });
+  expect(both.bookings).toEqual([...stay.bookings, { activityId: idFor("inn"), reference: "INN" }]);
+  const renewed = changePlaceToStay(both, idFor("inn"), {
+    booking: { activityId: idFor("inn"), reference: "NEW" },
+  });
   expect(renewed.bookings.map((b) => b.reference)).toEqual([undefined, "NEW"]);
-  expect(changePlaceToStay(both, "inn", { booking: null }).bookings).toEqual(stay.bookings);
+  expect(changePlaceToStay(both, idFor("inn"), { booking: null }).bookings).toEqual(stay.bookings);
   expect(both.options).toHaveLength(2);
 });

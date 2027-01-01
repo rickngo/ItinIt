@@ -1,5 +1,5 @@
 import { defaultGuests } from "@/lib/stays";
-import { newRow, sameName, type Trip } from "@/lib/model";
+import { type TravelerId, newRow, sameName, type Trip } from "@/lib/model";
 import { saveTransport, saveStay } from "@/lib/planning";
 import { suggestedStay } from "@/lib/suggestedType";
 import { inspectLegs } from "../../transport/inspectLegs";
@@ -15,7 +15,7 @@ export function savedPlaceToStay(trip: Trip, name: string) {
   return called.length === 1 ? called[0] : undefined;
 }
 
-function addStay(trip: Trip, stay: StayFields, person: string) {
+function addStay(trip: Trip, stay: StayFields, person: TravelerId) {
   const { address, checkIn, checkOut, deadline, policyIn, policyOut, reference } = stay;
   const saved = savedPlaceToStay(trip, stay.name);
   const placeToStay = {
@@ -44,7 +44,7 @@ function addStay(trip: Trip, stay: StayFields, person: string) {
 }
 
 /** The trip with everything that is ticked. */
-export function addFound(trip: Trip, found: Found[], person: string): Trip {
+export function addFound(trip: Trip, found: Found[], person: TravelerId): Trip {
   let next = trip;
   for (const transport of transportIn(found)) {
     if (!firstOf(transport).picked) continue;

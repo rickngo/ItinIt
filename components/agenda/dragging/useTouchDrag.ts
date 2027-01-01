@@ -1,3 +1,4 @@
+import { asId } from "@/lib/model";
 import { type MouseEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useOutsidePress } from "../../ui/hooks/useListener";
 import { eachFrame } from "../../ui/timers";
@@ -149,7 +150,7 @@ export function useTouchDrag(
     if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
     const plan = [...items, ...trip.separatePlans].find((row) => row.id === card.dataset.agItem);
     if (!saved && (!plan || guests.has(plan.id))) return;
-    const id = saved ? sure(saved.dataset.liftId) : sure(plan).id;
+    const id = asId(saved ? sure(saved.dataset.liftId) : sure(plan).id);
     const kind = saved ? (saved.dataset.lift as "activity" | "transport") : "plan";
     const stay =
       kind === "activity" ? isPlaceToStay(id) : !!plan && !isSeparatePlans(plan) && plan.kind === "stay";

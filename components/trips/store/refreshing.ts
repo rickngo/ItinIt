@@ -1,3 +1,4 @@
+import type { TripId } from "@/lib/model";
 import { loadTripList, type TripList } from "@/lib/cloud";
 import { createPause } from "../../ui/timers";
 import { idsOf, joined, only, type Scope } from "@/lib/scope";
@@ -16,17 +17,17 @@ type Source = {
 
 /** Loads what friends changed. One load at a time, never during a save, and again after a failure. */
 export function createRefreshing({ list, writes, loaded, raced }: Source) {
-  let wanted: Scope | undefined;
+  let wanted: Scope<TripId> | undefined;
   let loading = false;
   let saving = false;
   let lastLoad = -loadGap;
   const waiting = createPause();
   let wake: (() => void) | undefined;
   let visit = 0;
-  const heard = new Map<string, number>();
+  const heard = new Map<TripId, number>();
 
   const isSaving = () => saving;
-  const want = (scope: Scope) => (wanted = joined(wanted, scope));
+  const want = (scope: Scope<TripId>) => (wanted = joined(wanted, scope));
 
   const wait = (time: number) => new Promise<void>((resolve) => waiting.start(resolve, time));
 
@@ -71,7 +72,7 @@ export function createRefreshing({ list, writes, loaded, raced }: Source) {
     }
   }
 
-  async function refresh(scope: Scope = "all") {
+  async function refresh(scope: Scope<TripId> = "all") {
     want(scope);
     if (loading) return wake?.();
     if (saving) return;
@@ -90,7 +91,7 @@ export function createRefreshing({ list, writes, loaded, raced }: Source) {
     returned: () => {
       if (!loading || wake) void refresh();
     },
-    hear: (id: string, revision: number | null) => {
+    hear: (id: TripId, revision: number | null) => {
       if (saving && revision !== null) return void heard.set(id, Math.max(revision, heard.get(id) ?? 0));
       const { trips, closed } = list();
       const listed = trips.find((c) => c.trip.id === id);

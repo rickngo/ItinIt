@@ -41,6 +41,7 @@ import {
   within,
   write,
 } from "./app";
+import { createTrip } from "../saving";
 
 const [monday, tuesday] = ["2027-04-05", "2027-04-06"];
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
@@ -131,7 +132,7 @@ test("a lost signal or a failed load is made up for without loading the page aga
   await saved();
   let [sent, failed] = [false, 0];
   intercept((path) => {
-    if (path.endsWith("/itinit_save_trip")) sent = true;
+    if (path.endsWith("/itinit_save_change")) sent = true;
     else if (sent && path.endsWith("/itinit_load_trips") && !failed++)
       return Promise.reject(new TypeError("Failed to fetch"));
   });
@@ -176,7 +177,7 @@ test("losing access closes the trip and erases its copy, once a draft has been r
   const owner = person.n + 500_000;
   person.trip = copyTrip(sampleTrip);
   person.id = person.trip.id;
-  await rpc(owner, "save_trip", person.trip, null);
+  await createTrip(owner, person.trip);
   await invite(owner, person.id, person.n);
   await load();
   await heading(sampleTrip.title);
@@ -198,7 +199,7 @@ test("a save that comes after losing access says so, and keeps what was typed to
   const owner = person.n + 500_000;
   person.trip = copyTrip(sampleTrip);
   person.id = person.trip.id;
-  await rpc(owner, "save_trip", person.trip, null);
+  await createTrip(owner, person.trip);
   await invite(owner, person.id, person.n);
   await load();
   await heading(sampleTrip.title);
@@ -219,7 +220,7 @@ test("a damaged trip never keeps the others from opening", async () => {
   await open();
   const friend = person.n + 500_000;
   const broken = { ...copyTrip(sampleTrip), title: "Broken trip" };
-  await rpc(friend, "save_trip", broken, null);
+  await createTrip(friend, broken);
   await invite(friend, broken.id, person.n);
   await damage(broken.id);
   await reload();
@@ -233,7 +234,7 @@ test("a damaged trip never keeps the others from opening", async () => {
 test("a trip that gets damaged while it is open stays as it was", async () => {
   await open();
   const other = { ...copyTrip(sampleTrip), title: "Another trip" };
-  await rpc(person.n, "save_trip", other, null);
+  await createTrip(person.n, other);
   await reload();
   await act(() => damage(person.id));
   const { trip } = await cloudRow(person.n, person.id);

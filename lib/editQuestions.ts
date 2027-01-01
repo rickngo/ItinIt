@@ -1,5 +1,7 @@
 import { dateRange, sameDates } from "./stays";
 import {
+  type TravelerId,
+  type VisitId,
   addDays,
   agendaItems,
   byId,
@@ -40,7 +42,7 @@ export type EditQuestion =
 
 type Context = {
   labels?: Map<string, string>;
-  selfId?: string;
+  selfId?: TravelerId;
 };
 
 type Edit = Context & {
@@ -218,7 +220,7 @@ function attendanceQuestions({ base, next, regrouped, shared, labels, selfId }: 
   return bookings.length ? [{ kind: "attendance", bookings }] : [];
 }
 
-function parentQuestion({ base }: Edit, parentId: string, changes: BookingChange[]): EditQuestion {
+function parentQuestion({ base }: Edit, parentId: VisitId, changes: BookingChange[]): EditQuestion {
   return {
     kind: "parent",
     count: base.visits.filter((v) => v.parentId === parentId).length,
@@ -236,7 +238,7 @@ const separatePlansQuestion = (edit: Edit, separatePlans: SeparatePlans): EditQu
   count: carried(edit, separatePlans).length,
 });
 
-function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {
+function overlapQuestions(edit: Edit, parentId?: VisitId): EditQuestion[] {
   const { before, planned, timed, moved, regrouped } = edit;
   const conflictsBefore = (id: string) => {
     const old = before.get(id);

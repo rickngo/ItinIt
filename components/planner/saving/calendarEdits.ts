@@ -1,5 +1,8 @@
 import { commitmentName } from "@/lib/editQuestions";
 import {
+  type SeparatePlansId,
+  type ItemId,
+  type VisitId,
   agendaItems,
   dateOf,
   formatDate,
@@ -38,7 +41,7 @@ export function calendarEdits({
   keepChange,
   words: { attendanceNotice, placement },
 }: EditContext) {
-  const addQuick = async (day: string, time?: string, name?: string, parentId?: string) => {
+  const addQuick = async (day: string, time?: string, name?: string, parentId?: VisitId) => {
     const item = quickItem(day, time, name, parentId);
     if (!name) return show({ kind: "item", initial: item, fresh: true, base: trip });
     try {
@@ -66,7 +69,7 @@ export function calendarEdits({
       report("save " + item.title, e, () => keepQuick(item));
     }
   };
-  const move = async (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => {
+  const move = async (id: ItemId, day: string, time?: string, parentId?: VisitId, origin?: "drag") => {
     const planned = items.find((item) => item.id === id);
     const name = planned
       ? commitmentName(planned)
@@ -111,7 +114,7 @@ export function calendarEdits({
       report((planned ? "move " : "schedule ") + name, e, retry, subject);
     }
   };
-  const resize = async (id: string, edge: { start: string } | { end: string }) => {
+  const resize = async (id: ItemId, edge: { start: string } | { end: string }) => {
     const item = items.find((i) => i.id === id);
     if (!item || item.kind === "leg") return;
     const subject = "time/" + id;
@@ -152,9 +155,9 @@ export function calendarEdits({
       report(failed, e, retry);
     }
   };
-  const resizePlans = (id: string, time: string, edge: "start" | "end") =>
+  const resizePlans = (id: SeparatePlansId, time: string, edge: "start" | "end") =>
     changePlans((trip) => resizeSeparatePlans(trip, id, time, edge), "change the separate plans");
-  const movePlans = (id: string, day: string, time: string) =>
+  const movePlans = (id: SeparatePlansId, day: string, time: string) =>
     changePlans(
       (trip) => moveSeparatePlans(trip, id, dateOf(day), time, zoneOf(day)),
       "move the separate plans",

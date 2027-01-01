@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { dateRange, datesOf, defaultCurrency, nightCount, nightsLabel, sameDates } from "@/lib/stays";
-import type { StayOption } from "@/lib/model";
+import type { ActivityId, StayOption } from "@/lib/model";
 import { changePlaceToStay } from "@/lib/planning";
 import { isWebsite } from "@/lib/website";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
@@ -17,7 +17,7 @@ import { StayDates } from "./StayDates";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
 import { sure } from "@/lib/sure";
 
-type PlaceToStayWindowProps = StayWindowProps & { placeToStay: string };
+type PlaceToStayWindowProps = StayWindowProps & { placeToStay: ActivityId };
 
 function OpenNights({ draft, placed }: { draft: ReturnType<typeof useStayDraft>; placed: boolean }) {
   const { trip, original, stay } = draft;

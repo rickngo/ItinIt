@@ -37,6 +37,7 @@ import {
   within,
   pickType,
 } from "./app";
+import { idFor, traveler } from "../ids";
 
 const day = sampleTrip.startDate;
 const bare: Trip = { ...sampleTrip, stays: [] };
@@ -295,8 +296,7 @@ test("three places to stay can be compared, and choosing one keeps the others an
 });
 
 test("each traveler sees their own stay and missing nights, and can say a night needs none", async () => {
-  const names = [me, "Maya"].map((id) => ({ ...newRow(bare, id), name: id === me ? "Alex" : id }));
-  await start(addTravelers(bare, names));
+  await start(addTravelers(bare, [traveler(bare, "Alex", me), traveler(bare, "Maya")]));
   for (const [i, name] of ["Kyoto Inn", "Nara Lodge"].entries()) {
     await startStay();
     await fill("Name", name, await panel());
@@ -331,7 +331,7 @@ test("each traveler sees their own stay and missing nights, and can say a night 
 test("a night in transit can be overruled and restored, and gives way to a stay", async () => {
   const t = structuredClone(bare);
   const leg = {
-    id: "night-train",
+    id: idFor("night-train"),
     type: "Train" as const,
     time: makeRange(day, "23:00", "06:00", t.timeZone),
     route: { from: "Kyoto", to: "Osaka" },

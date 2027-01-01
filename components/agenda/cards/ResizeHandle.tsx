@@ -65,12 +65,12 @@ export function ResizeHandle({
   const grip = { id, edge, start: span.start, end: span.end, ...limits };
   function save(minute: number) {
     if (minute === span[edge]) return;
-    if (separatePlans) onResizeSeparatePlans?.(id, minuteTime(minute + span.offset), edge);
-    else if (edge === "start") onResizeStart?.(id, minuteTime(minute - shift));
-    else onResize?.(id, minuteTime(minute - shift));
+    if (separatePlans) onResizeSeparatePlans?.(span.separatePlans.id, minuteTime(minute + span.offset), edge);
+    else if (edge === "start") onResizeStart?.(span.item.id, minuteTime(minute - shift));
+    else onResize?.(span.item.id, minuteTime(minute - shift));
   }
   const { around, inside } = cardsEndingTogether(agenda, span);
-  const edit = separatePlans ? onEditSeparatePlans : onEdit;
+  const edit = () => (separatePlans ? onEditSeparatePlans?.(span.separatePlans.id) : onEdit?.(span.item.id));
   return (
     <button
       className="ag-resize"
@@ -110,7 +110,7 @@ export function ResizeHandle({
         }
       }}
       onClick={() => {
-        if (!resizedRef.current) edit?.(id);
+        if (!resizedRef.current) edit();
         resizedRef.current = false;
       }}
       onKeyDown={(event) => {

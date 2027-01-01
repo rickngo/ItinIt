@@ -1,4 +1,10 @@
-import { type Category, MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
+import {
+  type ActivityId,
+  type Category,
+  MAX_SUGGESTED_DURATION,
+  type SavedActivity,
+  type Trip,
+} from "@/lib/model";
 import { categoryNames } from "../ui/items";
 import { AreaField } from "./AreaField";
 import { type AreaPart, areaPrompts } from "./areaPrompt";
@@ -8,7 +14,7 @@ import { type ActivityEdits, type Field, labels, type Values } from "./useActivi
 export type FieldSource = {
   values: (activity: SavedActivity) => Values;
   change: (activity: SavedActivity, field: Field, value: string, complete?: boolean) => void;
-  draft: (id: string) => { invalid?: Field } | undefined;
+  draft: (id: ActivityId) => { invalid?: Field } | undefined;
 };
 
 export type FieldProps = {

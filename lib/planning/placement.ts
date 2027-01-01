@@ -1,4 +1,10 @@
 import {
+  asId,
+  type ItemId,
+  type TravelerId,
+  type ActivityId,
+  type VisitId,
+  type PathId,
   addDays,
   agendaItems,
   clockFields,
@@ -26,9 +32,9 @@ export type Placement = {
   /** Which of the two, on a date that comes twice. */
   zone?: string;
   time?: string;
-  parentId?: string;
-  pathId?: string;
-  travelerId?: string;
+  parentId?: VisitId;
+  pathId?: PathId;
+  travelerId?: TravelerId;
   share?: boolean;
 };
 
@@ -79,7 +85,7 @@ function endWithin(trip: Trip, { date, time, pathId, zone }: Placement) {
     : null;
 }
 
-export function moveItem(trip: Trip, id: string, to: Placement): Trip {
+export function moveItem(trip: Trip, id: ItemId, to: Placement): Trip {
   const { date, time, parentId, pathId, travelerId } = to;
   const t = structuredClone(trip);
   const visit = t.visits.find((v) => v.id === id);
@@ -126,7 +132,7 @@ export function moveItem(trip: Trip, id: string, to: Placement): Trip {
   );
 }
 
-export function startItem(trip: Trip, id: string, time: string): Trip {
+export function startItem(trip: Trip, id: ItemId, time: string): Trip {
   const item = agendaItems(trip).find((i) => i.id === id);
   if (item?.kind === "leg") throw Error("Change the times of transport in its own details.");
   if (item?.kind !== "visit") throw Error("This plan is no longer available.");
@@ -140,14 +146,15 @@ export function startItem(trip: Trip, id: string, time: string): Trip {
   return t;
 }
 
-export function keepQuickItem(trip: Trip, activityId: string): Trip {
+export function keepQuickItem(trip: Trip, activityId: ActivityId): Trip {
   const t = structuredClone(trip);
   delete sure(t.activities.find((a) => a.id === activityId)).itineraryOnly;
   return t;
 }
 
-export function deleteItem(trip: Trip, id: string) {
+export function deleteItem(trip: Trip, item: ItemId) {
   const t = structuredClone(trip);
+  const id = asId(item);
   const parent = t.visits.find((v) => v.id === id && v.holds);
   if (parent) emptyParent(t, id, parent.time);
   if (t.activities.some((a) => a.id === id)) {

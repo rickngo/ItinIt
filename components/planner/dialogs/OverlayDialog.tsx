@@ -3,7 +3,15 @@
 import { type ReactNode, useState } from "react";
 import { Check, LoaderCircle, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
 import { dateRange } from "@/lib/stays";
-import { clockFields, type Trip, duringTrip, calendarDays, dayAt, travelClock } from "@/lib/model";
+import {
+  type TripId,
+  clockFields,
+  type Trip,
+  duringTrip,
+  calendarDays,
+  dayAt,
+  travelClock,
+} from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
 import SeparatePlansEditor from "../../travelers/SeparatePlansEditor";
 import { Travelers } from "../../travelers/Travelers";
@@ -41,7 +49,7 @@ export function OverlayDialog({
   const { cloudTrip, colors, trip } = view;
   const { setActive } = page;
   const { editColors, feedback, open } = dialogs;
-  const { persist } = saves;
+  const { create } = saves;
   const { busy } = saving;
   const { setResult } = notices;
   const close = () => {
@@ -55,8 +63,7 @@ export function OverlayDialog({
           busy={busy}
           onClose={close}
           onSave={async (created) => {
-            await persist(created, true);
-            setActive(created.id);
+            setActive((await create(created)).id);
             open(null);
           }}
         />
@@ -372,9 +379,9 @@ function TripChoices({
   const { open, showClosed } = dialogs;
   const { busy } = saving;
   const opening = useTask();
-  const [chosen, choose] = useState<string>();
+  const [chosen, choose] = useState<TripId>();
   const left = useClosed();
-  const show = (id: string) =>
+  const show = (id: TripId) =>
     opening.run(async () => {
       choose(id);
       const found = await store.openTrip(id);

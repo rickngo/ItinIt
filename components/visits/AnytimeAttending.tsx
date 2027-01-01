@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from "react";
 import { UserMinus, UserPlus, Users } from "lucide-react";
-import { type ItemDraft, type PlacedActivity, travelerNames, type Trip } from "@/lib/model";
+import { type TravelerId, type ItemDraft, type PlacedActivity, travelerNames, type Trip } from "@/lib/model";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { PeopleField } from "../ui/fields/PeopleField";
 import { DetailAction, DetailLine } from "../ui/windows/DetailLine";
@@ -60,7 +60,7 @@ export function OwnAttendance({
 }: {
   trip: Trip;
   placed: PlacedActivity;
-  selfId?: string;
+  selfId?: TravelerId;
   disabled: boolean;
   act: (item: ItemDraft) => void;
 }) {

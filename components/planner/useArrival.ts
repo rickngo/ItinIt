@@ -1,3 +1,4 @@
+import type { TripId } from "@/lib/model";
 import { type Place, setAddress } from "@/lib/address";
 import { isOpened, type ListedTrip } from "@/lib/cloud";
 import type { TripsStore } from "../trips/useTrips";
@@ -17,7 +18,7 @@ export function useArrival({
 }: {
   place: Place;
   page: Page;
-  shownTrip: string;
+  shownTrip: TripId;
   cloud: ListedTrip[];
   store: TripsStore;
   notices: ReturnType<typeof useNotices>;

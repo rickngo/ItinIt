@@ -1,4 +1,4 @@
-import type { ItemDraft, Option, TimedVisit, Trip } from "../model";
+import type { ActivityId, ItemDraft, Option, TimedVisit, Trip } from "../model";
 import { sure } from "../sure";
 
 type Booking = TimedVisit["bookings"][number];
@@ -17,7 +17,7 @@ export function optionBookings(item: ItemDraft): Booking[] {
   ];
 }
 
-export function bookingFor(item: ItemDraft, option: string): ItemDraft {
+export function bookingFor(item: ItemDraft, option: ActivityId): ItemDraft {
   const all = optionBookings(item);
   const booking = all.find((b) => b.activityId === option);
   return {
@@ -47,12 +47,12 @@ export function addOption(item: ItemDraft, option: Option): ItemDraft {
   };
 }
 
-export const chooseOption = (item: ItemDraft, option?: string): ItemDraft => ({
+export const chooseOption = (item: ItemDraft, option?: ActivityId): ItemDraft => ({
   ...item,
   primaryOptionId: option ?? null,
 });
 
-export function dropOption(trip: Trip, item: ItemDraft, option: string): ItemDraft {
+export function dropOption(trip: Trip, item: ItemDraft, option: ActivityId): ItemDraft {
   const options = sure(item.options).filter((o) => o.id !== option);
   const [last] = options;
   const next: ItemDraft =

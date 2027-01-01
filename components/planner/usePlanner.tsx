@@ -1,5 +1,6 @@
 "use client";
 
+import type { ActivityId } from "@/lib/model";
 import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
 import { usePageTitle } from "../ui/hooks/usePageTitle";
 import { usePanels } from "./panels/usePanels";
@@ -47,7 +48,7 @@ export function usePlanner(props: PlannerProps) {
     library: shown.library,
     interest: {
       ...interest,
-      renderInterest: (activityId: string, name?: string) => (
+      renderInterest: (activityId: ActivityId, name?: string) => (
         <InterestGroup interest={interest} activityId={activityId} name={name} disabled={saving.busy} />
       ),
     },

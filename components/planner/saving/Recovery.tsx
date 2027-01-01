@@ -71,7 +71,7 @@ export function useRecovery({
 }) {
   const [conflict, block] = useScoped<Direction | undefined>(historyKey, undefined);
   async function save(next: Trip, notice: string, base: Trip, remember: () => () => void) {
-    await persist(next, false, base, {
+    await persist(next, base, {
       background: true,
       remember,
       afterShown: () => {

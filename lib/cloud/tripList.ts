@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { askedPlace, lastTrip } from "../address";
-import { hasUnknownZone, TRIP_FORMAT } from "../model";
+import { type TripId, hasUnknownZone, isId, TRIP_FORMAT, idKinds } from "../model";
 import { salvageTrip } from "../planning";
 import { noteProblem } from "../problems";
 import { rpc } from "./client";
@@ -18,18 +18,18 @@ import {
 } from "./trips";
 import { firstOf } from "../sure";
 
-export type ClosedTrip = { id: string; title: string; reason: Closed };
+export type ClosedTrip = { id: TripId; title: string; reason: Closed };
 export type TripList = { trips: ListedTrip[]; closed: ClosedTrip[] };
 export const noTrips: TripList = { trips: [], closed: [] };
 
 /** Which trips to ask about, and which of those to open. */
-export type TripRequest = { only?: string[]; open?: string[] };
+export type TripRequest = { only?: TripId[]; open?: TripId[] };
 
 /** A trip that the page has already, in the same version. */
-const unchanged = membership.extend({ id: z.string() });
+const unchanged = membership.extend({ id: idKinds.trip });
 const workspace = membership.extend({ trip: z.unknown() });
 const named = z.object({
-  trip: z.looseObject({ id: z.string(), title: z.string(), schemaVersion: z.unknown() }),
+  trip: z.looseObject({ id: idKinds.trip, title: z.string(), schemaVersion: z.unknown() }),
 });
 
 function salvageCloudTrip(value: unknown): CloudTrip | undefined {
@@ -54,35 +54,37 @@ export const openingTrip = <T extends ListedTrip>(trips: T[]) =>
   trips.find((c) => c.access.prompt || c.automatic) ??
   firstOf(trips);
 
+/** The trip that an answer is about, on top of the version that the page has. */
+function readAnswer(answer: unknown, known: (id: TripId) => CloudTrip | undefined): unknown {
+  const newer = changedTrip.safeParse(answer).data;
+  const older = newer && known(newer.id);
+  if (older) return withLatest(older, newer);
+  const same = unchanged.safeParse(answer).data;
+  const shown = same && known(same.id);
+  return shown ? { ...same, trip: shown.trip } : answer;
+}
+
 async function ask({ trips, closed }: TripList, { only, open }: TripRequest): Promise<TripList> {
   const opened = trips.filter(isOpened);
+  const known = (id: TripId) => opened.find((c) => c.trip.id === id);
   // A damaged trip is shown without some of its plans, so it is always loaded whole.
   const whole = opened.filter((c) => !c.trouble);
   const damaged = [...opened.filter((c) => c.trouble).map((c) => c.trip), ...closed];
   const toOpen = open ?? [placeToOpen()].filter((id) => id !== undefined);
   const rows = await rpc("itinit_load_trips", z.array(z.unknown()), {
     p_known: Object.fromEntries(whole.map((c) => [c.trip.id, c.revision])),
-    p_open: [...toOpen, ...damaged.map((t) => t.id)],
-    p_only: only ?? null,
+    // An address can hold anything.
+    p_open: [...toOpen, ...damaged.map((t) => t.id)].filter(isId),
+    p_only: only?.filter(isId) ?? null,
   });
   const list: TripList = { trips: [], closed: [] };
-  const has = (id: string) => whole.find((c) => c.trip.id === id);
   for (const answer of rows) {
-    const same = unchanged.safeParse(answer).data;
-    const shown = same && has(same.id);
-    if (shown) {
-      const { id: _, ...member } = same;
-      list.trips.push({ ...member, trip: shown.trip });
-      continue;
-    }
     const unopened = unopenedTrip.safeParse(answer).data;
     if (unopened) {
       list.trips.push(unopened);
       continue;
     }
-    const newer = changedTrip.safeParse(answer).data;
-    const older = newer && has(newer.news.id);
-    const row = older ? withLatest(older, newer) : answer;
+    const row = readAnswer(answer, known);
     try {
       list.trips.push(decodeCloudTrip(row));
     } catch (e) {
@@ -91,7 +93,7 @@ async function ask({ trips, closed }: TripList, { only, open }: TripRequest): Pr
       noteProblem("Trip " + trip.id, e);
       const reason = closedBecause(trip);
       const salvaged = reason === "damaged" ? salvageCloudTrip(row) : undefined;
-      const kept = opened.find((c) => c.trip.id === trip.id);
+      const kept = known(trip.id);
       if (salvaged) list.trips.push(salvaged);
       else if (kept) list.trips.push({ ...kept, trouble: { reason } });
       else list.closed.push({ id: trip.id, title: trip.title, reason });

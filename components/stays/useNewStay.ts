@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { datesOf, defaultGuests, nightInfo, quoteFromPlace } from "@/lib/stays";
-import { addDays, type Stay, newRow, leadPlaceToStay } from "@/lib/model";
+import { asId, type ActivityId, addDays, type Stay, newRow, leadPlaceToStay } from "@/lib/model";
 import { choosePlaceToStay } from "@/lib/planning";
 import { type ActivityDetails, draftDetails } from "../library/activityDetails";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
@@ -13,7 +13,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const placesToStay = trip.activities
     .filter((a) => a.kind === "stay")
     .sort((a, b) => a.name.localeCompare(b.name));
-  const savedQuote = (id: string, dates: Pick<Stay, "checkIn" | "checkOut">) =>
+  const savedQuote = (id: ActivityId, dates: Pick<Stay, "checkIn" | "checkOut">) =>
     quoteFromPlace(
       placesToStay.find((placeToStay) => placeToStay.id === id),
       dates,
@@ -25,7 +25,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     const checkIn = sure(initial.date);
     const checkOut = initial.endDate ?? addDays(checkIn, 1);
     const stay: Stay = {
-      ...newRow(trip, initial.id),
+      ...newRow(trip, asId(initial.id)),
       options: (stayCandidates ?? [first ?? placeToStay.id]).map((activityId) => {
         const quote = savedQuote(activityId, { checkIn, checkOut });
         return { activityId, ...(quote && { quote }) };
@@ -61,8 +61,8 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const query = unsaved?.title.trim().toLowerCase() ?? "";
   const called = query ? placesToStay.filter((placeToStay) => placeToStay.name.toLowerCase() === query) : [];
 
-  function at({ stay }: StayPlan, id: string, autoQuote: boolean): Stay {
-    const move = <T extends { activityId: string }>(row: T) => ({ ...row, activityId: id });
+  function at({ stay }: StayPlan, id: ActivityId, autoQuote: boolean): Stay {
+    const move = <T extends { activityId: ActivityId }>(row: T) => ({ ...row, activityId: id });
     return {
       ...stay,
       primaryActivityId: id,
@@ -76,7 +76,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   const canAutoQuote = (current: Stay) =>
     current.options.length === 1 &&
     (!firstOf(current.options).quote || prefilled.has(firstOf(current.options).activityId));
-  function pick(id: string) {
+  function pick(id: ActivityId) {
     const autoQuote = canAutoQuote(plan.stay);
     if (autoQuote) setPrefilled(savedQuote(id, plan.stay) ? new Set([id]) : new Set());
     update((now) => ({ stay: at(now, id, autoQuote), added: [] }));
@@ -91,7 +91,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
       return { stay: at(now, other.id, !keepUserQuote), added: [other] };
     });
   }
-  function newDetails(id: string): ActivityDetails | undefined {
+  function newDetails(id: ActivityId): ActivityDetails | undefined {
     const placeToStay = plan.added.find((item) => item.id === id);
     return (
       placeToStay &&

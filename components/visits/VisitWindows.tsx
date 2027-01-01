@@ -1,5 +1,6 @@
 "use client";
 
+import type { ActivityId } from "@/lib/model";
 import { useState } from "react";
 import { bookingFor } from "@/lib/planning";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
@@ -32,7 +33,7 @@ export function BookingWindow({
   option,
   ...props
 }: WindowProps & {
-  option?: string;
+  option?: ActivityId;
 }) {
   const initial = option ? bookingFor(props.initial, option) : props.initial;
   const [adding] = useState(!props.unsaved && !initial.booked);

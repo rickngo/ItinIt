@@ -1,5 +1,5 @@
 import { nightCount, sameDates } from "@/lib/stays";
-import { type Stay, type SavedActivity } from "@/lib/model";
+import { type ActivityId, type Stay, type SavedActivity } from "@/lib/model";
 import { compare } from "./activityRows";
 import { sure } from "@/lib/sure";
 
@@ -12,10 +12,10 @@ export const placeToStayOrders = [
 export type PlaceToStayOrder = (typeof placeToStayOrders)[number]["value"];
 export type PlaceToStayRow = { a: SavedActivity; regionName: string; stays: Stay[] };
 
-export const staysAt = (stays: Stay[], placeToStay: string) =>
+export const staysAt = (stays: Stay[], placeToStay: ActivityId) =>
   stays.filter((stay) => stay.options.some((o) => o.activityId === placeToStay));
 
-function roleOf(stay: Stay, placeToStay: string) {
+function roleOf(stay: Stay, placeToStay: ActivityId) {
   if (!stay.primaryActivityId) return "Option";
   return stay.primaryActivityId === placeToStay ? "" : "Backup";
 }

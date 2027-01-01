@@ -1,4 +1,4 @@
-import type { Trip } from "@/lib/model";
+import type { TripId, Trip } from "@/lib/model";
 import type { TripsStore } from "../../trips/useTrips";
 
 export class EarlierEditError extends Error {
@@ -9,7 +9,7 @@ export class EarlierEditError extends Error {
 }
 
 type Save<T> = {
-  id: string;
+  id: TripId;
   /** What to show until it is saved. Without it, nothing shows and no other change can start. */
   plan?: Trip;
   background: boolean;
@@ -38,7 +38,7 @@ export function createSaveQueue({ begin, latest, settle }: Pick<TripsStore, "beg
     for (const changed of listeners) changed();
   }
 
-  function aheadWith(id: string, trip?: Trip) {
+  function aheadWith(id: TripId, trip?: Trip) {
     const { [id]: _, ...others } = state.ahead;
     return trip ? { ...others, [id]: trip } : others;
   }

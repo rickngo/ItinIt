@@ -1,18 +1,21 @@
+import type { LegId, TravelerId, VisitId } from "./ids";
 import type { TimeRange } from "./schema";
 
+type PlanId = VisitId | LegId;
+
 export type Placed = {
-  id: string;
+  id: PlanId;
   time: TimeRange;
-  parentId?: string;
+  parentId?: VisitId;
   /** Only for some travelers, so it can't stand in the way of plans of the others. */
   individual: boolean;
-  people: ReadonlySet<string>;
+  people: ReadonlySet<TravelerId>;
   /** The time on the clock of each traveler for whom it differs. */
-  timeFor: ReadonlyMap<string, TimeRange>;
+  timeFor: ReadonlyMap<TravelerId, TimeRange>;
 };
 
 type Span = { start: number; end: number };
-type Sweeping = Placed & { span: Span; spanFor: Map<string, Span>; reach: Span; conflicts: Set<string> };
+type Sweeping = Placed & { span: Span; spanFor: Map<TravelerId, Span>; reach: Span; conflicts: Set<PlanId> };
 
 const spanOf = ({ start, end }: TimeRange): Span => ({
   start: Date.parse(start.instant),
@@ -39,7 +42,7 @@ function inTheWay(a: Sweeping, b: Sweeping) {
 }
 
 /** For each plan, the others at the same time. Only plans that are still going on are compared. */
-export function conflictsOf(placed: Placed[]): Map<string, string[]> {
+export function conflictsOf(placed: Placed[]): Map<PlanId, PlanId[]> {
   const plans = placed.map(sweeping);
   let going: Sweeping[] = [];
   for (const plan of plans.toSorted((a, b) => a.reach.start - b.reach.start)) {

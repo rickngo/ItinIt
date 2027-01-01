@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
-import { type AgendaItem, dayOf, duringTrip, type Trip } from "@/lib/model";
+import { type TripId, type TravelerId, type AgendaItem, dayOf, duringTrip, type Trip } from "@/lib/model";
 import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
 import { useSelection } from "../selection/selection";
 import type { Overlay } from "./dialogs/overlay";
@@ -35,7 +35,7 @@ export function usePage({
   panels: ReturnType<typeof useVisitPanels>;
   notices: ReturnType<typeof useNotices>;
   open: (overlay: Overlay | null) => void;
-  showClosed: (id: string) => void;
+  showClosed: (id: TripId) => void;
 }) {
   const [reveal, setReveal] = useState<{ day: string; item?: string; region?: string }>();
   const layout = useWorkspaceLayout();
@@ -62,12 +62,12 @@ export function usePage({
     workspace.focus(day);
     setReveal({ day, item, region });
   }
-  function switchProfile(id: string) {
+  function switchProfile(id?: TravelerId) {
     group.cancel();
     panels.switchTo();
     open(null);
     setResult("");
-    select(id);
+    select(id ?? "");
   }
   function showOnAgenda(item: AgendaItem) {
     panels.switchTo();
@@ -80,14 +80,14 @@ export function usePage({
     jump(dayOf(item), item.id, item.kind === "idea" ? item.parentId : undefined);
     open(null);
   }
-  function setActive(id: string, instead = false, section: PlannerTab = "agenda") {
+  function setActive(id: TripId, instead = false, section: PlannerTab = "agenda") {
     group.cancel();
     setResult("");
     panels.switchTo();
     setReveal(undefined);
     go({ trip: id, section }, instead);
   }
-  function visitTrip(id: string, found: "opened" | "closed" | "gone", section?: PlannerTab) {
+  function visitTrip(id: TripId, found: "opened" | "closed" | "gone", section?: PlannerTab) {
     if (found === "opened") setActive(id, false, section);
     else if (found === "closed") showClosed(id);
     else setResult(goneMessage);

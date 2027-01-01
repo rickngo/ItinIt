@@ -1,5 +1,6 @@
 "use client";
 
+import type { ActivityId } from "@/lib/model";
 import { type LucideIcon, Search } from "lucide-react";
 import { SavedChoices } from "./SavedChoices";
 import type { ChoiceGroup } from "./savedChoices";
@@ -25,7 +26,7 @@ export function ChooseSaved({
   startNew: () => void;
   groups: ChoiceGroup[];
   planned: Set<string>;
-  choose: (id: string) => void;
+  choose: (id: ActivityId) => void;
 }) {
   return (
     <>

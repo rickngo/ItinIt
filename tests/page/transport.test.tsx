@@ -1,6 +1,14 @@
 import { expect, test } from "vitest";
 import { coverage } from "../../lib/stays";
-import { emptyTrip, makeRange, newRow, ticketEndpoint, timedLegs, type Trip } from "../../lib/model";
+import {
+  emptyTrip,
+  makeRange,
+  newRow,
+  ticketEndpoint,
+  timedLegs,
+  type Trip,
+  type LegId,
+} from "../../lib/model";
 import { type LegPlan, saveTransport } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import {
@@ -37,14 +45,15 @@ import {
   waitFor,
   within,
 } from "./app";
+import { idFor, traveler } from "../ids";
 
 const date = "2027-04-05";
 function connections(...names: string[]) {
-  const t = emptyTrip({ ...sampleTrip, id: "fictional", title: "Tokyo connections" });
-  t.travelers = names.map((name, i) => ({ ...newRow(t, i ? name.toLowerCase() : me), name }));
+  const t = emptyTrip({ ...sampleTrip, id: idFor("fictional"), title: "Tokyo connections" });
+  t.travelers = names.map((name, i) => traveler(t, name, i ? idFor(name.toLowerCase()) : me));
   return t;
 }
-function train(t: Trip, id: string, start: string, end: string): LegPlan {
+function train(t: Trip, id: LegId, start: string, end: string): LegPlan {
   return {
     id,
     mode: { name: "Train", type: "Train" },
@@ -376,8 +385,8 @@ test("travelers default to the group that somebody is in when it leaves", async 
     title: "Afternoon",
     time: makeRange(date, "12:00", "16:00", t.timeZone),
     paths: [
-      { id: "p1", name: "A", travelerIds: [me] },
-      { id: "p2", name: "B", travelerIds: ["maya"] },
+      { id: idFor("p1"), name: "A", travelerIds: [me] },
+      { id: idFor("p2"), name: "B", travelerIds: [idFor("maya")] },
     ],
   });
   await start(t);
@@ -421,7 +430,7 @@ test("the second pass of a repeated hour can be chosen, and a failed save keeps 
 test("a removed leg comes back with Undo, and a leg without times invents no connection", async () => {
   const t = connections();
   const plan = (id: string, day: string, from: string, to: string, hours?: [string, string]) => ({
-    ...train(t, id, "09:00", "10:00"),
+    ...train(t, idFor(id), "09:00", "10:00"),
     route: { from, to },
     date: day,
     arrivalDate: day,
@@ -527,11 +536,11 @@ test("a walk takes a duration instead of an arrival, and a new mode can be made"
 
 test("the list goes by departure, counts bookings and follows the search", async () => {
   const t = connections();
-  const transfer = train(t, "airport", "19:00", "20:00");
+  const transfer = train(t, idFor("airport"), "19:00", "20:00");
   transfer.route = { from: "Katong", to: "Changi Airport" };
   transfer.departureZone = transfer.arrivalZone = "Asia/Singapore";
   transfer.time = makeRange(date, "19:00", "20:00", "Asia/Singapore");
-  const flight = train(t, "flight", "23:00", "08:00");
+  const flight = train(t, idFor("flight"), "23:00", "08:00");
   flight.mode = { name: "Flight", type: "Flight" };
   Object.assign(flight, { route: { from: "SIN", to: "HND" }, booked: true, arrivalDate: "2027-04-06" });
   flight.departureZone = "Asia/Singapore";
@@ -540,7 +549,7 @@ test("the list goes by departure, counts bookings and follows the search", async
     end: ticketEndpoint(flight.arrivalDate, "08:00", flight.arrivalZone),
   };
   const back = (id: string, hours: [string, string], from: string, to: string) => {
-    const leg = train(t, id, ...hours);
+    const leg = train(t, idFor(id), ...hours);
     leg.date = leg.arrivalDate = "2027-04-07";
     return { ...leg, time: makeRange(leg.date, ...hours, t.timeZone), route: { from, to } };
   };
@@ -570,9 +579,13 @@ test("the list goes by departure, counts bookings and follows the search", async
 
 test("a connection waiting for its time is found in the Library, and keeps its legs and tickets", async () => {
   const t = connections();
-  const first = { ...train(t, "first", "09:00", "09:40"), booked: true, reference: "KEEP-123" };
+  const first = { ...train(t, idFor("first"), "09:00", "09:40"), booked: true, reference: "KEEP-123" };
   first.route = { from: "Tokyo", to: "Odawara" };
-  const second = { ...train(t, "second", "10:00", "10:30"), service: "Local express", time: undefined };
+  const second = {
+    ...train(t, idFor("second"), "10:00", "10:30"),
+    service: "Local express",
+    time: undefined,
+  };
   second.route = { from: "Odawara", to: "Hakone" };
   const plan = saveTransport(t, undefined, [first, second]);
   await open(plan);
@@ -586,7 +599,7 @@ test("a connection waiting for its time is found in the Library, and keeps its l
   await noWindow();
   const saved = await read();
   expect(saved.transport.map((j) => j.id)).toEqual([plan.transport[0].id]);
-  expect(timedLegs(saved).map((l) => l.id)).toEqual(["first", "second"]);
+  expect(timedLegs(saved).map((l) => l.id)).toEqual([idFor("first"), idFor("second")]);
   expect(timedLegs(saved)[0].booking).toEqual(timedLegs(plan)[0].booking);
   await click("Transport");
   await says(row, /1 of 2 booked/);
@@ -596,7 +609,7 @@ test("a connection waiting for its time is found in the Library, and keeps its l
 test("a changed route is marked on the Transport page and in the Library", async () => {
   let t = connections();
   for (const id of ["route-only", "both"]) {
-    const booked = { ...train(t, id, "09:00", "09:40"), booked: true, service: id };
+    const booked = { ...train(t, idFor(id), "09:00", "09:40"), booked: true, service: id };
     t = saveTransport(t, undefined, [booked]);
     const time = id === "both" ? makeRange(date, "09:00", "09:50", t.timeZone) : booked.time;
     t = saveTransport(t, t.transport.at(-1), [{ ...booked, route: { from: "North", to: "West" }, time }]);

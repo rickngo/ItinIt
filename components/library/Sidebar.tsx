@@ -1,7 +1,16 @@
 "use client";
 
 import { type ReactNode, useRef } from "react";
-import { type AgendaItem, type Transport, transportFor, savedActivities, type Trip } from "@/lib/model";
+import {
+  type ItemId,
+  type ActivityId,
+  type TravelerId,
+  type AgendaItem,
+  type Transport,
+  transportFor,
+  savedActivities,
+  type Trip,
+} from "@/lib/model";
 import { AddWindow } from "../adding/AddWindow";
 import { TransportItems } from "../transport/TransportItems";
 import { transportRow } from "../transport/transportRows";
@@ -103,14 +112,14 @@ export function Sidebar({
   trip: Trip;
   items: AgendaItem[];
   section: SavedSection | "all";
-  travelerId: string;
+  travelerId: TravelerId;
   memory: Memory<LibraryMemory>;
   typePicker: ReactNode;
   actions: ActivityActions;
   colors: Palette;
   interest: Interest;
   disabled: boolean;
-  onEdit: (id: string) => void;
+  onEdit: (id: ItemId) => void;
   onQuick: () => void;
   onAddPlaceToStay: () => void;
   onAddStay: () => void;
@@ -144,7 +153,7 @@ export function Sidebar({
     details: actions.details,
     edit: onEdit,
     schedule: actions.schedule,
-    toggle: (id: string) => void interest.toggle(id),
+    toggle: (id: ActivityId) => void interest.toggle(id),
   });
   const list = useRef<HTMLDivElement>(null);
   useFar(list, ".library-item", lists);

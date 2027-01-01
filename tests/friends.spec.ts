@@ -3,7 +3,8 @@ import { newRow } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { account, copyTrip, open, read, test, write } from "./app";
-import { invite, rpc } from "./cloudFixture";
+import { invite } from "./cloudFixture";
+import { createTrip } from "./saving";
 
 const visit = (page: Page, name: string) =>
   page.locator(".ag-scroll").getByRole("button", { name: new RegExp("^" + name + ",") });
@@ -28,7 +29,7 @@ test("a friend's change and an invitation never move the calendar, also not unde
 
   const invited = { ...copyTrip(sampleTrip), title: "Porto" };
   const owner = account(page) + 500_000;
-  await rpc(owner, "save_trip", invited, null);
+  await createTrip(owner, invited);
   await invite(owner, invited.id, account(page));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByText("“Porto” is now in My trips")).toBeVisible();
@@ -43,7 +44,7 @@ test("a line follows every name when a friend chooses who they are", async ({ pa
     copy,
     ["Alexis", "Amy"].map((name) => ({ ...newRow(copy), name })),
   );
-  await rpc(owner, "save_trip", trip, null);
+  await createTrip(owner, trip);
   await invite(owner, trip.id, account(page));
   await page.goto("/trips/" + trip.id);
   const names = page

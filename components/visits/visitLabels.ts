@@ -1,4 +1,5 @@
 import {
+  type TravelerId,
   clockFields,
   formatDate,
   isCalendarDate,
@@ -12,7 +13,7 @@ import {
 import { zoneName } from "@/lib/timeZones";
 import { sure } from "@/lib/sure";
 
-export function whenLabel(trip: Trip, item: ItemDraft, travelerId?: string) {
+export function whenLabel(trip: Trip, item: ItemDraft, travelerId?: TravelerId) {
   const day = formatDate(sure(item.date), { weekday: "short", month: "short", day: "numeric" });
   if (!item.time) return { day, time: item.parentId ? "Possible stop" : "Anytime" };
   const travel = travelClock(trip, travelerId);

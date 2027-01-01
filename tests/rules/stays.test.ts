@@ -22,6 +22,7 @@ import {
   type TimedLeg,
   timedLegs,
   type Trip,
+  type TravelerId,
 } from "../../lib/model";
 import {
   addTravelers,
@@ -35,13 +36,11 @@ import {
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { sleepingApart } from "../trips";
+import { idFor, me, traveler } from "../ids";
 
 const day = sampleTrip.startDate;
 const bare: Trip = { ...sampleTrip, stays: [] };
-const people = addTravelers(
-  bare,
-  ["local-traveler", "Maya"].map((id) => ({ ...newRow(bare, id), name: id === "Maya" ? id : "Alex" })),
-);
+const people = addTravelers(bare, [traveler(bare, "Alex", me), traveler(bare, "Maya")]);
 
 test("measures the entire overnight window on the departure clock across DST and the date line", () => {
   for (const [evening, zone, hours] of [
@@ -77,36 +76,30 @@ test("stays keep the guests of separate plans, keep their own attendees, and sur
     title: "Two plans",
     time: makeRange(day, "14:00", "20:00", t.timeZone),
     paths: t.travelers.map((p) => ({
-      id: "path-" + p.id,
+      id: idFor("path-" + p.id),
       name: p.name,
       travelerIds: [p.id],
     })),
   });
-  expect(defaultGuests(t, "Maya", day)).toEqual(["Maya"]);
-  expect(defaultGuests(t, "Maya", day, "21:00")).toBeUndefined();
+  expect(defaultGuests(t, idFor("Maya"), day)).toEqual([idFor("Maya")]);
+  expect(defaultGuests(t, idFor("Maya"), day, "21:00")).toBeUndefined();
   const first = moveItem(t, sampleTrip.stays[0].primaryActivityId!, {
     date: day,
-    travelerId: "local-traveler",
+    travelerId: me,
   });
   const s = first.stays[0];
-  expect(agendaItems(first, "Maya").some((a) => a.kind === "stay")).toBeFalsy();
-  expect(s.travelerIds).toEqual(["local-traveler"]);
-  const saved = changeNight(
-    first,
-    addDays(day, 1),
-    "local-traveler",
-    "No stay needed",
-    "Staying with family",
-  );
+  expect(agendaItems(first, idFor("Maya")).some((a) => a.kind === "stay")).toBeFalsy();
+  expect(s.travelerIds).toEqual([me]);
+  const saved = changeNight(first, addDays(day, 1), me, "No stay needed", "Staying with family");
   const changed = saveStay(first, { ...s, notes: "Updated" });
   const latest = mergeEdit(first, changed, first);
   expect(() => mergeEdit(first, moveItem(first, s.id, { date: addDays(day, 1) }), latest)).toThrow(
     /Someone else changed/,
   );
   expect(mergeEdit(first, saved, latest).stays[0].notes).toBe("Updated");
-  expect(() => saveStay(first, { ...s, travelerIds: ["other"] })).toThrow(/travelers/);
-  expect(() => changeNight(first, day, "other", "In transit")).toThrow(/traveler/);
-  expect(() => saveStay(first, { ...s, options: [{ activityId: "missing" }] })).toThrow(/properties/);
+  expect(() => saveStay(first, { ...s, travelerIds: [idFor("other")] })).toThrow(/travelers/);
+  expect(() => changeNight(first, day, idFor("other"), "In transit")).toThrow(/traveler/);
+  expect(() => saveStay(first, { ...s, options: [{ activityId: idFor("missing") }] })).toThrow(/properties/);
 });
 
 test("reservations retain their dates and quotes while options move together", () => {
@@ -155,19 +148,19 @@ test("a stay from Friday to Sunday covers two nights, for the people on it", () 
       primaryActivityId: placeToStay.id,
       checkIn: friday,
       checkOut: sunday,
-      travelerIds: ["Maya"],
+      travelerIds: [idFor("Maya")],
       bookings: [],
     },
   );
-  const nights = (person: string) =>
+  const nights = (person: TravelerId) =>
     coverage(trip, person)
       .filter((night) => night.day >= friday)
       .map((night) => [night.day, night.status]);
-  expect(nights("Maya")).toEqual([
+  expect(nights(idFor("Maya"))).toEqual([
     [friday, "Planned"],
     ["2027-04-10", "Planned"],
   ]);
-  expect(nights("local-traveler").map(([, status]) => status)).toEqual(["No stay yet", "No stay yet"]);
+  expect(nights(me).map(([, status]) => status)).toEqual(["No stay yet", "No stay yet"]);
 });
 
 test("prices convert between nights and totals", () => {
@@ -186,16 +179,16 @@ test("a night of the whole group names who has no stay and has the status of who
   const statuses = (from: Trip) => everyonesNights(from).map((night) => night.status);
   expect(statuses(trip)).toEqual(["Planned", "Planned", "Planned", "No stay yet", "No stay yet"]);
   expect(withoutStay(trip, "2027-04-06")).toEqual([]);
-  expect(withoutStay(trip, "2027-04-08").map((group) => group.ids)).toEqual([["Sam"]]);
-  const settled = changeNights(trip, "2027-04-08", ["Sam"], "No stay needed", "With family");
+  expect(withoutStay(trip, "2027-04-08").map((group) => group.ids)).toEqual([[idFor("Sam")]]);
+  const settled = changeNights(trip, "2027-04-08", [idFor("Sam")], "No stay needed", "With family");
   expect(withoutStay(settled, "2027-04-08")).toMatchObject([
-    { ids: ["Sam"], status: "No stay needed", override: { reason: "With family" } },
+    { ids: [idFor("Sam")], status: "No stay needed", override: { reason: "With family" } },
   ]);
   expect(statuses(settled)[3]).toBe("Planned");
   const none = { ...settled, stays: [] };
   expect(withoutStay(none, "2027-04-08").map((group) => [group.status, group.ids])).toEqual([
-    ["No stay yet", ["local-traveler", "Maya"]],
-    ["No stay needed", ["Sam"]],
+    ["No stay yet", [me, idFor("Maya")]],
+    ["No stay needed", [idFor("Sam")]],
   ]);
   expect(withoutStay(changeNights(none, "2027-04-08", [], "No stay needed"), "2027-04-08")).toHaveLength(2);
 });

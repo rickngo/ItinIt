@@ -59,6 +59,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 42 | `202612300003_day_twice` | Keeps which of two days with the same date a plan without a time is on, when a flight lands before it leaves |
 | 43 | `202612300004_anytime_for_some` | Keeps who an Anytime item is for, and trip format 5 |
 | 44 | `202612300005_stay_estimates` | Keeps a nightly price and cancellation policy on saved places to stay, and trip format 6 |
+| 45 | `202701010001_real_ids` | Makes every ID a real UUID and keeps every link, indexes the links, gives each kind of record its own functions, and trip format 7. Apply it right before the app that reads it goes live |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
@@ -66,11 +67,13 @@ A migration that adds a rule converts the trips already saved and runs `check_tr
 
 Each kind of record has a table with a column for each detail, and so does each list inside one, such as the options of a visit or the guests of a stay. The tables check single values and the links between records. `itinit_private.check_trip` checks the rules that compare several records, such as a train that leaves before the last one arrives.
 
-`write_trip` spreads a trip, or only the records of one change, over the tables. `document` puts it back together, or only the records asked for. A new detail needs its column, a line in both functions, and a decision about the view link.
+Every ID is a UUID, and is used once in a trip. Which traveler belongs to which account is only in `traveler_links`. Who a stay, a leg or an Anytime item is for is the list of its travelers, and an empty list means everyone. The chosen option is marked on the option.
 
-`itinit_save_change` saves one change. The `changes` table notes in which revision each record last changed. That tells whether two people changed the same or related things, and what a friend’s page still has to load. Everything that raises a trip’s revision goes through `raise_revision`, which writes those notes. A page loads a trip whole only when it opens it for the first time, or when its version is from before the notes began.
+Each kind of record has a function that writes it, such as `write_stays`, and one that reads it, such as `read_stays`, for all its records or only the ones asked for. A new detail needs its column, a line in both, and a decision about the view link. A test fails when a link between tables has no index, or when a migration copies a function that it doesn’t change.
 
-`TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that `check_document` expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details.
+`itinit_save_change` saves one change. The `changes` table notes in which revision each record last changed. That tells whether two people changed the same or related things, and what a friend’s page still has to load. When a friend was faster with something related, nothing is saved. The answer holds what they changed, and the app merges the edit with it and sends it again. Everything that raises a trip’s revision goes through `raise_revision`, and `note_changes` writes those notes for the last 1,000 revisions. A page loads a trip whole only when it opens it for the first time, or when its version is from before the notes began.
+
+`TRIP_FORMAT` in [schema.ts](../lib/model/schema.ts) goes up with every change to what a saved trip looks like. A migration changes the number that the database expects at the same time. An older app that is still open then asks the traveler to reload instead of saving a trip without the new details.
 
 ## Beta setup
 
@@ -116,7 +119,7 @@ New trips link the creator on the initial save. `itinit_join_trip` makes the acc
 
 The private `traveler_links` table allows one traveler per account and one account per traveler on each trip. The private workspace returns linked traveler IDs, the caller’s own traveler ID and whether to offer a choice. The editor’s row records whether that choice is settled. Deferring or helping plan from the name list creates no traveler and suppresses further prompts. If deferral fails to save, the app remembers it for the session and offers a retry.
 
-`PATCH /api/trips` accepts a traveler action. The server computes any roster changes from the reviewed revision. The database locks the trip, checks editor access and applies the decision in one transaction. A competing claim or an outdated switch requires a fresh choice. Only the linked person or owner may unlink. Removing editor access releases that person's link in the same transaction. No link changes another trip or grants access.
+`PATCH /api/trips` accepts a traveler action. When it deletes somebody, the server works out what changes on the itinerary from the reviewed revision. The database locks the trip, checks editor access and applies the decision in one transaction. A competing claim or an outdated switch requires a fresh choice. Only the linked person or owner may unlink. Removing editor access releases that person's link in the same transaction. No link changes another trip or grants access.
 
 For a correction, the owner reviews the affected profiles and accounts in **Manage travelers → Link an account**. The `itinit_assign_traveler` function checks ownership, trip revision, profile ID and current membership under the trip lock. It releases the two previous associations if necessary, then writes one new link. A stale decision must be reviewed again. No plans move and no sharing rights change.
 
@@ -140,6 +143,6 @@ The database writer uses the existing membership and revision checks within the 
 
 ## Group edits and personal recovery
 
-A group change sends a single proposed trip and its original version to the existing trip route. The optional `reviewed` list contains IDs for the selected records. The server checks the reviewed source records, nested plans and transport dependencies against the latest trip. This protects a duplicate even if the operation would only write new rows. A concurrent change that introduces an unreviewed overlap requires a fresh review. The existing membership check and revision lock still govern the single database transaction.
+A group change goes the same way as any other edit. The app compares the selected records, which the traveler reviewed, with the latest trip, and the database refuses the change when anything was saved in between. So nested plans and transport that depend on them are checked too. This protects a duplicate even if the operation would only write new rows. A concurrent change that introduces an unreviewed overlap requires a fresh review. The membership check and the revision lock govern the single database transaction.
 
 The browser keeps each editor’s history in memory, scoped to the trip and account. It records the proposed change only after a successful write. A reversal compares the expected record contents before adopting fresh revisions from earlier reversals. The normal merge and permission checks run again on save. Unrelated writes from the server never become part of the personal undo step. No history, selection or review state enters the saved trip or the public projection.

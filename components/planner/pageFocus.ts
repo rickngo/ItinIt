@@ -1,3 +1,4 @@
+import type { ActivityId, TransportId, ItemId } from "@/lib/model";
 const find = (selector: string) => document.querySelector<HTMLElement>(selector);
 const named = (attribute: string, value: string) => `[data-${attribute}="${CSS.escape(value)}"]`;
 const openVisit = ".visit-panel:not([hidden])";
@@ -10,18 +11,18 @@ export const detailWindowOpen = () => !!find(openVisit + " .detail-window");
 export const focusResume = () => find(".resume-draft")?.focus();
 export const focusLibraryType = () => find("#planning-sidebar .library-type")?.focus();
 
-export function focusTransport(id?: string) {
+export function focusTransport(id?: TransportId) {
   const row = id && find(".transport-list.full " + named("transport", id));
   (row || find(".transport-list.full .library-new"))?.focus();
 }
 
-export function focusCard(id: string, night?: string) {
+export function focusCard(id: ItemId, night?: string) {
   const place = night ? named("ag-overnight", night) : "";
   const card = find(`.ag-board ${place} ${named("ag-item", id)} :is(.ag-event-title, .ag-chip-title)`);
   (card ?? find(".ag-scroll"))?.focus({ preventScroll: true });
 }
 
-export function focusActivity(id: string, visitId?: string) {
+export function focusActivity(id: ActivityId, visitId?: ItemId) {
   const row = named("activity", id);
   const target = visitId ? named("occurrence", visitId) + " .idea-card" : row + " .library-schedule";
   find(`${row} .activity-title, ${target}`)?.focus();

@@ -1,5 +1,32 @@
 export {
-  newId,
+  type AccountId,
+  type TripId,
+  type TravelerId,
+  type ActivityId,
+  type ModeId,
+  type IdeaId,
+  type VisitId,
+  type StayId,
+  type TransportId,
+  type LegId,
+  type SeparatePlansId,
+  type PathId,
+  type AnyId,
+  type ItemId,
+  type SelectedId,
+  idKinds,
+  isId,
+} from "./ids";
+export { asId, newId } from "./asId";
+export {
+  accountName,
+  type AccountName,
+  travelerAccess,
+  workspaceIdentity,
+  travelerAction,
+  type TravelerAction,
+} from "./access";
+export {
   leadPlaceToStay,
   stayStatus,
   differentStayDates,
@@ -20,12 +47,6 @@ export {
   type StayItem,
   type IdeaItem,
   type Route,
-  accountName,
-  type AccountName,
-  travelerAccess,
-  workspaceIdentity,
-  travelerAction,
-  type TravelerAction,
   DEFAULT_VISIT_DURATION,
   MAX_SUGGESTED_DURATION,
   type Place,
@@ -51,6 +72,7 @@ export {
   TRIP_FORMAT,
   hasUnknownZone,
   type RecordKind,
+  type ActivityDraft,
 } from "./schema";
 export {
   itineraryNames,

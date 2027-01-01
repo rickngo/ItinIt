@@ -1,7 +1,15 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { z } from "zod";
-import { daysBetween, formatDate, instantOf, localEndpoint, type Trip } from "@/lib/model";
+import {
+  type StayId,
+  type TravelerId,
+  daysBetween,
+  formatDate,
+  instantOf,
+  localEndpoint,
+  type Trip,
+} from "@/lib/model";
 import { coverage, type Dates, everyonesNights } from "@/lib/stays";
 import { ListHeading } from "../ui/lists/ListHeading";
 import { usePhone } from "../ui/hooks/useMedia";
@@ -31,14 +39,14 @@ export function Stays({
   onDeparture,
 }: {
   trip: Trip;
-  person: string;
+  person: TravelerId;
   everyone: boolean;
   profiles: ReactNode;
   workingDay: string;
   disabled: boolean;
   selected?: string;
-  onEdit: (id: string) => void;
-  onDates: (id: string, dates: Dates) => void;
+  onEdit: (id: StayId) => void;
+  onDates: (id: StayId, dates: Dates) => void;
   onAdd: NightsProps["onAdd"];
   onDeparture: () => void;
   comparisonRef: (node: HTMLDivElement | null) => void;

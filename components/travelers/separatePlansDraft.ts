@@ -1,4 +1,5 @@
 import {
+  type TravelerId,
   attendees,
   localEndpoint,
   makeRange,
@@ -23,16 +24,16 @@ export type SeparatePlansDraft = {
   /** How long the plans last, so that their end can follow their start. */
   length: number;
   carry: boolean;
-  groups: string[][];
+  groups: TravelerId[][];
   guests: Traveler[];
   guestName: string;
   addingGuest: boolean;
-  joining: string[];
+  joining: TravelerId[];
   action: VisitAction;
   choices: Record<string, VisitAction>;
   keepBookings: boolean;
   unschedule: boolean;
-  selected: string[];
+  selected: TravelerId[];
   error: string;
 };
 

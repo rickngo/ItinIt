@@ -1,3 +1,4 @@
+import { asId, type TransportId, type ItemId, type ActivityId } from "@/lib/model";
 import { useRef, useState } from "react";
 import { useWhenReady } from "../../ui/hooks/useWhenReady";
 import { useListener } from "../../ui/hooks/useListener";
@@ -21,10 +22,10 @@ type FocusTarget =
   | "resume"
   | "visit"
   | "retry"
-  | { transport: string | undefined }
-  | { card: string }
-  | { added: string; night?: string }
-  | { activity: string; visit?: string }
+  | { transport: TransportId | undefined }
+  | { card: ItemId }
+  | { added: ItemId; night?: string }
+  | { activity: ActivityId; visit?: ItemId }
   | { stay: StayTrigger | undefined };
 
 function moveFocus(target: FocusTarget) {
@@ -80,8 +81,8 @@ export function usePanelFocus({
     focusBefore(beforePanel.current);
   });
 
-  function leave({ initial, fresh }: VisitEditor, activityId?: string) {
-    if (tab === "transport" && initial.category === "transport") focusNext({ transport: initial.id });
+  function leave({ initial, fresh }: VisitEditor, activityId?: ActivityId) {
+    if (tab === "transport" && initial.category === "transport") focusNext({ transport: asId(initial.id) });
     else if (tab === "agenda" && initial.kind === "visit" && !fresh) focusNext({ card: initial.id });
     else if (tab === "stay" && initial.category === "stay") leaveStay();
     else if (activityId) focusNext({ activity: activityId, visit: fresh ? undefined : initial.id });

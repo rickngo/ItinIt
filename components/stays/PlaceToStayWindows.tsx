@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarPlus } from "lucide-react";
-import { type SavedActivity } from "@/lib/model";
+import { type ActivityId, type SavedActivity } from "@/lib/model";
 import { changePlaceToStay, compareWith } from "@/lib/planning";
 import { quoteFromPlace } from "@/lib/stays";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
@@ -91,7 +91,7 @@ export function StayNotesWindow({
   ...props
 }: StayWindowProps & {
   details?: ActivityDetails;
-  placeToStay?: string;
+  placeToStay?: ActivityId;
   whole: boolean;
 }) {
   const draft = useStayDraft(props);

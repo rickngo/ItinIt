@@ -1,5 +1,6 @@
 "use client";
 
+import type { TravelerId } from "@/lib/model";
 import { useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -27,7 +28,7 @@ export function Sharing({ cloudTrip, onRevoke }: { cloudTrip: CloudTrip; onRevok
   const [pending, setPending] = useState(false);
   const photos = useTravelerPhotos();
   const [me, ...editors] = members;
-  const photo = (person: { travelerId: string | null }) => photos.get(person.travelerId ?? "");
+  const photo = (person: { travelerId: TravelerId | null }) => photos.get(person.travelerId ?? "");
   async function run(action: () => Promise<string | void>) {
     if (pending) return;
     setPending(true);

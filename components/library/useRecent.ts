@@ -1,3 +1,4 @@
+import type { ActivityId } from "@/lib/model";
 import { useState } from "react";
 import { createMemory } from "../ui/hooks/memory";
 import { useScoped } from "../ui/hooks/useScoped";
@@ -13,6 +14,6 @@ export function useRecent(trip: string) {
     searches,
     recent,
     dismissRecent: () => setRecent([]),
-    addRecent: (id: string) => setRecent([id, ...recent]),
+    addRecent: (id: ActivityId) => setRecent([id, ...recent]),
   };
 }

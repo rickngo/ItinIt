@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { newRow } from "../lib/model";
 import { addTravelers } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { choose, chooseLook, me, newActivity, open, test, viewAs } from "./app";
+import { traveler } from "./ids";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -33,7 +33,7 @@ for (const [width, theme] of [
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    const people = [me, "Jo"].map((id) => ({ ...newRow(sampleTrip, id), name: id === me ? "Alex" : id }));
+    const people = [traveler(sampleTrip, "Alex", me), traveler(sampleTrip, "Jo")];
     await open(page, addTravelers(sampleTrip, people));
     await chooseLook(page, { theme });
     await page.evaluate(() => document.fonts.ready);

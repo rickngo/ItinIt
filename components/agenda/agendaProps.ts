@@ -1,4 +1,13 @@
-import type { TravelClock, Trip } from "@/lib/model";
+import type {
+  PlacedActivity,
+  SeparatePlansId,
+  ItemId,
+  TravelerId,
+  VisitId,
+  TransportId,
+  TravelClock,
+  Trip,
+} from "@/lib/model";
 import type { Selection } from "../selection/selection";
 import type { Palette } from "../ui/marks/CategoryColors";
 import type { CardSettings } from "./cards/AgendaCard";
@@ -34,27 +43,27 @@ export type AgendaProps = AgendaView & {
   onEarlier?: () => void;
   onTransport?: (day: string, time: string, from: string, to: string) => void;
   workspaceAgenda?: boolean;
-  travelerId?: string;
+  travelerId?: TravelerId;
   ownClock?: TravelClock;
-  onEdit?: (id: string, day?: string) => void;
-  selfId?: string;
-  onEditSeparatePlans?: (id: string) => void;
+  onEdit?: (id: ItemId, day?: string) => void;
+  selfId?: TravelerId;
+  onEditSeparatePlans?: (id: SeparatePlansId) => void;
   publicGroups?: Record<string, number>;
-  onPublicGroup?: (id: string, group: number) => void;
-  onAddDraft?: (kind: DraftKind, day: string, time: string, transportId?: string) => void;
+  onPublicGroup?: (id: SeparatePlansId, group: number) => void;
+  onAddDraft?: (kind: DraftKind, day: string, time: string, transportId?: TransportId) => void;
   onCloseWay?: (way: WayThereOrBack) => void;
   onAddStay?: (day: string) => void;
-  onQuick?: (day: string, time?: string, name?: string, parentId?: string) => void;
-  onMove?: (id: string, day: string, time?: string, parentId?: string, origin?: "drag") => void;
-  onResize?: (id: string, endTime: string) => void;
-  onResizeStart?: (id: string, startTime: string) => void;
-  onPlanSeparately?: (id: string) => void;
-  onAddOptions?: (id: string) => void;
-  onKeepQuick?: (id: string) => void;
-  onRemove?: (id: string) => void;
+  onQuick?: (day: string, time?: string, name?: string, parentId?: VisitId) => void;
+  onMove?: (id: ItemId, day: string, time?: string, parentId?: VisitId, origin?: "drag") => void;
+  onResize?: (id: ItemId, endTime: string) => void;
+  onResizeStart?: (id: ItemId, startTime: string) => void;
+  onPlanSeparately?: (id: PlacedActivity["id"]) => void;
+  onAddOptions?: (id: PlacedActivity["id"]) => void;
+  onKeepQuick?: (id: PlacedActivity["id"]) => void;
+  onRemove?: (id: ItemId) => void;
   onOpenDay?: (day: string) => void;
-  onResizeSeparatePlans?: (id: string, time: string, edge: "start" | "end") => void;
-  onMoveSeparatePlans?: (id: string, day: string, time: string) => void;
+  onResizeSeparatePlans?: (id: SeparatePlansId, time: string, edge: "start" | "end") => void;
+  onMoveSeparatePlans?: (id: SeparatePlansId, day: string, time: string) => void;
 };
 
 export type AgendaOptions = Omit<AgendaProps, keyof AgendaView> &

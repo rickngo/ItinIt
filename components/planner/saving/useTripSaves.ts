@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { CloudConflictError, type CloudTrip, saveAccountSettings } from "@/lib/cloud";
+import { CloudConflictError, type CloudTrip, type NewTrip, saveAccountSettings } from "@/lib/cloud";
 import { editQuestions } from "@/lib/editQuestions";
-import { type TimedItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
+import { type TravelerId, type TimedItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
 import { type Edit, editName, foreseeEdit, keepMine, personalEdit } from "@/lib/planning";
 import { changeReview } from "../../selection/changeReview";
 import type { TripsStore } from "../../trips/useTrips";
@@ -69,7 +69,7 @@ export function useTripSaves({
   panels: ReturnType<typeof useVisitPanels>;
   overlay: Overlay | null;
   labels: Map<string, string>;
-  identity?: string;
+  identity?: TravelerId;
   starting: () => void;
 }) {
   const [ownEdit, setOwnEdit] = useState<OwnEdit>();
@@ -81,8 +81,8 @@ export function useTripSaves({
   const failed = useRef(new Map<string, Edit>());
   const repeated = (edit: Edit): Edit => failed.current.get(editName(edit)) ?? edit;
 
-  async function persist(changed: Trip, create = false, from = trip, options: SaveOptions = {}) {
-    const { base, next } = create ? { base: from, next: changed } : repeated({ base: from, next: changed });
+  async function persist(changed: Trip, from = trip, options: SaveOptions = {}) {
+    const { base, next } = repeated({ base: from, next: changed });
     const { traveler, editor, remember, reviewed } = options;
     const background = !!(options.background || editor);
     const edit = { base, next };
@@ -93,15 +93,13 @@ export function useTripSaves({
         cloudTrip,
         store,
         sent: sent.current,
-        create,
         traveler,
         reviewed,
         plan,
       });
-    const step = !create && !remember && !traveler && personalEdit(base, next, options.label);
+    const step = !remember && !traveler && personalEdit(base, next, options.label);
     let forget = () => {};
-    const replan =
-      create || traveler || remember ? undefined : (shown: Trip) => foreseen(edit, shown, reviewed);
+    const replan = traveler || remember ? undefined : (shown: Trip) => foreseen(edit, shown, reviewed);
     const saving = queue.run({ id: trip.id, plan, background, replan, write });
     setFailedEdit(null);
     starting();
@@ -121,9 +119,20 @@ export function useTripSaves({
     } catch (e) {
       forget();
       if (!(e instanceof EarlierEditError)) {
-        if (!create && !traveler) failed.current.set(editName(edit), edit);
+        if (!traveler) failed.current.set(editName(edit), edit);
       }
       if (editor) panels.bringBack(editor);
+      setFailedEdit(overlay);
+      throw e;
+    }
+  }
+  async function create(created: NewTrip) {
+    setFailedEdit(null);
+    starting();
+    try {
+      const write = () => store.create(created);
+      return (await queue.run({ id: created.trip.id, background: false, write })).trip;
+    } catch (e) {
       setFailedEdit(overlay);
       throw e;
     }
@@ -134,7 +143,7 @@ export function useTripSaves({
     { theirs, ...options }: EditOptions = {},
   ): Promise<Trip | undefined> => {
     try {
-      return await persist(next, false, base, options);
+      return await persist(next, base, options);
     } catch (e) {
       if (!(e instanceof CloudConflictError) || !e.latest || options.traveler) throw e;
       const { latest } = e;
@@ -168,7 +177,7 @@ export function useTripSaves({
     store.keepSettings(await saveAccountSettings({ skipParentWarning: true }));
 
   return {
-    saves: { persist, repeated, settle, commitEdit, answer, skipParentWarning },
+    saves: { create, persist, repeated, settle, commitEdit, answer, skipParentWarning },
     state: {
       asking,
       clash,

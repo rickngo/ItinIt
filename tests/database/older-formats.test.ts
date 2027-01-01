@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import {
   addDays,
+  idKinds,
+  type RecordKind,
   recordKinds,
   decodeTrip,
   type Leg,
@@ -15,8 +17,10 @@ import {
 } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, uid } from "../cloudFixture";
-import { everyDetail } from "../everyDetail";
+import { everyDetail, names } from "../everyDetail";
 import { apart, copyTrip } from "../trips";
+import { createTrip, saveTrip } from "../saving";
+import { idFor, me, traveler } from "../ids";
 
 const byId = <T extends { id: string }>(rows: T[]) => rows.toSorted((a, b) => (a.id < b.id ? -1 : 1));
 
@@ -148,6 +152,51 @@ function firstFormat(trip: Trip) {
   };
 }
 
+const made = "member-" + uid(1);
+
+/** Before trips had real IDs, whoever made the trip had their account in theirs, and some IDs were words. */
+const withWords = <T>(trip: T, words: string[] = []): T =>
+  JSON.parse(
+    words.reduce(
+      (text, word) => text.replaceAll(idFor(word), word),
+      JSON.stringify(trip).replaceAll(me, made),
+    ),
+  );
+
+const isIn = (ids: Set<unknown>, value: unknown) => typeof value === "string" && ids.has(value);
+function idsIn(value: unknown, ids = new Set<unknown>()) {
+  if (!value || typeof value !== "object") return ids;
+  if ("id" in value) ids.add(value.id);
+  for (const inner of Object.values(value)) idsIn(inner, ids);
+  return ids;
+}
+
+/** Everything in these lists, with a number for each ID, so that only a lost detail or link makes a difference. */
+function numbered(trip: Trip, kinds: readonly RecordKind[] = recordKinds) {
+  const ids = idsIn(trip);
+  const numbers = new Map<unknown, string>();
+  const number = (value: unknown) => {
+    if (!numbers.has(value)) numbers.set(value, "#" + numbers.size);
+    return numbers.get(value);
+  };
+  const plain = (value: unknown, name: (id: unknown) => unknown): unknown => {
+    if (isIn(ids, value)) return name(value);
+    if (Array.isArray(value)) return value.map((inner) => plain(inner, name));
+    if (!value || typeof value !== "object") return value;
+    const entries = Object.entries(value).filter(([, inner]) => inner !== undefined);
+    return Object.fromEntries(
+      entries.sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, inner]) => [key, plain(inner, name)]),
+    );
+  };
+  const text = (row: unknown) => JSON.stringify(plain(row, () => "#"));
+  return kinds.map((kind) => [
+    kind,
+    (trip[kind] as unknown[])
+      .toSorted((a, b) => (text(a) < text(b) ? -1 : 1))
+      .map((row) => plain(row, number)),
+  ]);
+}
+
 /** Saves a trip before a migration, applies the rest, and opens the trip. */
 async function carryOver(migration: string, saved: object) {
   const db = await database(migration);
@@ -156,6 +205,7 @@ async function carryOver(migration: string, saved: object) {
   const [opened] = await db.rpc(1, "load_trips");
   const read = decodeTrip(opened!.trip);
   expect(read).toEqual(opened!.trip);
+  expect([...idsIn(read)].filter((id) => !idKinds.trip.safeParse(id).success)).toEqual([]);
   return { db, read, ...opened! };
 }
 
@@ -163,8 +213,8 @@ test("a trip in the first format keeps its plans, and its rides become transport
   const trip = copyTrip(sampleTrip);
   trip.activities[0]!.subcategory = "Sightseeing";
   const { db, read, revision, access } = await carryOver("_flat_functions", firstFormat(trip));
-  expect(revision).toBe(2);
-  expect(access.selfId).toBe("member-" + uid(1));
+  expect(revision).toBe(3);
+  expect(read.travelers).toMatchObject([{ id: access.selfId }]);
   const rides = timedLegs(trip);
   expect(read.modes).toEqual([]);
   expect(read.transport).toHaveLength(rides.length);
@@ -176,8 +226,8 @@ test("a trip in the first format keeps its plans, and its rides become transport
       })),
     ),
   );
-  for (const list of ["activities", "visits", "dayIdeas", "stays"] as const)
-    expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
+  const kept = ["activities", "visits", "dayIdeas", "stays"] as const;
+  expect(numbered(read, kept)).toEqual(numbered(trip, kept));
   await db.close();
 });
 
@@ -215,7 +265,7 @@ test("a trip in format 2 keeps its separate plans, regions, transport and stays"
           type: "Walking",
           route: { from: "Island", to: "Inn" },
           pending,
-          travelerIds: ["Maya"],
+          travelerIds: [idFor("Maya")],
         },
       ],
     },
@@ -228,21 +278,18 @@ test("a trip in format 2 keeps its separate plans, regions, transport and stays"
   stay!.bookings = [];
   expect(trip.visits.some((v) => v.pathId)).toBe(true);
   const before = decodeTrip(trip);
-  const saved = secondFormat(before);
+  const saved = withWords(secondFormat(before), ["Maya"]);
 
   const { db, read } = await carryOver("_trip_tables", saved);
-  for (const list of ["activities", "modes", "visits", "dayIdeas", "stays"] as const)
-    expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(before[list]));
-  expect(read.transport).toEqual(before.transport);
-  expect(read.separatePlans.map((s) => s.paths.map((p) => p.id))).toEqual(
-    before.separatePlans.map((s) => s.paths.map((p) => p.id)),
+  expect(numbered(read)).toEqual(numbered(before));
+  await expect(createTrip(1, { ...trip, schemaVersion: 2 } as unknown as Trip, db.rpc)).rejects.toThrow(
+    /Reload the page/,
   );
-  await expect(db.rpc(1, "save_trip", { ...saved, id: newId() }, null)).rejects.toThrow(/Reload the page/);
   await db.close();
 });
 
 function withEveryNight() {
-  const trip = everyDetail("member-" + uid(1));
+  const trip = everyDetail();
   for (const activity of trip.activities) {
     delete activity.nightlyPrice;
     delete activity.cancellationPolicy;
@@ -253,7 +300,7 @@ function withEveryNight() {
       delete placement.travelerIds;
     }
   trip.nightOverrides = (["No stay yet", "No stay needed", "In transit"] as const).map((status, i) => ({
-    ...newRow(trip, "night-" + i),
+    ...newRow(trip),
     ...{ day: addDays(trip.startDate, i), status },
   }));
   return decodeTrip(trip);
@@ -261,9 +308,8 @@ function withEveryNight() {
 
 test("a trip saved in format 3 opens in today’s words", async () => {
   const trip = withEveryNight();
-  const { db, read } = await carryOver("_one_word_per_thing", thirdFormat(trip));
-  for (const list of recordKinds)
-    expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
+  const { db, read } = await carryOver("_one_word_per_thing", withWords(thirdFormat(trip), names));
+  expect(numbered(read)).toEqual(numbered(trip));
   await db.close();
 });
 
@@ -282,15 +328,60 @@ test("a restaurant becomes General for everyone, and other subcategories stay", 
   expect(now(meal!.id)).toEqual({ ...general, revision: meal!.revision + 1 });
   expect(now(café!.id)).toEqual(café);
   expect(now(sight.id)).toEqual(sight);
-  expect(opened!.revision).toBe(revision + 1);
+  expect(opened!.revision).toBe(revision + 2);
   await db.close();
 });
 
 test("a trip saved in format 5 opens after stay estimate columns are added", async () => {
   const trip = copyTrip(sampleTrip);
-  trip.travelers = [{ ...newRow(trip, "member-" + uid(1)), name: "Kai" }];
-  const { db, read } = await carryOver("_stay_estimates", { ...trip, schemaVersion: 5 });
-  for (const list of recordKinds)
-    expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
+  trip.travelers = [traveler(trip, "Kai", me)];
+  const { db, read } = await carryOver("_stay_estimates", withWords({ ...trip, schemaVersion: 5 }));
+  expect(numbered(read)).toEqual(numbered(trip));
+  await db.close();
+});
+
+test("a trip with every detail, its friends, hearts and reports all stay linked when IDs become real", async () => {
+  const trip = everyDetail();
+  const real = newId();
+  trip.activities.push({ ...newRow(trip, real), name: "Garden", kind: "activity" });
+  const db = await database("_real_ids");
+  const saved = withWords({ ...trip, schemaVersion: 6 }, names);
+  await db.rpc(1, "save_trip", saved, null);
+  const old = (await db.rpc(1, "load_trips"))[0]!;
+  const token = await db.rpc(1, "change_invite_link", old.trip.id, "create");
+  const view = await db.rpc(1, "change_view_link", old.trip.id, "create");
+  await db.rpc(2, "join_trip", token);
+  await db.rpc(2, "change_traveler", old.trip.id, old.revision, "claim", "ann");
+  await db.rpc(2, "set_activity_interest", old.trip.id, "a1", true);
+  await db.query("insert into itinit_private.removed_travelers values($1,'gone')", [old.trip.id]);
+  const before = await db.rpc(2, "load_trips");
+  const hearts = await db.rpc(2, "activity_interests", old.trip.id);
+  await db.rpc(1, "send_feedback", newId(), "Looks good", old.trip.id, "agenda", "1", "Chrome", null);
+
+  for (const step of db.steps) await step.apply();
+
+  const [mine] = await db.rpc(1, "load_trips");
+  const [theirs] = await db.rpc(2, "load_trips");
+  const read = decodeTrip(theirs!.trip);
+  expect(numbered(read)).toEqual(numbered(trip));
+  expect([...idsIn(read)].filter((id) => !idKinds.trip.safeParse(id).success)).toEqual([]);
+  expect(read.activities.find(({ name }) => name === "Garden")!.id).toBe(real);
+  const called = (name: string) => read.travelers.find((person) => person.name === name)!.id;
+  expect(theirs!.access.selfId).toBe(called("ann"));
+  expect(mine!.access.selfId).toBe(called("me"));
+  expect(
+    theirs!.labels.map(({ id, ...label }) => [read.travelers.find((t) => t.id === id)!.name, label]),
+  ).toEqual(before[0]!.labels.map(({ id, ...label }) => [id === made ? "me" : id, label]));
+  const museum = read.activities.find(({ name }) => name === "Museum")!.id;
+  expect(hearts).toHaveLength(1);
+  expect(await db.rpc(2, "activity_interests", read.id)).toEqual([{ ...hearts[0], activityId: museum }]);
+  expect((await db.feedback())[0]).toMatchObject({ message: "Looks good", trip_id: read.id });
+  const removed = await db.query("select trip_id from itinit_private.removed_travelers");
+  expect(removed.rows).toEqual([{ trip_id: read.id }]);
+  expect(await db.rpc(3, "invitation", token)).toMatchObject({ title: trip.title });
+  expect(await db.rpc(0, "read_link", view)).toMatchObject({ id: read.id });
+  const next = { ...read, title: "Changed afterwards" };
+  await saveTrip(2, next, theirs!.revision, db.rpc);
+  expect((await db.rpc(1, "load_trips"))[0]!.trip.title).toBe(next.title);
   await db.close();
 });

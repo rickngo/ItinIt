@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { agendaItems, clockFields, type Trip, validateTrip } from "../../lib/model";
+import { agendaItems, clockFields, type Trip, validateTrip, type VisitId } from "../../lib/model";
 import {
   applyItem,
   changeSelection,
@@ -61,7 +61,7 @@ test("a quick item saved as an activity stays in the lists after its visit is go
 
 test("a quick item can’t be unplanned, so it stays where others go back to the lists", () => {
   const parent = plan(lisbon("Quick"), "Alfama", first, "09:00", { endTime: "13:00", holds: true });
-  const holder = agendaItems(parent)[0]!;
+  const holder = parent.visits[0]!;
   const inside = quick(plan(parent, "Museum", first, "11:00", { parentId: holder.id }), {
     parentId: holder.id,
   });
@@ -89,9 +89,9 @@ test("a quick item isn’t changed along with saved activities", () => {
 test("a dragged quick item says whether it fits, also inside a parent activity", () => {
   const trip = plan(lisbon("Quick"), "Alfama", first, "09:00", { endTime: "13:00", holds: true });
   const items = agendaItems(trip);
-  const at = (minute: number, parentId?: string) =>
+  const at = (minute: number, parentId?: VisitId) =>
     placementPreview(trip, items, { id: QUICK_ITEM, day: first, minute, parentId });
   expect(at(840)).toMatchObject({ range: "2:00–3:00 PM", status: "Fits" });
   expect(at(600)).toMatchObject({ conflict: true });
-  expect(at(600, items[0]!.id)).toMatchObject({ status: "Fits" });
+  expect(at(600, trip.visits[0]!.id)).toMatchObject({ status: "Fits" });
 });

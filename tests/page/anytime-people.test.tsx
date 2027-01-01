@@ -25,6 +25,7 @@ import {
   waitFor,
   within,
 } from "./app";
+import { idFor, me } from "../ids";
 
 const row = () => document.querySelector<HTMLElement>(".ag-anytime")!;
 const chips = () => [...document.querySelectorAll(".ag-anytime [data-name]")].map((name) => name.textContent);
@@ -52,7 +53,7 @@ test("an Anytime item that isn’t for you is on a friend’s itinerary, where y
   failNextSave("Not saved");
   await click("Join", await panel());
   await waitFor(() => expect(screen.getAllByText(/Not saved/)).not.toEqual([]));
-  expect(await peopleOf("Morning run")).toEqual(["Maya", "Sam"]);
+  expect(await peopleOf("Morning run")).toEqual([idFor("Maya"), idFor("Sam")]);
   await click("Join", await panel());
   await saved();
   await says(() => line("Attending"), /Everyone/);
@@ -64,7 +65,7 @@ test("Not for me takes an item off your calendar, and the open panel can bring i
   await user.click(await button("Buy snacks", row()));
   await click("Not for me", await panel());
   await waitFor(() => expect(chips()).toEqual([]));
-  expect(await peopleOf("Buy snacks")).toEqual(["Maya", "Sam"]);
+  expect(await peopleOf("Buy snacks")).toEqual([idFor("Maya"), idFor("Sam")]);
   await click("Join", await panel());
   await waitFor(() => expect(chips()).toEqual(["Buy snacks"]));
 });
@@ -78,7 +79,7 @@ test("anyone can choose who an Anytime item is for, but not nobody", async () =>
   await within(window).findByText("Select at least one traveler.");
   await tick("Alex", window);
   await done();
-  await waitFor(async () => expect(await peopleOf("Buy snacks")).toEqual(["local-traveler"]));
+  await waitFor(async () => expect(await peopleOf("Buy snacks")).toEqual([me]));
   expect(within(await panel()).queryByRole("button", { name: "Not for me" })).toBeNull();
 });
 
@@ -90,7 +91,7 @@ test("a time for an item that is only for some asks to share it, and Cancel keep
   await fill("Start time", "15:00");
   await done();
   await click("Cancel", await dialog("Share Morning run with everyone?"));
-  expect(await peopleOf("Morning run")).toEqual(["Maya", "Sam"]);
+  expect(await peopleOf("Morning run")).toEqual([idFor("Maya"), idFor("Sam")]);
   await done();
   await click("Share", await dialog("Share Morning run with everyone?"));
   await waitFor(async () => expect((await read()).visits).toHaveLength(1));

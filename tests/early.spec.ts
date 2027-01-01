@@ -3,6 +3,7 @@ import { makeRange, newId, type Trip } from "../lib/model";
 import { planSeparately, saveTransport } from "../lib/planning";
 import { hourTop, open, test } from "./app";
 import { apart, plan } from "./trips";
+import { idFor } from "./ids";
 
 test.use({ reducedMotion: "reduce" });
 const grid = (page: Page) => page.getByLabel("Scroll through trip days and hours");
@@ -35,8 +36,8 @@ function earlyStarts(): Trip {
   ]);
   return planSeparately(flown, {
     time: makeRange("2027-04-08", "04:00", "16:00", timeZone),
-    forId: "Maya",
-    joining: ["Maya"],
+    forId: idFor("Maya"),
+    joining: [idFor("Maya")],
     guests: [],
     action: "fresh",
     choices: {},

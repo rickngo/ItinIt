@@ -1,4 +1,4 @@
-import { type Stay, type StayOption } from "../model";
+import { type ActivityId, type Stay, type StayOption } from "../model";
 import { firstOf } from "../sure";
 
 type Booking = Stay["bookings"][number];
@@ -8,7 +8,7 @@ export type PlaceToStayChange = Partial<Omit<StayOption, "activityId">> & {
 
 export function changePlaceToStay(
   stay: Stay,
-  placeToStay: string,
+  placeToStay: ActivityId,
   { booking, ...changes }: PlaceToStayChange,
 ): Stay {
   return {
@@ -21,15 +21,15 @@ export function changePlaceToStay(
   };
 }
 
-export function compareWith(stay: Stay, placeToStay: string, quote?: StayOption["quote"]): Stay {
+export function compareWith(stay: Stay, placeToStay: ActivityId, quote?: StayOption["quote"]): Stay {
   return { ...stay, options: [...stay.options, { activityId: placeToStay, ...(quote && { quote }) }] };
 }
 
-export function choosePlaceToStay(stay: Stay, placeToStay?: string): Stay {
+export function choosePlaceToStay(stay: Stay, placeToStay?: ActivityId): Stay {
   return { ...stay, primaryActivityId: placeToStay ?? null };
 }
 
-export function dropPlaceToStay(stay: Stay, placeToStay: string): Stay {
+export function dropPlaceToStay(stay: Stay, placeToStay: ActivityId): Stay {
   const options = stay.options.filter((o) => o.activityId !== placeToStay);
   return choosePlaceToStay(
     { ...stay, options, bookings: stay.bookings.filter((b) => b.activityId !== placeToStay) },

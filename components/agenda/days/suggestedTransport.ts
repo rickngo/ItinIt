@@ -1,17 +1,17 @@
 import { z } from "zod";
-import { legDays, transportFor, type Trip } from "@/lib/model";
+import { type TravelerId, legDays, transportFor, type Trip } from "@/lib/model";
 
 export const wayThereOrBack = z.enum(["there", "back"]);
 export type WayThereOrBack = z.infer<typeof wayThereOrBack>;
 
-function travelDays(trip: Trip, travelerId?: string) {
+function travelDays(trip: Trip, travelerId?: TravelerId) {
   return transportFor(trip, travelerId)
     .flatMap((transport) => transport.legs)
     .map(legDays)
     .flatMap(({ date, arrivalDate }) => [date, arrivalDate]);
 }
 
-export function suggestedTransport(trip: Trip, travelerId?: string, closed: WayThereOrBack[] = []) {
+export function suggestedTransport(trip: Trip, travelerId?: TravelerId, closed: WayThereOrBack[] = []) {
   const { startDate, endDate } = trip;
   const days = travelDays(trip, travelerId);
   const suggested = new Map<string, WayThereOrBack>();

@@ -4,7 +4,7 @@ import { type Dispatch, type SetStateAction, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft } from "lucide-react";
 import { readBookings } from "@/lib/bookingFormat";
-import type { Trip } from "@/lib/model";
+import type { TravelerId, Trip } from "@/lib/model";
 import { useTyping } from "../../ui/windows/DetailLine";
 import { useAddWindow } from "../useAddWindow";
 import { useProblem } from "../useProblem";
@@ -33,7 +33,7 @@ export function PasteWindow({
   add,
 }: {
   trip: Trip;
-  person: string;
+  person: TravelerId;
   paste: Paste;
   setPaste: Dispatch<SetStateAction<Paste>>;
   anchor: string;

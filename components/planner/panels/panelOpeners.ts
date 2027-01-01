@@ -1,10 +1,16 @@
 import {
+  isPlacedActivity,
+  type PlacedActivity,
+  type TransportId,
+  type ItemId,
+  type TravelerId,
+  type ActivityId,
+  type LegId,
   dateOf,
   type ItemDraft,
   type AgendaItem,
   type Route,
   type Transport,
-  libraryItem,
   timeOverlaps,
   type Trip,
 } from "@/lib/model";
@@ -34,8 +40,8 @@ export function panelOpeners({
   trip: Trip;
   items: AgendaItem[];
   tab: PlannerTab;
-  travelerId: string;
-  planningFor: { id: string };
+  travelerId: TravelerId;
+  planningFor: { id: TravelerId };
   workingDay: string;
   group: Selection;
   panels: ReturnType<typeof useVisitPanels>;
@@ -65,7 +71,7 @@ export function panelOpeners({
     travelerId,
     fromAgenda: tab === "agenda",
   });
-  const addStay = (day: string, placeToStay?: string, guests?: string[]) =>
+  const addStay = (day: string, placeToStay?: ActivityId, guests?: TravelerId[]) =>
     openWindow({
       ...editorOf({
         ...blankItem(day, null, "stay"),
@@ -75,7 +81,7 @@ export function panelOpeners({
       travelerId: guests?.[0] ?? travelerId,
       guests,
     });
-  const compareStays = (day: string, stayCandidates: string[]) =>
+  const compareStays = (day: string, stayCandidates: ActivityId[]) =>
     openDraft({ ...editorOf(blankItem(day, null, "stay")), stayCandidates, dirty: true });
   const addPlaceToStay = () => openWindow(editorOf(blankItem(null, null, "stay")));
   const show = (m: Overlay | VisitEditor) => {
@@ -87,7 +93,7 @@ export function panelOpeners({
   };
   function openTransport(
     transport: Transport,
-    legId?: string,
+    legId?: LegId,
     drop?: { day: string; time: string },
     day?: string,
   ) {
@@ -111,34 +117,37 @@ export function panelOpeners({
       travelerId: planningFor.id,
     });
   }
-  const edit = (id: string, day?: string) => {
-    const transport = trip.transport.find((j) => j.legs.some((l) => l.id === id));
-    if (transport) return openTransport(transport, id, undefined, day);
+  const edit = (id: ItemId, day?: string) => {
+    for (const transport of trip.transport) {
+      const leg = transport.legs.find((l) => l.id === id);
+      if (leg) return openTransport(transport, leg.id, undefined, day);
+    }
     const activity = trip.activities.find((a) => a.id === id);
-    const item = activity ? libraryItem(trip, activity) : items.find((i) => i.id === id);
-    if (!item) return;
-    ready();
-    if (activity) return panels.switchTo({ kind: "details", id, visits: false });
+    const item = items.find((i) => i.id === id);
+    if (activity || item) ready();
+    if (activity) return panels.switchTo({ kind: "details", id: activity.id, visits: false });
+    if (!item || item.kind === "leg") return;
     const clicked = day ? { day, itemDate: item.date } : undefined;
-    panels.switchTo({ kind: item.kind === "stay" ? "stay" : "placed", id, clicked });
+    if (item.kind === "stay") panels.switchTo({ kind: "stay", id: item.id, clicked });
+    else panels.switchTo({ kind: "placed", id: item.id, clicked });
   };
-  const reopen = (id: string) => {
+  const reopen = (id: ItemId | TransportId) => {
     const transport = trip.transport.find((j) => j.id === id);
     if (transport) openTransport(transport);
-    else edit(id);
+    else edit(id as ItemId);
   };
-  const planSeparately = (id: string, mode: PlanMode = "new") => {
+  const planSeparately = (id: PlacedActivity["id"], mode: PlanMode = "new") => {
     const time = trip.visits.find((visit) => visit.id === id)?.time;
     const period = time && trip.separatePlans.find((plans) => timeOverlaps(plans.time, time));
     show({ kind: "separatePlans", base: trip, fromVisit: id, mode, separatePlansId: period?.id });
   };
-  const addOptions = (id: string) => {
+  const addOptions = (id: PlacedActivity["id"]) => {
     ready();
     panels.switchTo({ kind: "placed", id, open: "options" });
   };
   const adjust = (visit: ItemDraft) => {
-    if (items.some((item) => item.id === visit.id))
-      panels.switchTo({ kind: "placed", id: visit.id, open: "when", unsaved: visit });
+    const placed = items.filter(isPlacedActivity).find((item) => item.id === visit.id);
+    if (placed) panels.switchTo({ kind: "placed", id: placed.id, open: "when", unsaved: visit });
     else show({ kind: "item", initial: visit, fresh: true, base: trip, open: "when" });
   };
 

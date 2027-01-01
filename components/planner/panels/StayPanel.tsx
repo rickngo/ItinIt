@@ -2,7 +2,7 @@
 
 import { quickItem } from "../../visits/quickItems";
 import { useState } from "react";
-import { type StayItem, type Trip } from "@/lib/model";
+import { type ActivityId, type StayItem, type Trip } from "@/lib/model";
 import { choosePlaceToStay, saveStay } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
@@ -49,7 +49,7 @@ export function StayPanel({
   const about = shown ? shown.activityId : (stay.primaryActivityId ?? undefined);
   const activity = about ? edits.find(about) : undefined;
   const details = activity && savedDetails(trip, activity, edits);
-  const detailsOf = (placeToStay: string) => savedDetails(trip, sure(edits.find(placeToStay)), edits);
+  const detailsOf = (placeToStay: ActivityId) => savedDetails(trip, sure(edits.find(placeToStay)), edits);
 
   const save = (next: StayPlan, base: Trip) =>
     changeStay(saveStay(base, next.stay, next.added), base, id, {
@@ -59,7 +59,7 @@ export function StayPanel({
     });
   const act = (next: StayPlan) =>
     void save(next, trip).catch((e: unknown) => report("change " + item.title, e));
-  function schedule(placeToStay: string, kind: "check-in" | "check-out", time?: string) {
+  function schedule(placeToStay: ActivityId, kind: "check-in" | "check-out", time?: string) {
     const arriving = kind === "check-in";
     panels.visit({
       kind: "item",

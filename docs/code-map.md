@@ -16,7 +16,7 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 
 | Where | What |
 | --- | --- |
-| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `days` for the days of the calendar, `dates`, `people` and `transport` |
+| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `ids` with a type for each kind of ID, `access` for accounts and who may do what, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `days` for the days of the calendar, `dates`, `people` and `transport` |
 | [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, `history` is behind Undo, and `salvage` finds the plans that are damaged |
 | [lib/problems.ts](../lib/problems.ts) | The one place that every unexpected error goes through |
 | [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |
@@ -25,7 +25,7 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 | [lib/storage.ts](../lib/storage.ts) | Reading and keeping things on the device |
 | [lib/places.ts](../lib/places.ts) | Finding a place and its time zone by name, for `/api/places`. Only the server loads the list |
 
-Import from `@/lib/model` and `@/lib/planning`, not from the files inside them.
+Import from `@/lib/model` and `@/lib/planning`, not from the files inside them. Only `lib/address.ts` takes `asId` from its own file, because the sign-in page needs it and would otherwise load the whole model.
 
 A new saved field touches more than the model. Also check `lib/cloud`, the API routes and the migrations, and decide whether a view link may show it. What only one person sees, such as view settings, never goes into the trip.
 
@@ -92,7 +92,7 @@ A click must redraw only what it changes, also in a trip of 60 days. Days and ro
 
 1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/saving/useTripSaves.ts), which asks any questions first.
 2. The change shows at once and joins [the save queue](../components/planner/saving/saveQueue.ts).
-3. The app sends [only what changed](../lib/planning/changes.ts). [The API route](../app/api/trips/saveTrip.ts) passes it to the database, which checks access and the rules and writes only that. When others changed something it depends on, the route asks for the whole edit and [merges both](../lib/planning/merging.ts).
+3. The app sends [only what changed](../lib/planning/changes.ts). [The API route](../app/api/trips/saveTrip.ts) passes it to the database, which checks access and the rules and writes only that. When others changed something it depends on, the answer holds their changes. The app [merges both](../lib/planning/merging.ts) and sends the result.
 4. If the save fails, the change is taken back, with the waiting changes that build on it. The others are still saved. A form returns, and a line or a drag offers Retry in a message.
 
 ## Styles

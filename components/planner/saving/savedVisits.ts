@@ -1,4 +1,11 @@
-import { type ItemDraft, type AgendaItem, type Trip, type SavedMode, dayOf } from "@/lib/model";
+import {
+  type ActivityId,
+  type ItemDraft,
+  type AgendaItem,
+  type Trip,
+  type SavedMode,
+  dayOf,
+} from "@/lib/model";
 import { agendaItems } from "@/lib/model";
 import { commitmentName } from "@/lib/editQuestions";
 import { applyItem, deleteItem, deleteMode, saveMode, shareOutside } from "@/lib/planning";
@@ -22,7 +29,7 @@ export function savedVisits({
   const saveItem = async (
     item: ItemDraft,
     editor: VisitEditor,
-    { adjust, shown }: { adjust?: () => void; shown?: (id: string) => void } = {},
+    { adjust, shown }: { adjust?: () => void; shown?: (id: ActivityId) => void } = {},
   ) => {
     const { base, next } = repeated({
       base: editor.base,
@@ -84,7 +91,7 @@ export function savedVisits({
     }
   };
   const keepMode = async (mode: SavedMode, remove: boolean, base: Trip): Promise<Trip> => {
-    const saved = await persist(remove ? deleteMode(base, mode.id) : saveMode(base, mode), false, base);
+    const saved = await persist(remove ? deleteMode(base, mode.id) : saveMode(base, mode), base);
     return {
       ...base,
       modes: [...base.modes.filter((m) => m.id !== mode.id), ...saved.modes.filter((m) => m.id === mode.id)],

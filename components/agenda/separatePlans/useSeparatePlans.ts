@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import {
+  type TravelerId,
+  asId,
+  type SeparatePlansId,
   type AgendaItem,
   agendaItems,
   type Path,
@@ -14,7 +17,7 @@ import type { AgendaOptions } from "../agendaProps";
 import { firstOf, sure } from "@/lib/sure";
 
 export type OpenSeparatePlans = {
-  id: string;
+  id: SeparatePlansId;
   day: string;
   side: "left" | "right" | "over" | "switch";
   width: number;
@@ -27,13 +30,13 @@ export function pathItems(
   trip: Trip,
   separatePlans: SeparatePlans,
   path: Path,
-  follows?: string,
+  follows?: TravelerId,
   own?: TravelClock,
 ) {
-  const during = new Set(
+  const during = new Set<string>(
     trip.visits.filter((v) => timeOverlaps(separatePlans.time, v.time)).map((v) => v.id),
   );
-  const items = agendaItems(trip, path.travelerIds[0] ?? path.id, follows, own);
+  const items = agendaItems(trip, path.travelerIds[0] ?? asId(path.id), follows, own);
   const visits = items.filter((item) => item.kind === "visit" && !item.holds && during.has(item.id));
   const parents = new Set(visits.map((visit) => visit.kind === "visit" && visit.parentId));
   return [...items.filter((item) => item.kind === "visit" && item.holds && parents.has(item.id)), ...visits];
@@ -48,7 +51,7 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
   const key = (separatePlans: SeparatePlans) => scope + separatePlans.id;
 
   const ownPath = (separatePlans: SeparatePlans) =>
-    pathFor(separatePlans, travelerId ?? "") ?? firstOf(separatePlans.paths);
+    pathFor(separatePlans, travelerId) ?? firstOf(separatePlans.paths);
   function shownPath(separatePlans: SeparatePlans) {
     if (onPublicGroup) return sure(separatePlans.paths[publicGroups?.[separatePlans.id] ?? 0]);
     return (
@@ -71,13 +74,13 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
     if (overview) return { items, guests };
     for (const separatePlans of trip.separatePlans) {
       const path = separatePlans.paths.find((p) => p.id === viewed[scope + separatePlans.id]);
-      if (!path || path === pathFor(separatePlans, travelerId ?? "")) continue;
+      if (!path || path === pathFor(separatePlans, travelerId)) continue;
       const theirs = pathItems(trip, separatePlans, path, follows, ownClock).filter(
         (i) => i.kind === "visit",
       );
-      const ids = new Set(theirs.map((item) => item.id));
-      const known = new Set(own.map((item) => item.id));
-      const during = new Set(
+      const ids = new Set<string>(theirs.map((item) => item.id));
+      const known = new Set<string>(own.map((item) => item.id));
+      const during = new Set<string>(
         trip.visits.filter((v) => timeOverlaps(separatePlans.time, v.time)).map((v) => v.id),
       );
       items = items.filter((item) => !during.has(item.id) || ids.has(item.id));

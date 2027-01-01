@@ -9,10 +9,11 @@ import {
   visitBase,
   type VisitChange,
 } from "../../components/visits/visitDraft";
+import { idFor } from "../ids";
 
 const [coffee] = agendaItems(sampleTrip).filter((item) => item.kind === "visit");
 const idea: ItemDraft = {
-  id: "new",
+  id: idFor("new"),
   title: " Harbor walk ",
   kind: "idea",
   category: "activity",
@@ -94,10 +95,10 @@ test("times on the ticket decide the plan's times", () => {
 });
 
 test("another day takes a visit out of its parent, and the same day keeps it", () => {
-  const inside = { ...coffee, parentId: "area" };
+  const inside = { ...coffee, parentId: idFor("area") };
   const to = (day: string) => fill(inside, [{ type: "day", day }]).draft.item.parentId;
   expect(to(sampleTrip.endDate)).toBeUndefined();
-  expect(to(coffee.date)).toBe("area");
+  expect(to(coffee.date)).toBe(idFor("area"));
 });
 
 test("clearing the start of a visit without a booking leaves it for any time", () => {

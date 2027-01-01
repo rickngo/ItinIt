@@ -15,10 +15,12 @@ import {
   travelClock,
   type Trip,
   zoneForClock,
+  type TravelerId,
 } from "../../lib/model";
 import { type LegPlan, mergeEdit, moveItem, saveTransport, updateTripDetails } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { plan } from "../trips";
+import { idFor, traveler } from "../ids";
 
 const [toronto, tokyo, taipei, bangkok] = [
   "America/Toronto",
@@ -29,21 +31,21 @@ const [toronto, tokyo, taipei, bangkok] = [
 
 function trip(timeZone: string = tokyo, people: string[] = ["alex", "maya"]) {
   const t = emptyTrip({
-    id: "fictional",
+    id: idFor("fictional"),
     title: "Clocks",
     destination: "Japan",
     startDate: "2027-06-10",
     endDate: "2027-06-20",
     timeZone,
   });
-  t.travelers = people.map((id) => ({ ...newRow(t, id), name: id }));
+  t.travelers = people.map((name) => traveler(t, name));
   return t;
 }
 
 type Stop = [date: string, time: string | undefined, zone: string];
 function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
   return {
-    id: `${mode}-${date}-${from}`,
+    id: idFor(`${mode}-${date}-${from}`),
     mode: { name: mode, type: mode },
     route: { from, to },
     date,
@@ -60,7 +62,7 @@ const ride = (t: Trip, ...legs: LegPlan[]) => saveTransport(t, undefined, legs);
 const flightOut = (t: Trip) =>
   leg(t, "Flight", ["2027-06-10", "13:00", toronto], ["2027-06-11", "15:00", tokyo]);
 
-function find(t: Trip, title: string, person?: string, follows?: string) {
+function find(t: Trip, title: string, person?: TravelerId, follows?: TravelerId) {
   const item = agendaItems(t, person, follows).find((i) => i.title === title);
   if (!item || !isTimed(item)) throw Error("No visit called " + title);
   return item;
@@ -68,15 +70,15 @@ function find(t: Trip, title: string, person?: string, follows?: string) {
 
 test("for everyone, a plan shows the clock that most of its people are on", () => {
   const before = plan(trip(tokyo, ["alex", "maya", "jonah"]), "Dinner", "2027-06-14", "19:00");
-  const zoneWhen = (away: string[], follows?: string) => {
+  const zoneWhen = (away: TravelerId[], follows?: TravelerId) => {
     const flight = leg(before, "Flight", ["2027-06-12", "13:00", tokyo], ["2027-06-12", "12:00", toronto]);
     return find(ride(before, { ...flight, travelerIds: away }), "Dinner", undefined, follows).agendaZone;
   };
-  expect(zoneWhen(["maya", "jonah"])).toBe(toronto);
-  expect(zoneWhen(["alex", "maya"])).toBe(toronto);
-  expect(zoneWhen(["maya"])).toBe(tokyo);
-  expect(zoneWhen(["alex"])).toBe(tokyo);
-  expect(zoneWhen(["maya", "jonah"], "alex")).toBe(tokyo);
+  expect(zoneWhen([idFor("maya"), idFor("jonah")])).toBe(toronto);
+  expect(zoneWhen([idFor("alex"), idFor("maya")])).toBe(toronto);
+  expect(zoneWhen([idFor("maya")])).toBe(tokyo);
+  expect(zoneWhen([idFor("alex")])).toBe(tokyo);
+  expect(zoneWhen([idFor("maya"), idFor("jonah")], idFor("alex"))).toBe(tokyo);
 });
 
 test("a booked plan keeps its day and hours when a flight is added and removed", () => {
@@ -131,27 +133,27 @@ test("days before the first change use the time where it leaves from", () => {
 
 test("everyone's calendar follows one traveler, and each plan is where its people are", () => {
   let t = trip();
-  const side = (from: Stop, to: Stop) => ({ ...leg(t, "Flight", from, to), travelerIds: ["alex"] });
+  const side = (from: Stop, to: Stop) => ({ ...leg(t, "Flight", from, to), travelerIds: [idFor("alex")] });
   t = ride(t, side(["2027-06-12", "09:00", tokyo], ["2027-06-12", "12:00", taipei]));
   t = ride(t, side(["2027-06-14", "09:00", taipei], ["2027-06-14", "13:00", tokyo]));
   t = plan(t, "Lunch", "2027-06-13", "12:00");
   const lunch = t.visits.find((v) => v.plan.kind === "activity")!;
   expect(lunch.time.start.zone).toBe(tokyo);
-  expect(find(t, "Lunch", undefined, "alex")).toMatchObject({ time: "12:00", agendaZone: taipei });
-  expect(find(t, "Lunch", undefined, "maya")).toMatchObject({ time: "12:00", agendaZone: tokyo });
-  expect(find(t, "Lunch", "alex").agendaZone).toBe(taipei);
+  expect(find(t, "Lunch", undefined, idFor("alex"))).toMatchObject({ time: "12:00", agendaZone: taipei });
+  expect(find(t, "Lunch", undefined, idFor("maya"))).toMatchObject({ time: "12:00", agendaZone: tokyo });
+  expect(find(t, "Lunch", idFor("alex")).agendaZone).toBe(taipei);
   const day = addDays("2027-06-12", 1);
-  lunch.pathId = "a";
+  lunch.pathId = idFor("a");
   t.separatePlans.push({
-    ...newRow(t, "apart"),
+    ...newRow(t, idFor("apart")),
     title: "Apart",
     time: makeRange(day, "08:00", "20:00", tokyo),
     paths: [
-      { id: "a", name: "Alex", travelerIds: ["alex"] },
-      { id: "m", name: "Maya", travelerIds: ["maya"] },
+      { id: idFor("a"), name: "Alex", travelerIds: [idFor("alex")] },
+      { id: idFor("m"), name: "Maya", travelerIds: [idFor("maya")] },
     ],
   });
-  for (const follows of ["alex", "maya"])
+  for (const follows of [idFor("alex"), idFor("maya")])
     expect(find(t, "Lunch", undefined, follows)).toMatchObject({ time: "12:00", agendaZone: taipei });
 });
 
@@ -159,11 +161,11 @@ test("separate flights to one place leave no plan behind", () => {
   let t = plan(trip(), "Welcome dinner", "2027-06-11", "19:00");
   const vancouver = "America/Vancouver";
   const other = leg(t, "Flight", ["2027-06-10", "14:00", vancouver], ["2027-06-11", "16:00", tokyo]);
-  t = ride(t, { ...flightOut(t), travelerIds: ["alex"] });
-  t = ride(t, { ...other, travelerIds: ["maya"] });
+  t = ride(t, { ...flightOut(t), travelerIds: [idFor("alex")] });
+  t = ride(t, { ...other, travelerIds: [idFor("maya")] });
   expect(travelClock(t)).toEqual({ first: tokyo, changes: [] });
-  expect(travelClock(t, "maya").first).toBe(vancouver);
-  for (const person of [undefined, "alex", "maya"])
+  expect(travelClock(t, idFor("maya")).first).toBe(vancouver);
+  for (const person of [undefined, idFor("alex"), idFor("maya")])
     expect(find(t, "Welcome dinner", person)).toMatchObject({
       date: "2027-06-11",
       time: "19:00",
@@ -227,7 +229,7 @@ test("a view link follows the owner's transport, with or without times", () => {
   expect(shared([{ id: flight.id, counts: true }])).toEqual(travelClock(flown));
   expect(shared([{ id: flight.id, counts: false }])).toEqual({ first: tokyo, changes: [] });
   const pending = { arrivalDate: "2027-06-13", from: tokyo, zone: bangkok, flight: false };
-  const untimed = shared([{ id: "later", counts: true, pending }]);
+  const untimed = shared([{ id: idFor("later"), counts: true, pending }]);
   expect(zoneForClock(untimed, "2027-06-12", "23:00")).toBe(tokyo);
   expect(zoneForClock(untimed, "2027-06-13", "00:00")).toBe(bangkok);
 });
@@ -298,5 +300,7 @@ test("a view link learns of missing transport from the transport that stays", ()
     zone: bangkok,
     flight: false,
   };
-  expect(zoneForClock(clock({ id: "later", counts: true, pending }), "2027-06-14", "08:00")).toBe(bangkok);
+  expect(zoneForClock(clock({ id: idFor("later"), counts: true, pending }), "2027-06-14", "08:00")).toBe(
+    bangkok,
+  );
 });

@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { PATCH, POST } from "../../app/api/trips/route";
-import { decodeSharedTrip, newRow, type Trip } from "../../lib/model";
-import { addTravelers, applyItem, foreseeEdit, moveItem } from "../../lib/planning";
+import { decodeSharedTrip, newRow, type Trip, TRIP_FORMAT } from "../../lib/model";
+import { addTravelers, applyItem, foreseeEdit, mergeEdit, moveItem, changeOf } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
 import { editableItems, copyTrip, plan } from "../trips";
+import { idFor, traveler } from "../ids";
+import { createTrip, saveTrip } from "../saving";
 
 const [owner, editor, stranger] = [21, 22, 23];
 let db: Awaited<ReturnType<typeof database>>;
@@ -14,22 +16,29 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 async function shared(trip = copyTrip(sampleTrip)) {
-  await rpc(owner, "save_trip", trip, null);
+  await createTrip(owner, trip);
   await invite(owner, trip.id, editor);
   await row(editor, trip.id);
   return trip;
 }
 
-async function save(n: number, base: Trip | undefined, next: Trip, revision: number | null, more = {}) {
+async function send(n: number, body: object) {
   const response = await POST(
     new Request("http://itinit.test/api/trips", {
       method: "POST",
       headers: n ? { Authorization: "Bearer " + session(n).access_token } : {},
-      body: JSON.stringify({ trip: next, base, revision, ...more }),
+      body: JSON.stringify(body),
     }),
   );
   return { status: response.status, body: await response.json() };
 }
+const save = (n: number, base: Trip, next: Trip, revision: number) =>
+  send(n, {
+    id: base.id,
+    schemaVersion: TRIP_FORMAT,
+    revision,
+    change: changeOf({ base, next: mergeEdit(base, next, base) }),
+  });
 
 test("nobody reaches a function without signing in, except the two that open a link", async () => {
   const functions = await db.functions();
@@ -44,7 +53,7 @@ test("a stranger gets nothing from a trip, and only its owner manages it", async
   const activity = (await row(owner, id)).trip.activities[0].id;
   const { trip, revision } = await row(owner, id);
   const everyone: (() => [Parameters<typeof rpc>[1], ...unknown[]])[] = [
-    () => ["save_trip", { ...trip, title: "Taken" }, revision],
+    () => ["save_change", id, revision, { details: { title: "Taken" }, records: {} }, true],
     () => ["activity_interests", id],
     () => ["set_activity_interest", id, activity, true],
     () => ["change_traveler", id, revision, "claim", trip.travelers[0].id],
@@ -71,7 +80,7 @@ test("saving one trip leaves the others as they were", async () => {
   const before = await row(owner, two.id);
   const { trip, revision } = await row(owner, one.id);
   const saved = await save(owner, trip, { ...trip, title: "Renamed" }, revision);
-  expect(saved.body.trip.title).toBe("Renamed");
+  expect(saved.body.change.details.title).toBe("Renamed");
   expect(await row(owner, two.id)).toEqual(before);
 });
 
@@ -82,7 +91,7 @@ test("a view link shows the plan and nothing private", async () => {
   coffee.notes = secret;
   pottery.bookings[0].reference = secret;
   trip.activities.forEach((a) => (a.notes = secret));
-  trip.travelers = [{ ...newRow(trip, "guest"), name: secret }];
+  trip.travelers = [{ ...newRow(trip, idFor("guest")), name: secret }];
   const [stay] = trip.stays;
   const [chosen] = stay.options;
   const other = {
@@ -140,8 +149,8 @@ test("two people save at once and both edits survive, exactly as each saw them",
     applyItem(trip, { ...item("Morning coffee"), notes: "No" }),
     revision,
   );
-  expect(clash).toEqual({ status: 409, body: { error: expect.stringContaining("Someone else changed") } });
-  await expect(rpc(editor, "save_trip", { ...trip, title: "Old" }, revision)).rejects.toThrow();
+  expect(clash).toMatchObject({ status: 200, body: { saved: false, since: revision } });
+  await expect(saveTrip(editor, { ...trip, title: "Old" }, revision)).rejects.toThrow();
   expect((await row(owner, id)).revision).toBe(revision + 2);
 });
 
@@ -151,9 +160,13 @@ test("the server refuses a save without an account, access or a valid trip", asy
   const renamed = { ...trip, title: "Renamed" };
   expect((await save(0, trip, renamed, revision)).status).toBe(401);
   expect((await save(stranger, trip, renamed, revision)).status).toBe(403);
-  expect((await save(owner, undefined, renamed, revision)).status).toBe(400);
-  const broken = { ...trip, visits: [...trip.visits, trip.visits[0]] };
-  expect((await save(owner, trip, broken, revision)).status).toBe(400);
+  expect((await send(owner, { revision, next: renamed })).status).toBe(400);
+  const twice = {
+    details: {},
+    records: { visits: { saved: [trip.visits[0], trip.visits[0]], removed: [] } },
+  };
+  const broken = { id, schemaVersion: TRIP_FORMAT, revision, change: twice };
+  expect((await send(owner, broken)).status).toBe(400);
   expect((await row(owner, id)).trip).toEqual(trip);
 });
 
@@ -163,7 +176,7 @@ test("the server refuses a traveler change without access, a confirmed booking o
   const { id } = await shared(
     addTravelers(
       plain,
-      people.map((name) => ({ ...newRow(plain, name), name })),
+      people.map((name) => traveler(plain, name)),
     ),
   );
   const { revision } = await row(owner, id);
@@ -177,13 +190,13 @@ test("the server refuses a traveler change without access, a confirmed booking o
     );
     return response.status;
   };
-  const remove = { action: "delete", id: "Sam", confirmBookings: false };
+  const remove = { action: "delete", id: idFor("Sam"), confirmBookings: false };
   expect(await change(0, remove)).toBe(401);
   expect(await change(stranger, remove)).toBe(403);
   expect(await change(editor, { ...remove, confirmBookings: "true" })).toBe(400);
   expect(await change(editor, remove)).toBe(400);
-  expect(await change(editor, { action: "assign", id: "Sam", account: uid(owner) })).toBe(403);
-  expect(await change(editor, { action: "claim", id: "Sam" })).toBe(200);
+  expect(await change(editor, { action: "assign", id: idFor("Sam"), account: uid(owner) })).toBe(403);
+  expect(await change(editor, { action: "claim", id: idFor("Sam") })).toBe(200);
   expect(await change(owner, { ...remove, confirmBookings: true })).toBe(409);
   const latest = await row(owner, id);
   expect(await change(owner, { ...remove, confirmBookings: true }, latest.revision)).toBe(403);
@@ -205,7 +218,7 @@ test("only a parent activity can hold others, and a view link shows what belongs
     changed(parent, { holds: undefined }),
     changed(parent, { parentId: parent.id }),
   ])
-    await expect(rpc(owner, "save_trip", wrong, revision)).rejects.toThrow();
+    await expect(saveTrip(owner, wrong, revision)).rejects.toThrow();
   expect((await row(owner, id)).revision).toBe(revision);
 
   const token = await rpc(owner, "change_view_link", id, "create");
@@ -244,20 +257,14 @@ test("a view link leaves out stay prices and cancellation policies", async () =>
 test("an app from before a new trip format has to reload, and a huge trip is refused", async () => {
   const { id } = await shared();
   const { trip, revision } = await row(owner, id);
-  const post = async (next: object) => {
-    const headers = { Authorization: "Bearer " + session(owner).access_token };
-    const body = JSON.stringify({ trip: next, base: trip, revision });
-    const answer = await POST(
-      new Request("http://test.example/api/trips", { method: "POST", headers, body }),
-    );
-    return [answer.status, (await answer.json()).error];
-  };
+  const refused = (error: RegExp) => ({ status: 400, body: { error: expect.stringMatching(error) } });
   const older = { ...trip, schemaVersion: 2 };
-  expect(await post(older)).toEqual([400, expect.stringMatching(/Reload the page/)]);
-  await expect(rpc(owner, "save_trip", older, revision)).rejects.toThrow(/Reload the page/);
+  expect(await send(owner, { trip: older })).toEqual(refused(/Reload the page/));
+  await expect(createTrip(owner, older as unknown as Trip)).rejects.toThrow(/Reload the page/);
   const [first, ...others] = trip.visits;
   const huge = { ...trip, visits: [{ ...first!, notes: "long ".repeat(500_000) }, ...others] };
-  expect(await post(huge)).toEqual([400, expect.stringMatching(/too large/)]);
-  await expect(rpc(owner, "save_trip", huge, revision)).rejects.toThrow(/too large/);
+  expect(await save(owner, trip, huge, revision)).toEqual(refused(/too large/));
+  expect(await send(owner, { trip: copyTrip(huge) })).toEqual(refused(/too large/));
+  await expect(saveTrip(owner, huge, revision)).rejects.toThrow(/too large/);
   expect((await row(owner, id)).revision).toBe(revision);
 });

@@ -1,4 +1,12 @@
-import { transportFor, transportLeg, type Trip, agendaItems, dayOf } from "@/lib/model";
+import {
+  type ItemId,
+  type TravelerId,
+  transportFor,
+  transportLeg,
+  type Trip,
+  agendaItems,
+  dayOf,
+} from "@/lib/model";
 import { addFound } from "../../adding/paste/addFound";
 import type { Found } from "../../adding/paste/found";
 import type { AfterSaving } from "./afterSaving";
@@ -7,7 +15,7 @@ import { firstOf } from "@/lib/sure";
 type Kept = {
   /** The paste isn't needed any more, because the trip shows it. */
   clear: () => void;
-  reopen: (id?: string) => void;
+  reopen: (id?: ItemId) => void;
 };
 
 export function newBookings({
@@ -19,7 +27,7 @@ export function newBookings({
   jump,
   report,
   setResult,
-}: AfterSaving & { planningFor: { id: string } }) {
+}: AfterSaving & { planningFor: { id: TravelerId } }) {
   function reveal(next: Trip, base: Trip) {
     const old = new Set([...base.stays, ...base.transport].map(({ id }) => id));
     const stay = next.stays
@@ -44,7 +52,7 @@ export function newBookings({
   }
 
   async function send(next: Trip, base: Trip, said: string, { clear, reopen }: Kept): Promise<void> {
-    let adjusting: string | undefined;
+    let adjusting: ItemId | undefined;
     try {
       const saved = await commitEdit(next, base, {
         background: true,

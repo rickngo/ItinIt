@@ -1,6 +1,6 @@
 import { AddWindow } from "../adding/AddWindow";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
-import { hoursLabel, type PlacedActivity } from "@/lib/model";
+import { type VisitId, type ItemId, hoursLabel, type PlacedActivity } from "@/lib/model";
 import { ListHeading } from "../ui/windows/DetailLine";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
@@ -13,8 +13,8 @@ export function InsideList({
 }: {
   inside: PlacedActivity[];
   disabled: boolean;
-  open: (id: string) => void;
-  parent?: { id: string; date: string };
+  open: (id: ItemId) => void;
+  parent?: { id: VisitId; date: string };
 }) {
   const { anchor, button, close, open: adding } = useAnchoredWindow("--inside");
   return (

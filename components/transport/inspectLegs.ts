@@ -1,4 +1,5 @@
 import {
+  type TravelerId,
   addDays,
   elapsedTime,
   endpointLabel,
@@ -103,7 +104,7 @@ function checkPlaces({ from, mode, to }: LegDraft) {
     throw new LegError("Enter a three-letter airport code at each end.", airportCode(from) ? "to" : "from");
 }
 
-export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
+export function inspectLegs(trip: Trip, legs: LegDraft[], person?: TravelerId) {
   let previous: TimeRange | undefined;
   let earliest = -Infinity;
   return legs.map((l, index) => {
@@ -144,7 +145,7 @@ function legPlan(
   l: LegDraft,
   days: Pick<LegPlan, "date" | "arrivalDate" | "departureZone" | "arrivalZone">,
   time?: TimeRange,
-  person?: string,
+  person?: TravelerId,
 ): LegPlan {
   const walk = l.mode.type === "Walking";
   return {
@@ -165,7 +166,7 @@ function legPlan(
   };
 }
 
-function defaultPassengers(t: Trip, person?: string, departure?: TimeRange["start"]) {
+function defaultPassengers(t: Trip, person?: TravelerId, departure?: TimeRange["start"]) {
   if (!person || !departure) return;
   const separatePlans = t.separatePlans.find(
     (s) =>

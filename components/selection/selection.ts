@@ -1,5 +1,5 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, useEffect, useState } from "react";
-import type { Trip } from "@/lib/model";
+import type { SelectedId, Trip } from "@/lib/model";
 import type { GroupAction } from "@/lib/planning";
 import { useEscape } from "../ui/hooks/useListener";
 import { useSteady } from "../ui/hooks/useSteady";
@@ -22,11 +22,11 @@ function useFocusAfter(active: boolean) {
 }
 
 export function useSelection(trip: Trip, start: () => void) {
-  const [chosen, setChosen] = useState<string[]>();
-  const [anchor, setAnchor] = useState<string>();
+  const [chosen, setChosen] = useState<SelectedId[]>();
+  const [anchor, setAnchor] = useState<SelectedId>();
   const [review, setReview] = useState<{
     task: Task;
-    ids: string[];
+    ids: SelectedId[];
     base: Trip;
     error?: string;
     conflict?: boolean;
@@ -46,7 +46,7 @@ export function useSelection(trip: Trip, start: () => void) {
     setAnchor(undefined);
     setChosen([]);
   }
-  function pick(id: string, event: MouseEvent | ReactKeyboardEvent, order: string[]) {
+  function pick(id: SelectedId, event: MouseEvent | ReactKeyboardEvent, order: SelectedId[]) {
     if (!active && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
       setAnchor(id);
       return;
@@ -64,7 +64,7 @@ export function useSelection(trip: Trip, start: () => void) {
     }
   }
   const { picked } = useSteady({ picked: pick });
-  function handlers(id: string, order: () => string[]) {
+  function handlers(id: SelectedId, order: () => SelectedId[]) {
     const click = (event: MouseEvent) => picked(id, event, event.shiftKey ? order() : []);
     return {
       onClickCapture: click,
@@ -90,14 +90,14 @@ export function useSelection(trip: Trip, start: () => void) {
       if (!active) start();
       setReview({ task, ids: reviewed, base: trip });
     },
-    selectAll: (order: string[]) => {
+    selectAll: (order: SelectedId[]) => {
       setChosen(order);
       setAnchor(undefined);
     },
   };
 }
 
-export function selectionWithin(selection: Selection, shown: string[]): Selection {
+export function selectionWithin(selection: Selection, shown: SelectedId[]): Selection {
   const visible = new Set(shown);
   const ids = selection.ids.filter((id) => visible.has(id));
   if (ids.length === selection.ids.length) return selection;

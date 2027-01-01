@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Circle, CircleCheck } from "lucide-react";
 
-export function ChoiceList({
+export function ChoiceList<Id extends string>({
   label,
   rows,
   chosen,
@@ -13,15 +13,15 @@ export function ChoiceList({
 }: {
   label: string;
   rows: {
-    id: string;
+    id: Id;
     name: string;
     note?: ReactNode;
     end?: ReactNode;
   }[];
-  chosen?: string;
+  chosen?: Id;
   disabled: boolean;
-  choose: (id?: string) => void;
-  open: (id: string) => void;
+  choose: (id?: Id) => void;
+  open: (id: Id) => void;
 }) {
   return (
     <ul className="detail-list choice-list" aria-label={label}>

@@ -1,5 +1,7 @@
 import { dateRange } from "@/lib/stays";
 import {
+  type TransportId,
+  type StayId,
   agendaItems,
   formatDate,
   type Transport,
@@ -26,7 +28,7 @@ export function savedStays({
   const changeStay = async (
     next: Trip,
     base: Trip,
-    id: string,
+    id: StayId,
     { afterShown, day, reopen }: { afterShown?: () => void; day?: string; reopen?: () => void } = {},
   ): Promise<void> => {
     const stayIn = (trip: Trip) =>
@@ -56,7 +58,7 @@ export function savedStays({
   const changeTransport = async (
     next: Trip,
     base: Trip,
-    id: string,
+    id: TransportId,
     { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
     const legsIn = (trip: Trip) =>

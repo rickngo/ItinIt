@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { agendaItems, isPlacedActivity, type Trip } from "@/lib/model";
+import { type ItemId, agendaItems, isPlacedActivity, type Trip } from "@/lib/model";
 
-export function useParents(trip: Trip, id: string) {
+export function useParents(trip: Trip, id: ItemId) {
   return useMemo(() => {
     const items = agendaItems(trip);
     return {

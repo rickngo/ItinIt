@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { sampleTrip } from "../lib/sampleTrip";
 import { account, copyTrip, line, newActivity, open, signIn, test, tripId, visitNotes } from "./app";
 import { fixtureUrl, rpc } from "./cloudFixture";
+import { createTrip } from "./saving";
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const section = (page: Page, name: string) =>
@@ -84,7 +85,7 @@ test("the plain address opens the last trip, and Back returns to the one before 
   await open(page);
   await expect(heading(page, "Kyoto in Spring")).toBeVisible();
   const trip = { ...copyTrip(sampleTrip), title: "Lisbon" };
-  await rpc(account(page), "save_trip", trip, null);
+  await createTrip(account(page), trip);
   const kyoto = async () => {
     await button(page, /My trips/).click();
     await page.getByRole("dialog").getByRole("button", { name: "Kyoto in Spring" }).click();
@@ -117,7 +118,7 @@ test("Back after a refresh opens a trip that isn’t loaded yet, and stays when 
   await open(page);
   const kyoto = tripId(page);
   const lisbon = { ...copyTrip(sampleTrip), title: "Lisbon" };
-  await rpc(account(page), "save_trip", lisbon, null);
+  await createTrip(account(page), lisbon);
   await page.reload();
   await section(page, "Stays").click();
   await button(page, /My trips/).click();
@@ -178,7 +179,7 @@ test("Back keeps unsaved work and never reaches behind a form", async ({ page })
 test("signing in returns to the address that was opened", async ({ page }) => {
   const n = account(page);
   const trip = copyTrip(sampleTrip);
-  await rpc(n, "save_trip", trip, null);
+  await createTrip(n, trip);
   // Google is out of reach here, so it "returns" to the plain address with a session.
   await page.route(fixtureUrl + "/auth/v1/authorize**", (route) => route.abort());
   await page.goto("/trips/" + trip.id + "/stays");

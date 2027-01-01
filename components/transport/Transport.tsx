@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo } from "react";
 import { Clock3 } from "lucide-react";
 import { z } from "zod";
-import { type Transport, transportFor, type Trip } from "@/lib/model";
+import { type TravelerId, type Transport, transportFor, type Trip } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { SearchField } from "../ui/lists/SearchField";
 import { ListHeading, SidebarHeading } from "../ui/lists/ListHeading";
@@ -42,7 +42,7 @@ const noSearch = { query: "" };
 type Props = {
   trip: Trip;
   /** Without one, everyone’s. */
-  person?: string;
+  person?: TravelerId;
   colors: Palette;
   disabled: boolean;
   selected?: string;

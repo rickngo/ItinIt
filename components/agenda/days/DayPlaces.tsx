@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { ChevronDown } from "lucide-react";
 import {
+  type ItemId,
   areaLabel,
   type AgendaItem,
   dateOf,
@@ -51,7 +52,7 @@ export function DayPlaces({
   day: string;
   names: string[];
   plans: DayPlan[];
-  edit?: (id: string) => void;
+  edit?: (id: ItemId) => void;
 }) {
   const others = names.length - 1;
 

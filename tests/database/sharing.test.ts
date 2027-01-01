@@ -3,12 +3,13 @@ import { copyTrip } from "../trips";
 import { database, invite, uid } from "../cloudFixture";
 import { sampleTrip } from "../../lib/sampleTrip";
 import type { Trip } from "../../lib/model";
+import { createTrip, saveTrip } from "../saving";
 
 test("a save reads one trip, and only for its members", async () => {
   const db = await database();
   const trip = copyTrip(sampleTrip);
-  await db.rpc(1, "save_trip", trip, null);
-  await db.rpc(1, "save_trip", copyTrip(sampleTrip), null);
+  await createTrip(1, trip, db.rpc);
+  await createTrip(1, copyTrip(sampleTrip), db.rpc);
   const load = (n: number) => db.rpc(n, "load_trip", trip.id);
   expect(await load(1)).toEqual(
     (await db.rpc(1, "load_trips")).find((r: { trip: Trip }) => r.trip.id === trip.id),
@@ -23,8 +24,8 @@ test("a save reads one trip, and only for its members", async () => {
 test("only the owner has the invite link, and joining works once", async () => {
   const db = await database();
   const trip = copyTrip(sampleTrip);
-  await db.rpc(1, "save_trip", copyTrip(sampleTrip), null);
-  await db.rpc(1, "save_trip", trip, null);
+  await createTrip(1, copyTrip(sampleTrip), db.rpc);
+  await createTrip(1, trip, db.rpc);
   const change = (n: number, to: string) => db.rpc(n, "change_invite_link", trip.id, to);
   expect(await db.rpc(1, "invite_link", trip.id)).toBeNull();
   const token = await change(1, "create");
@@ -69,7 +70,7 @@ test("only the owner has the invite link, and joining works once", async () => {
 test("removing somebody replaces a working invite link, so they can't come back with it", async () => {
   const db = await database();
   const trip = copyTrip(sampleTrip);
-  await db.rpc(1, "save_trip", trip, null);
+  await createTrip(1, trip, db.rpc);
   const token = await db.rpc(1, "change_invite_link", trip.id, "create");
   await db.rpc(2, "join_trip", token);
   await db.rpc(2, "load_trips");
@@ -87,7 +88,7 @@ test("removing somebody replaces a working invite link, so they can't come back 
 test("signals reach current members only, and carry no plans", async () => {
   const db = await database();
   const trip = copyTrip(sampleTrip);
-  await db.rpc(1, "save_trip", trip, null);
+  await createTrip(1, trip, db.rpc);
   await invite(1, trip.id, 2, db.rpc);
   await db.rpc(2, "load_trips");
   await db.signals();
@@ -96,7 +97,7 @@ test("signals reach current members only, and carry no plans", async () => {
   const current = async () => (await db.rpc(1, "load_trips"))[0];
 
   const { trip: joined, revision } = await current();
-  await db.rpc(1, "save_trip", { ...joined, title: "Renamed" }, revision);
+  await saveTrip(1, { ...joined, title: "Renamed" }, revision, db.rpc);
   const sent = await db.signals();
   expect(sent.map((s) => s.topic).sort()).toEqual(everyone);
   expect(sent[0].payload).toEqual({ trip: trip.id, revision: revision + 1 });
@@ -110,7 +111,7 @@ test("signals reach current members only, and carry no plans", async () => {
   await db.rpc(1, "remove_editor", trip.id, uid(2));
   expect(new Set(await topics())).toEqual(new Set(everyone));
   const latest = await current();
-  await db.rpc(1, "save_trip", { ...latest.trip, title: "Private again" }, latest.revision);
+  await saveTrip(1, { ...latest.trip, title: "Private again" }, latest.revision, db.rpc);
   expect(await topics()).toEqual(everyone.slice(0, 1));
 
   await expect(db.rpc(2, "view_link", trip.id)).rejects.toThrow();

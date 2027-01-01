@@ -23,6 +23,7 @@ import {
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { apart, lisbon, plan } from "../trips";
+import { idFor } from "../ids";
 
 const [bangkok, tokyo] = ["Asia/Bangkok", "Asia/Tokyo"];
 const [separatePlans] = apart.separatePlans;
@@ -166,6 +167,6 @@ test("two people who add the same mode at once share it", () => {
 
 test("new transport is shown where the database will put it", () => {
   const next = ride(sampleTrip, "Bus", "2027-04-07", tokyo);
-  next.transport.at(-1)!.id = "0-first-by-id";
-  expect(foreseeEdit(sampleTrip, next, sampleTrip).transport.at(-1)!.id).toBe("0-first-by-id");
+  next.transport.at(-1)!.id = idFor("0-first-by-id");
+  expect(foreseeEdit(sampleTrip, next, sampleTrip).transport.at(-1)!.id).toBe(idFor("0-first-by-id"));
 });

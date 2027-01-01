@@ -1,6 +1,16 @@
 import { useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { daysBetween, formatDate, type Stay, stayStatus, staysFor, type Trip } from "@/lib/model";
+import {
+  type StayId,
+  type TravelerId,
+  type ActivityId,
+  daysBetween,
+  formatDate,
+  type Stay,
+  stayStatus,
+  staysFor,
+  type Trip,
+} from "@/lib/model";
 import type { Dates } from "@/lib/stays";
 import { useColumns } from "../ui/hooks/useColumns";
 import { type Night, NightCell, type NightDrag } from "./NightCell";
@@ -12,9 +22,9 @@ export type NightsProps = {
   nights: Night[];
   disabled: boolean;
   selected?: string;
-  onEdit: (id: string) => void;
-  onDates: (id: string, dates: Dates) => void;
-  onAdd: (day: string, placeToStay?: string, guests?: string[]) => void;
+  onEdit: (id: StayId) => void;
+  onDates: (id: StayId, dates: Dates) => void;
+  onAdd: (day: string, placeToStay?: ActivityId, guests?: TravelerId[]) => void;
   onDeparture: () => void;
 };
 
@@ -70,13 +80,13 @@ export function Departure({
   );
 }
 
-export const checkOutsOn = (trip: Trip, day: string, person?: string) =>
+export const checkOutsOn = (trip: Trip, day: string, person?: TravelerId) =>
   staysFor(trip, person)
     .filter((s) => !!s.primaryActivityId && s.checkOut === day)
     .map((s) => stayTitle(trip, s).title ?? "");
 
 /** The nights of one traveler, a week in a row. */
-export function NightStrip({ person, onDeparture, ...props }: NightsProps & { person: string }) {
+export function NightStrip({ person, onDeparture, ...props }: NightsProps & { person: TravelerId }) {
   const { trip, nights, disabled, selected, onEdit, onDates, onAdd } = props;
   const strip = useRef<HTMLDivElement>(null);
   const columns = useColumns(strip, { narrowest: 104 }, selected);

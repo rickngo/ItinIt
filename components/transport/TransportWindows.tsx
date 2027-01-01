@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Mode, SavedMode } from "@/lib/model";
+import type { LegId, Mode, SavedMode } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EditWindow } from "../ui/windows/EditWindow";
@@ -15,7 +15,7 @@ import { nightChanges } from "./nightChanges";
 import { transportOf, type TransportWindowProps, type LegDraftState, useLegDraft } from "./useLegDraft";
 import { sure, lastOf } from "@/lib/sure";
 
-type PartWindowProps = TransportWindowProps & { leg: string };
+type PartWindowProps = TransportWindowProps & { leg: LegId };
 
 const timeFields: LegField[] = [
   "date",

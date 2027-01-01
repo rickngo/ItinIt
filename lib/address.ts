@@ -1,9 +1,11 @@
+import type { TripId } from "./model";
+import { asId } from "./model/asId";
 import { eraseStored, keepStored, readStored } from "./storage";
 
 const sections = { agenda: "", activity: "/activities", stay: "/stays", transport: "/transport" };
 
 export type TripSection = keyof typeof sections;
-export type Place = { trip: string; section: TripSection };
+export type Place = { trip: TripId; section: TripSection };
 
 const addressOf = ({ trip, section }: Place) => "/trips/" + encodeURIComponent(trip) + sections[section];
 
@@ -12,7 +14,7 @@ export function placeAt(path: string): Place | undefined {
   const section = (Object.keys(sections) as TripSection[]).find((key) => sections[key] === rest);
   if (!trip || !section) return undefined;
   try {
-    return { trip: decodeURIComponent(trip), section };
+    return { trip: asId(decodeURIComponent(trip)), section };
   } catch {
     return undefined;
   }
@@ -40,7 +42,7 @@ export function setAddress(place: Place, replace = false) {
 
 const last = "itinit.active";
 export const lastTrip = () => readStored(last) ?? undefined;
-export const keepLastTrip = (id: string) => void keepStored(last, id);
+export const keepLastTrip = (id: TripId) => void keepStored(last, id);
 
 // Google returns everyone to the plain address, so this tab remembers where they were going.
 const key = "itinit.return";
