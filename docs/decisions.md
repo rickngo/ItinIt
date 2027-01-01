@@ -68,11 +68,12 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## Map
 
-Planned with Rick, not built yet. What is still to be tried is in the [backlog](backlog.md).
+Planned with Rick, not built yet.
 
 - **The map shows where things are,** so that people see whether a day zigzags and which saved ideas are near it. During the trip it shows the day’s stops. Directions open in Google Maps, because ItinIt doesn’t need to do everything.
-- **It opens beside the calendar and on the Activities page,** and is hidden until somebody wants it. On a phone, One day has a button that shows that day’s stops full screen.
+- **It opens beside the calendar and on the Activities page,** where **Map** is a third choice after List and Cards. In both places it stays closed until somebody opens it. On a phone, One day has a button that shows that day’s stops full screen.
 - **It shows the visits and stays of the days in view,** and saved activities without a day in a quieter style.
+- **Beside the calendar, people choose how many days the map shows:** all days on screen, one day or two days. Each day has its own color and numbered stops. All days shows when two days go to the same area, and one or two days keep the pins from crowding.
 - **A thin straight line joins the stops of a day in order,** without routes or travel times. The line is enough to show a zigzag.
 - **A pin opens the same details panel** as the activity does anywhere else, so there is nothing new to learn.
 - **Typing a name or address suggests real places,** but choosing one is optional and typing by hand always works. What is typed there goes to Google.
