@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { type Design, designs } from "@/lib/accountSettings";
 import type { Account } from "@/lib/cloud";
+import { useWhenReady } from "../../ui/hooks/useWhenReady";
 import { useListener } from "../../ui/hooks/useListener";
 import { useOnDevice } from "../../ui/hooks/useOnDevice";
 import { useDarkDevice } from "../../ui/hooks/useMedia";
@@ -65,11 +66,7 @@ export function useAppearance(account: Account | null) {
       illustration: settings.illustration ?? value.illustration,
     });
   }
-  const keepAdopted = useEffectEvent(() => void keepOnDevice(value));
-  useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- Signing in finishes on the server, not in an event of this page.
-    if (adopted) keepAdopted();
-  }, [adopted]);
+  useWhenReady(adopted, () => void keepOnDevice(value));
 
   const changed =
     design !== value.design || shown.dark !== value.dark || shown.illustration !== value.illustration;

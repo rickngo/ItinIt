@@ -40,7 +40,7 @@ export function OverlayDialog({
   const { account, appearance, store } = app;
   const { cloudTrip, colors, trip } = view;
   const { setActive } = page;
-  const { editColors, open } = dialogs;
+  const { editColors, feedback, open } = dialogs;
   const { persist } = saves;
   const { busy } = saving;
   const { setResult } = notices;
@@ -122,6 +122,7 @@ export function OverlayDialog({
     case "feedback":
       return (
         <SendFeedback
+          drafts={feedback}
           trip={trip.id}
           section={page.tab}
           close={close}

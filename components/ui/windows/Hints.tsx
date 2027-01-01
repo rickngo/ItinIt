@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useRef } from "react";
+import { createPause } from "../timers";
 
 export const hintDelayMs = 300;
 
@@ -20,10 +21,10 @@ function findHint(target: EventTarget | null) {
 /** Shows the hint of what the pointer rests on or the keyboard reaches. Returns how to stop. */
 function watchHints(hint: HTMLElement) {
   let current: Element | null = null;
-  let timer = 0;
+  const pause = createPause();
   function hide() {
     current = null;
-    window.clearTimeout(timer);
+    pause.stop();
     if (hint.matches(":popover-open")) hint.hidePopover();
   }
   function show(found: ReturnType<typeof findHint>, delay = hintDelayMs) {
@@ -32,8 +33,7 @@ function watchHints(hint: HTMLElement) {
     hide();
     current = target;
     if (!target) return;
-    // eslint-disable-next-line no-restricted-properties -- A hint shows only when the pointer rests.
-    timer = window.setTimeout(() => {
+    pause.start(() => {
       const text = findHint(target)?.text;
       if (!text || !target.isConnected) return;
       const menu = target.getAttribute("popovertarget");

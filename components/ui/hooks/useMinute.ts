@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from "react";
+import { every } from "../timers";
 
 const minute = () => Math.floor(Date.now() / 60_000);
 
 function subscribe(changed: () => void) {
-  // eslint-disable-next-line no-restricted-properties -- The clock moves on by itself.
-  const timer = window.setInterval(changed, 15_000);
+  const stop = every(15_000, changed);
   document.addEventListener("visibilitychange", changed);
   return () => {
-    window.clearInterval(timer);
+    stop();
     document.removeEventListener("visibilitychange", changed);
   };
 }

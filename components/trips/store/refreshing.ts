@@ -1,4 +1,5 @@
 import { loadTripList, type TripList } from "@/lib/cloud";
+import { createPause } from "../../ui/timers";
 import { idsOf, joined, only, type Scope } from "@/lib/scope";
 
 /** Milliseconds. Many changes at once are loaded together, while a single one shows right away. */
@@ -19,6 +20,7 @@ export function createRefreshing({ list, writes, loaded, raced }: Source) {
   let loading = false;
   let saving = false;
   let lastLoad = -loadGap;
+  const waiting = createPause();
   let wake: (() => void) | undefined;
   let visit = 0;
   const heard = new Map<string, number>();
@@ -26,18 +28,17 @@ export function createRefreshing({ list, writes, loaded, raced }: Source) {
   const isSaving = () => saving;
   const want = (scope: Scope) => (wanted = joined(wanted, scope));
 
+  const wait = (time: number) => new Promise<void>((resolve) => waiting.start(resolve, time));
+
   async function othersToo() {
     const early = lastLoad + loadGap - performance.now();
-    // eslint-disable-next-line no-restricted-properties -- Changes that come close together share one load.
-    if (early > 0) await new Promise((resolve) => window.setTimeout(resolve, early));
+    if (early > 0) await wait(early);
   }
 
   async function pause(time: number) {
-    await new Promise<void>((resolve) => {
-      wake = resolve;
-      // eslint-disable-next-line no-restricted-properties -- A failing server gets a pause between tries.
-      window.setTimeout(resolve, time);
-    });
+    const woken = new Promise<void>((resolve) => (wake = resolve));
+    await Promise.race([woken, wait(time)]);
+    waiting.stop();
     wake = undefined;
   }
 

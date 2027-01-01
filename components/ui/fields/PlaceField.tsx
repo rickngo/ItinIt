@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Place } from "@/lib/model";
 import { searchPlaces } from "./searchPlaces";
+import { createPause } from "../timers";
 import { SuggestField } from "./SuggestField";
 import { sure } from "@/lib/sure";
 
@@ -16,15 +17,15 @@ function usePlaces(query: string, receive: (found: Found) => void) {
   useEffect(() => {
     if (!query) return;
     const request = new AbortController();
-    // eslint-disable-next-line no-restricted-properties -- It searches once the typing pauses.
-    const timer = window.setTimeout(async () => {
+    const typing = createPause();
+    typing.start(async () => {
       const places = await searchPlaces(query, request.signal);
       if (!places) return;
       setFound({ query, places });
       arrived({ query, places });
     }, 120);
     return () => {
-      window.clearTimeout(timer);
+      typing.stop();
       request.abort();
     };
   }, [query]);

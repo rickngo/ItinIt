@@ -1,5 +1,6 @@
 import { openAccount } from "@/lib/cloud";
 import { eraseOffline, readOffline } from "@/lib/offline";
+import { createPause } from "../../ui/timers";
 import { message } from "../../ui/message";
 import type { TripsStateHolder } from "./tripsState";
 
@@ -15,10 +16,9 @@ export function createOpening({ set }: TripsStateHolder) {
     const copy = readOffline();
     const before = settled;
     const late = () => before !== settled;
-    const waiting =
-      copy &&
-      // eslint-disable-next-line no-restricted-properties -- It limits how long the server may take.
-      window.setTimeout(() => {
+    const waiting = createPause();
+    if (copy)
+      waiting.start(() => {
         if (!late()) set({ offline: copy });
       }, patience);
     try {
@@ -32,7 +32,7 @@ export function createOpening({ set }: TripsStateHolder) {
       if (late()) return;
       set(copy ? { offline: copy } : { error: message(e, "Your trips could not be loaded.") });
     } finally {
-      if (waiting) window.clearTimeout(waiting);
+      waiting.stop();
     }
   }
 

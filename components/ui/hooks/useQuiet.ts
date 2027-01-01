@@ -1,18 +1,15 @@
 import { useState, useSyncExternalStore } from "react";
+import { createPause } from "../timers";
+
+/** Milliseconds. The click that ends a gesture comes first, and no event tells when none will come. */
+const clickGap = 100;
 
 function watchGestures() {
   let changed = () => {};
   let pressed = false;
   let dragging = false;
-  let timer: number | undefined;
-  const settle = () => {
-    window.clearTimeout(timer);
-    // eslint-disable-next-line no-restricted-properties -- The click that ends the gesture comes first, and no event tells when none will come.
-    timer = window.setTimeout(() => {
-      timer = undefined;
-      changed();
-    }, 100);
-  };
+  const pause = createPause();
+  const settle = () => pause.start(() => changed(), clickGap);
   const events = {
     pointerdown: () => {
       pressed = true;
@@ -38,12 +35,12 @@ function watchGestures() {
     },
   };
   return {
-    quiet: () => !pressed && !dragging && timer === undefined,
+    quiet: () => !pressed && !dragging && !pause.running(),
     listen: (tell: () => void) => {
       changed = tell;
       for (const [name, run] of Object.entries(events)) window.addEventListener(name, run, true);
       return () => {
-        window.clearTimeout(timer);
+        pause.stop();
         for (const [name, run] of Object.entries(events)) window.removeEventListener(name, run, true);
       };
     },

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cloudConfigured } from "@/lib/cloud";
+import { every } from "../ui/timers";
 import { useListener } from "../ui/hooks/useListener";
 import { createTripsStore } from "./store/tripsStore";
 import { usePhotos } from "./usePhotos";
@@ -29,12 +30,11 @@ export function useTrips() {
   useListener("window", ["focus", "online"], returned, { active: !!accountId });
   useListener("document", "visibilitychange", returned, { active: !!accountId });
 
+  // The server can come back without the browser noticing.
   const waiting = !!offline;
   useEffect(() => {
     if (!waiting) return;
-    // eslint-disable-next-line no-restricted-properties -- The server can come back without the browser noticing.
-    const timer = window.setInterval(store.retry, 30_000);
-    return () => window.clearInterval(timer);
+    return every(30_000, store.retry);
   }, [store, waiting]);
   useListener("window", "online", store.retry, { active: waiting });
 

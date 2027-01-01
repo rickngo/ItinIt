@@ -1,6 +1,6 @@
 "use client";
+import { dayMemo } from "./dayMemo";
 
-import { memo } from "react";
 import { ClockFading } from "lucide-react";
 import { dayOf, type IdeaItem } from "@/lib/model";
 import { CompactItem } from "../cards/CompactItem";
@@ -12,7 +12,11 @@ type CellProps = { agenda: AgendaState; day: string };
 export const anytimeIdeas = ({ items }: Pick<AgendaState, "items">, day: string) =>
   items.filter((item): item is IdeaItem => item.kind === "idea" && dayOf(item) === day && !item.parentId);
 
-export const AnytimeCell = memo(function AnytimeCell({ agenda, day, open }: CellProps & { open: boolean }) {
+export const AnytimeCell = dayMemo(function AnytimeCell({
+  agenda,
+  day,
+  open,
+}: CellProps & { open: boolean }) {
   const { allowDrop, drop, dropTarget, onAnytime } = agenda;
   const ideas = anytimeIdeas(agenda, day);
   return (

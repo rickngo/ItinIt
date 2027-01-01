@@ -147,6 +147,7 @@ export function TripHeader({
           )}
           <button
             className="send-feedback"
+            data-keeps-open
             aria-label="Send feedback"
             data-hint="Send feedback"
             onClick={() => show({ kind: "feedback" })}

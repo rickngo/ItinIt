@@ -1,6 +1,6 @@
 "use client";
+import { dayMemo } from "./dayMemo";
 
-import { memo } from "react";
 import { dateOf, duringTrip, formatDate, formatTime, zoneOf } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { dayName } from "../../ui/dayName";
@@ -8,7 +8,7 @@ import { DayAdd } from "./DayAdd";
 import { DayPlaces } from "./DayPlaces";
 import type { AgendaState } from "../useAgenda";
 
-export const DayHead = memo(function DayHead({
+export const DayHead = dayMemo(function DayHead({
   agenda,
   day,
   working,

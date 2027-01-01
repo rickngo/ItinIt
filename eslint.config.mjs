@@ -7,7 +7,8 @@ import effects from "eslint-plugin-react-you-might-not-need-an-effect";
 const accessibility = nextVitals.find((config) => config.plugins?.["jsx-a11y"]).plugins["jsx-a11y"];
 const component = ":matches(FunctionDeclaration, VariableDeclarator)[id.name=/^[A-Z]/]";
 const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "requestIdleCallback"];
-const timer = "Act when the page has changed, not after a guess. For a real pause, use useTimer.";
+const timer =
+  "Act when the page has changed, not after a guess. For a real pause, use useTimer or components/ui/timers.";
 const effect = "CallExpression[callee.name=/^use(Layout|Insertion)?Effect$/]";
 
 const oldWord = String.raw`/(^|\s)(?<!hotel )(splits?|journeys?|accommodations?|hotels|alternatives?)(?=[\s.,:;·]|$)/i`;
@@ -36,7 +37,8 @@ const kept =
   "moveEntry|startEntry|deleteEntry|collections|Collection|entries|getEntriesByType|agEntry|fromEntries|Hotel";
 const manyInputs = {
   selector: "ObjectPattern.params[properties.length>16], :function[params.length>7]",
-  message: "It takes more than 16 inputs. Group those that belong together, or split it.",
+  message:
+    "It takes more than 16 inputs. Split what it does first. Group only what always belongs together, such as a place and its time.",
 };
 const names = {
   selector: [
@@ -226,7 +228,7 @@ export default defineConfig([
   },
   {
     files: ["app/**", "components/**", "lib/**"],
-    ignores: ["lib/storage.ts"],
+    ignores: ["lib/storage.ts", "components/ui/timers.ts"],
     rules: {
       "no-restricted-globals": [
         "error",

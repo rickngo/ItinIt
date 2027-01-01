@@ -31,7 +31,7 @@ A new saved field touches more than the model. Also check `lib/cloud`, the API r
 
 ## Components
 
-The build runs [React Compiler](https://react.dev/learn/react-compiler), which redraws only what changed. The linter refuses code it can't handle, such as `try` with `finally`. Use [attempt](../lib/attempt.ts) there.
+The build runs [React Compiler](https://react.dev/learn/react-compiler), which redraws only what changed. The linter refuses code it can't handle, such as `try` with `finally`. In a component or hook, use [attempt](../components/ui/attempt.ts). Work that outlives a click, such as the save queue, goes in a plain file, where the normal `try` works.
 
 | Folder | What |
 | --- | --- |

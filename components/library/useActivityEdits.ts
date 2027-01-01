@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createPause } from "../ui/timers";
 import { attempt } from "../ui/attempt";
 import {
   type Category,
@@ -208,9 +209,9 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
   });
   useEffect(() => {
     if (!next || busy || sending.current) return;
-    // eslint-disable-next-line no-restricted-properties -- It saves once the typing pauses.
-    const timer = window.setTimeout(() => void send(next), Math.max(0, next.due - Date.now()));
-    return () => window.clearTimeout(timer);
+    const typing = createPause();
+    typing.start(() => void send(next), Math.max(0, next.due - Date.now()));
+    return typing.stop;
   }, [next, busy]);
 
   return {

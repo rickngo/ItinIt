@@ -1,7 +1,8 @@
 "use client";
+import { dayMemo } from "./dayMemo";
 
 import { clockLabel, duringTrip } from "@/lib/model";
-import { type CSSProperties, Fragment, memo, type MouseEvent, type PointerEvent, useState } from "react";
+import { type CSSProperties, Fragment, type MouseEvent, type PointerEvent, useState } from "react";
 import { AddWay } from "./AddWay";
 import { DayGap } from "./DayGap";
 import { ZoneLine } from "./ZoneLine";
@@ -35,7 +36,7 @@ function plansUnder({ target, pointerType }: PointerEvent) {
   return gap && gap.clientHeight >= wordsAndLine ? gap.dataset.separatePlans : undefined;
 }
 
-export const DayColumn = memo(function DayColumn({
+export const DayColumn = dayMemo(function DayColumn({
   agenda,
   layout,
 }: {

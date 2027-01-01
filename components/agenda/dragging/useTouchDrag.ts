@@ -1,5 +1,6 @@
 import { type MouseEvent, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useOutsidePress } from "../../ui/hooks/useListener";
+import { eachFrame } from "../../ui/timers";
 import { useTimer } from "../../ui/hooks/useTimer";
 import { copyCard, separatePlansCard } from "./cardCopy";
 import { nextStep, type ScrollPace, startPace } from "./scrollPace";
@@ -16,16 +17,6 @@ const topSpeed = 720;
 const sideZone = 32;
 const headed = 20;
 const dayTurnDelay = 850;
-
-/* eslint-disable no-restricted-globals -- The page scrolls a little in each frame while a finger is held near the edge. */
-function eachFrame(draw: (now: number) => void) {
-  let frame = requestAnimationFrame(function step(now) {
-    draw(now);
-    frame = requestAnimationFrame(step);
-  });
-  return () => cancelAnimationFrame(frame);
-}
-/* eslint-enable no-restricted-globals */
 
 type Grab = {
   what: Lifted;

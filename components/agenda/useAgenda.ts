@@ -1,6 +1,5 @@
 import { type RefObject, useRef, useState } from "react";
 import { useFar } from "../ui/hooks/useFar";
-import { useSame } from "../ui/hooks/useSame";
 import { useSteady } from "../ui/hooks/useSteady";
 import type { AgendaOptions, AgendaView } from "./agendaProps";
 import { type Moving, still, useMovingDays } from "./dragging/movingDays";
@@ -43,8 +42,8 @@ function useAgendaState(
     today,
   };
   const handlers = useSteady({ notePress, closeStops, onMenu, onEdit: scroll.onEdit ?? plan.onEdit });
-  const calm = useSame({ ...plan, ...resize, ...drag, ...stops, ...handlers, ...still, proposal });
-  const live = useSame({ ...calm, ...moving });
+  const calm = { ...plan, ...resize, ...drag, ...stops, ...handlers, ...still, proposal };
+  const live = { ...calm, ...moving };
   const moves = useMovingDays(plan, moving);
   return { ...live, ...touch, menu, scrollRef, onDay: (day: string) => (moves(day) ? live : calm) };
 }

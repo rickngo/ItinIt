@@ -1,6 +1,6 @@
 "use client";
+import { dayMemo } from "./dayMemo";
 
-import { memo } from "react";
 import { Sunrise } from "lucide-react";
 import { CompactItem } from "../cards/CompactItem";
 import type { AgendaState, CalendarState } from "../useAgenda";
@@ -11,7 +11,7 @@ const none: EarlierPlan[] = [];
 
 type CellProps = { agenda: AgendaState; day: string; plans: EarlierPlan[]; open: boolean };
 
-const EarlierCell = memo(function EarlierCell({ agenda, day, plans, open }: CellProps) {
+const EarlierCell = dayMemo(function EarlierCell({ agenda, day, plans, open }: CellProps) {
   return (
     <div className="ag-strip-cell">
       {plans.slice(0, open ? undefined : 1).map(({ item, minute }) => (
