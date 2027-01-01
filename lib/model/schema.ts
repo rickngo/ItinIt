@@ -461,7 +461,7 @@ export type TimeRange = z.infer<typeof range>;
 
 export type Trip = z.infer<typeof tripSchema>;
 
-export const collections = [
+export const recordKinds = [
   "activities",
   "modes",
   "dayIdeas",
@@ -473,4 +473,4 @@ export const collections = [
   "separatePlans",
 ] as const;
 
-export type Collection = (typeof collections)[number];
+export type RecordKind = (typeof recordKinds)[number];

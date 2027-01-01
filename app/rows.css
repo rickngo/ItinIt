@@ -83,7 +83,7 @@
   background: var(--paper);
 }
 .logistics h2,
-.full .shelf-heading h2 {
+.full .list-heading h2 {
   margin: 0;
   font: 600 1.5rem/1.2 var(--serif);
   letter-spacing: -0.03em;

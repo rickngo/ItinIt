@@ -156,7 +156,7 @@ button:disabled {
 [data-ag-section] {
   contain-intrinsic-size: auto 600px;
 }
-.library-entry {
+.library-item {
   contain-intrinsic-size: auto 60px;
 }
 [data-far] {

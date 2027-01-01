@@ -1,4 +1,4 @@
-import { type Collection, collections, type Trip, validateTrip, type RecordRow } from "../model";
+import { type RecordKind, recordKinds, type Trip, validateTrip, type RecordRow } from "../model";
 import { tripDetailKeys } from "./clocks";
 import { changedRecords, sameRecord, stable } from "./records";
 
@@ -9,7 +9,7 @@ const detailVersion = (trip: Trip, key: (typeof tripDetailKeys)[number]) => stab
 const changedDetails = ({ base, next }: Edit) => tripDetailKeys.filter((key) => base[key] !== next[key]);
 
 function changedRows({ base, next }: Edit) {
-  return collections.flatMap((key) =>
+  return recordKinds.flatMap((key) =>
     [...changedRecords<RecordRow>(base[key], next[key])].map((id) => ({
       key,
       id,
@@ -67,7 +67,7 @@ export function afterOwnEdits(
 ): Edit | undefined {
   const edit = { base: structuredClone(base), next: structuredClone(next) };
   let followed = false;
-  function follow(key: Collection, theirs: RecordRow) {
+  function follow(key: RecordKind, theirs: RecordRow) {
     const before: RecordRow[] = edit.base[key];
     const after: RecordRow[] = edit.next[key];
     const old = before.find((row) => row.id === theirs.id);
@@ -84,7 +84,7 @@ export function afterOwnEdits(
     if (base[key] === next[key]) edit.next[key] = latest[key];
     edit.base[key] = latest[key];
   }
-  for (const key of collections) for (const row of latest[key]) follow(key, row);
+  for (const key of recordKinds) for (const row of latest[key]) follow(key, row);
   if (!followed) return;
   try {
     validateTrip(edit.base);

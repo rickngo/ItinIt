@@ -10,7 +10,7 @@ import {
   validateTrip,
   type Trip,
 } from "../../lib/model";
-import { changeNight, mergeEdit, moveEntry, saveTransport, type LegPlan } from "../../lib/planning";
+import { changeNight, mergeEdit, moveItem, saveTransport, type LegPlan } from "../../lib/planning";
 import { coverage } from "../../lib/stays";
 import { blankLeg, type Clock, type LegDraft } from "../../components/transport/transportDraft";
 import { inspectLegs } from "../../components/transport/inspectLegs";
@@ -55,7 +55,7 @@ test("requires a single overnight leg, preserves overrides, and rejects broken o
   expect(() => saveTransport(t, undefined, [{ ...first, travelerIds: ["missing"] }])).toThrow(
     /who’s on this/,
   );
-  const moved = moveEntry(saved, "two", { date: "2027-04-06", time: "04:00" });
+  const moved = moveItem(saved, "two", { date: "2027-04-06", time: "04:00" });
   const other = saveTransport(saved, saved.transport[0], [{ ...first, notes: "private" }, second]);
   expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/Someone else changed/);
   const bad = structuredClone(saved);

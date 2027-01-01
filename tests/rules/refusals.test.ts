@@ -15,13 +15,13 @@ import {
   arrangePlans,
   deleteTraveler,
   editActivities,
-  moveEntry,
+  moveItem,
   moveSeparatePlans,
   planSeparately,
   removePlan,
   saveMode,
   type SeparatePlan,
-  startEntry,
+  startItem,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { editableItems, allApart, apart } from "../trips";
@@ -190,7 +190,7 @@ test("only a timed visit can be placed in a separate plan", () => {
   const time = "10:00";
   const parent = apart.visits.find((v) => v.holds)!;
   const move = (id: string, to: { time?: string; parentId?: string }) => () =>
-    moveEntry(apart, id, { date, pathId, ...to });
+    moveItem(apart, id, { date, pathId, ...to });
   expect(move(inside.id, { time })).not.toThrow();
   expect(move(inside.id, {})).toThrow(/Only timed visits/);
   expect(move(inside.id, { time, parentId: parent.id })).toThrow(/Only timed visits/);
@@ -201,7 +201,7 @@ test("only a timed visit can be placed in a separate plan", () => {
 
 test("changing something that is gone, or nothing, says so", () => {
   expect(() => moveSeparatePlans(apart, "missing", "2027-04-06", "10:00")).toThrow(/no longer available/);
-  expect(() => startEntry(apart, "missing", "10:00")).toThrow(/no longer available/);
+  expect(() => startItem(apart, "missing", "10:00")).toThrow(/no longer available/);
   expect(() => deleteTraveler(apart, "missing", true, [])).toThrow(/no longer on the trip/);
   expect(() => editActivities(apart, [], { category: "food" })).toThrow(/Choose activities/);
 });

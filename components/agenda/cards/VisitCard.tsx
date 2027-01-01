@@ -140,7 +140,7 @@ export function VisitCard({
   );
   return (
     <article
-      data-ag-entry={item.id}
+      data-ag-item={item.id}
       className={`ag-event ag-${item.category}${leg ? " ag-leg" : ""}${container === "region" ? " ag-region-visit" : ""}`}
       data-minute={start}
       data-leg-segment={span.legSegment}

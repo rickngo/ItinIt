@@ -39,7 +39,7 @@ export function InsideList({
         <ul className="detail-list">
           {inside.map((item) => (
             <li key={item.id}>
-              <button type="button" className="detail-entry" onClick={() => open(item.id)}>
+              <button type="button" className="detail-item" onClick={() => open(item.id)}>
                 <ItemIcon kind={lookOf(item)} subcategory={item.subcategory} size={16} />
                 <strong>{item.title}</strong>
                 <span>{item.time ? hoursLabel(item.time, item.endTime) : "Possible stop"}</span>

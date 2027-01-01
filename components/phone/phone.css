@@ -208,25 +208,25 @@
     background: var(--backdrop);
   }
   .activity-controls,
-  .activity-collection .activity-controls,
+  .activity-page .activity-controls,
   .ideas.full,
-  .collection-view .logistics {
+  .section-view .logistics {
     padding: 12px 16px;
   }
-  .collection-view .collection-title h2,
-  .activity-collection .collection-title h2 {
+  .section-view .list-title h2,
+  .activity-page .list-title h2 {
     font-size: 1.25rem;
   }
   .activity-controls .activity-toolbar > .search-input,
-  .collection-view .list-tools > .search-input {
+  .section-view .list-tools > .search-input {
     flex: 1 0 100%;
     max-width: none;
   }
   .activity-controls,
-  .activity-collection .activity-controls {
+  .activity-page .activity-controls {
     max-height: none;
   }
-  .collection-view :is(.activity-toolbar, .list-tools) > .view-menu-button {
+  .section-view :is(.activity-toolbar, .list-tools) > .view-menu-button {
     position: relative;
     flex: 1 1 0;
     justify-content: center;
@@ -235,16 +235,16 @@
     min-width: min-content;
     padding-inline: 4px;
   }
-  .collection-view .view-menu-arrow {
+  .section-view .view-menu-arrow {
     margin: 0;
   }
-  .collection-view .view-menu-count {
+  .section-view .view-menu-count {
     position: absolute;
     inset: 1px 4px auto auto;
     font-size: 0.6875rem;
     line-height: 1;
   }
-  .collection-view .view-menu-text {
+  .section-view .view-menu-text {
     display: none;
   }
   .panel-heading .icon,

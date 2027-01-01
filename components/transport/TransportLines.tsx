@@ -228,7 +228,7 @@ function LegList({
                 {connection + (flights ? " between flights" : " between legs") + " in " + l.from}
               </small>
             )}
-            <button type="button" className="detail-entry" onClick={() => open(l.id)}>
+            <button type="button" className="detail-item" onClick={() => open(l.id)}>
               <ItemIcon kind="transport" subcategory={l.mode.type} size={16} />
               <strong>{routeName(l) || l.mode.name}</strong>
               <span>

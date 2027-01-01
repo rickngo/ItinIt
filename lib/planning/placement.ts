@@ -79,7 +79,7 @@ function endWithin(trip: Trip, { date, time, pathId, zone }: Placement) {
     : null;
 }
 
-export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
+export function moveItem(trip: Trip, id: string, to: Placement): Trip {
   const { date, time, parentId, pathId, travelerId } = to;
   const t = structuredClone(trip);
   const visit = t.visits.find((v) => v.id === id);
@@ -126,7 +126,7 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
   );
 }
 
-export function startEntry(trip: Trip, id: string, time: string): Trip {
+export function startItem(trip: Trip, id: string, time: string): Trip {
   const item = agendaItems(trip).find((i) => i.id === id);
   if (item?.kind === "leg") throw Error("Change the times of transport in its own details.");
   if (item?.kind !== "visit") throw Error("This plan is no longer available.");
@@ -146,7 +146,7 @@ export function keepQuickItem(trip: Trip, activityId: string): Trip {
   return t;
 }
 
-export function deleteEntry(trip: Trip, id: string) {
+export function deleteItem(trip: Trip, id: string) {
   const t = structuredClone(trip);
   const parent = t.visits.find((v) => v.id === id && v.holds);
   if (parent) emptyParent(t, id, parent.time);

@@ -126,7 +126,7 @@ export function ActivityList({
     />
   );
   return (
-    <section className="ideas full activity-library activity-collection">
+    <section className="ideas full activity-library activity-page">
       <div className="activity-controls">
         <ListHeading
           title="Activities"

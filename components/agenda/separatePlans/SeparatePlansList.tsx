@@ -22,7 +22,7 @@ export function SeparatePlansList({
   return (
     <div
       className="ag-separate-plans-list"
-      data-ag-entry={separatePlans.id}
+      data-ag-item={separatePlans.id}
       data-minute={start}
       onContextMenu={(event) => onMenu(event, { kind: "separatePlans", id: separatePlans.id })}
       {...(span.first ? dragProps(separatePlans) : {})}

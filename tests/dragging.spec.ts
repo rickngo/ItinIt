@@ -162,7 +162,7 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
   await open(page);
   const cells = page.locator(".ag-anytime .ag-strip-cell");
   const coffee = visit(page, "Morning coffee");
-  const id = (await coffee.getAttribute("data-ag-entry"))!;
+  const id = (await coffee.getAttribute("data-ag-item"))!;
   await button(page, "Anytime").click();
   await coffee.hover();
   await page.mouse.down();
@@ -173,7 +173,7 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
   await page.mouse.up();
   await expect(page.locator('.ag-strip-cell[data-drop="true"]')).toHaveCount(0);
   await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "true");
-  const chip = cells.nth(1).locator(`[data-ag-entry="${id}"]`);
+  const chip = cells.nth(1).locator(`[data-ag-item="${id}"]`);
   await expect(chip).toHaveText("Morning coffee");
   await expect(coffee).toHaveCount(0);
 
@@ -182,10 +182,10 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
     targetPosition: { x: 60, y: (await hourTop(page, "7 AM")) + 20 },
   });
   await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/7:00–8:00 AM/);
-  await expect(coffee).toHaveAttribute("data-ag-entry", id);
+  await expect(coffee).toHaveAttribute("data-ag-item", id);
 
   await saved(page);
-  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  const parent = page.locator('[data-ag-item="explore-gion"]');
   await parent.scrollIntoViewIfNeeded();
   const box = (await parent.boundingBox())!;
   const museum = idea(page, "Kyoto Railway Museum");
@@ -212,8 +212,8 @@ test("a parent activity never goes inside another, and none lights up for it", a
   const second = trip.visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === temple)!;
   second.holds = true;
   await open(page, trip);
-  const parent = page.locator('[data-ag-entry="explore-gion"]');
-  const other = page.locator(`[data-ag-entry="${second.id}"]`);
+  const parent = page.locator('[data-ag-item="explore-gion"]');
+  const other = page.locator(`[data-ag-item="${second.id}"]`);
   await parent.scrollIntoViewIfNeeded();
   const from = (await other.boundingBox())!;
   const to = (await parent.boundingBox())!;
@@ -482,7 +482,7 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
   await walk.scrollIntoViewIfNeeded();
   const box = (await walk.boundingBox())!;
   const plans = (await page.locator(".ag-separate-plans").boundingBox())!;
-  const parent = (await page.locator('[data-ag-entry="explore-gion"]').boundingBox())!;
+  const parent = (await page.locator('[data-ag-item="explore-gion"]').boundingBox())!;
   expect([parent.y, parent.height]).toEqual([plans.y, plans.height]);
   const x = box.x + box.width / 2 - 8;
   const bottom = box.y + box.height;

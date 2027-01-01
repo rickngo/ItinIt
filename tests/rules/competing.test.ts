@@ -5,7 +5,7 @@ import {
   applyItem,
   keepMine,
   mergeEdit,
-  moveEntry,
+  moveItem,
   personalEdit,
   reverseEdit,
 } from "../../lib/planning";
@@ -106,7 +106,7 @@ test("undo remembers changes to plans and to the trip itself, and nothing when n
   const step = personalEdit(sampleTrip, renamed)!;
   expect(step.label).toBe("Trip details");
   expect(reverseEdit(step, renamed).title).toBe(sampleTrip.title);
-  const moved = moveEntry(sampleTrip, coffee.id, { date: addDays(sampleTrip.startDate, 1), time: "07:00" });
+  const moved = moveItem(sampleTrip, coffee.id, { date: addDays(sampleTrip.startDate, 1), time: "07:00" });
   expect(personalEdit(sampleTrip, moved)!.label).toBe("Morning coffee");
 });
 

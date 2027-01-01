@@ -164,7 +164,7 @@
 .activity-row .placement {
   font-weight: 500;
 }
-.activity-collection .is-booked,
+.activity-page .is-booked,
 .activity-panel .is-booked {
   color: var(--booked);
   font-weight: 600;

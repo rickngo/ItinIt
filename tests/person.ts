@@ -1,4 +1,4 @@
-import { collections, decodeTrip, type Trip } from "../lib/model";
+import { recordKinds, decodeTrip, type Trip } from "../lib/model";
 import { row, rpc, uid } from "./cloudFixture";
 import { copyTrip } from "./trips";
 
@@ -18,7 +18,7 @@ export async function readTrip(person: Person): Promise<Trip> {
     JSON.parse(JSON.stringify(trip).replaceAll(person.id, person.trip!.id).replaceAll(self(person.n), me)),
   );
   // The database returns records by ID.
-  for (const kind of collections) {
+  for (const kind of recordKinds) {
     const order = person.trip![kind].map((r) => r.id);
     const place = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
     copy[kind].sort((a, b) => place(a.id) - place(b.id));

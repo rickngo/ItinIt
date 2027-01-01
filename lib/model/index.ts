@@ -35,7 +35,6 @@ export {
   rideTypes,
   type Leg,
   type LegMode,
-  type LegTime,
   type Option,
   type NightlyPrice,
   type StayOption,
@@ -48,10 +47,10 @@ export {
   type Stay,
   type TimeRange,
   type Trip,
-  collections,
+  recordKinds,
   TRIP_FORMAT,
   hasUnknownZone,
-  type Collection,
+  type RecordKind,
 } from "./schema";
 export {
   itineraryNames,

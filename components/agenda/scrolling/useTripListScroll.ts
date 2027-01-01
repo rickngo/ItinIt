@@ -44,7 +44,7 @@ export function useTripListScroll(
     if (!box || !reveal || shown.current === reveal) return;
     shown.current = reveal;
     const { day, item, region } = reveal;
-    const card = item && box.querySelector<HTMLElement>(`[data-ag-entry="${CSS.escape(region || item)}"]`);
+    const card = item && box.querySelector<HTMLElement>(`[data-ag-item="${CSS.escape(region || item)}"]`);
     const top = dayTop(box, day);
     if (!card) {
       if (top !== undefined) glide(box, top, true);

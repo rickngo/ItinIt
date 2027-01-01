@@ -80,10 +80,10 @@
   overflow: auto;
   scrollbar-width: thin;
 }
-#planning-sidebar .shelf-heading {
+#planning-sidebar .list-heading {
   margin: 14px 0 8px;
 }
-#planning-sidebar .shelf-heading h2 {
+#planning-sidebar .list-heading h2 {
   font-size: 1rem;
 }
 #planning-sidebar .search-input {

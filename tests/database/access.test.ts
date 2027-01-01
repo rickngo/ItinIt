@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { PATCH, POST } from "../../app/api/trips/route";
 import { decodeSharedTrip, newRow, type Trip } from "../../lib/model";
-import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
+import { addTravelers, applyItem, foreseeEdit, moveItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
 import { editableItems, copyTrip, plan } from "../trips";
@@ -124,7 +124,7 @@ test("two people save at once and both edits survive, exactly as each saw them",
   const { trip, revision } = await row(owner, id);
   const item = (title: string) => editableItems(trip).find((i) => i.title === title)!;
   const mine = applyItem(trip, { ...item("Morning coffee"), notes: "By the window" });
-  const theirs = moveEntry(trip, item("Tea and wagashi").id, { date: "2027-04-08", time: "15:00" });
+  const theirs = moveItem(trip, item("Tea and wagashi").id, { date: "2027-04-08", time: "15:00" });
   const replies = await Promise.all([
     save(owner, trip, mine, revision),
     save(editor, trip, theirs, revision),

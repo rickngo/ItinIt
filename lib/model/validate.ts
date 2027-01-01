@@ -2,8 +2,8 @@ import { addDays, formatDate } from "./dates";
 import { legDays, leavesDuring, modeOf, pendingArrival } from "./transport";
 import { attendees, ideaPeople } from "./people";
 import {
-  type Collection,
-  collections,
+  type RecordKind,
+  recordKinds,
   type Transport,
   type Trip,
   tripSchema,
@@ -11,7 +11,7 @@ import {
 } from "./schema";
 import { clockFields, localEndpoint, staysInSeparatePlans, timeOverlaps } from "./time";
 
-export type RecordRow = Trip[Collection][number];
+export type RecordRow = Trip[RecordKind][number];
 
 /** A rule that one record of the trip breaks. */
 export class RecordError extends Error {
@@ -110,7 +110,7 @@ const repeats = (ids: string[]) => new Set(ids).size !== ids.length;
 /** Checks what the schema can’t: the links and times between records. */
 export function checkRecords(t: Trip) {
   const seen = new Set<string>();
-  for (const k of collections)
+  for (const k of recordKinds)
     for (const r of t[k]) {
       if (r.tripId !== t.id || seen.has(r.id)) throw new RecordError(r, "Invalid or duplicate trip record.");
       seen.add(r.id);

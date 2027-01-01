@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
-import { type Collection, collections, decodeTrip, type Trip } from "../../lib/model";
+import { type RecordKind, recordKinds, decodeTrip, type Trip } from "../../lib/model";
 import {
   applyItem,
   changeOf,
-  deleteEntry,
-  moveEntry,
+  deleteItem,
+  moveItem,
   newsBetween,
   tripChange,
   updateTripDetails,
@@ -20,14 +20,14 @@ const sent = (base: Trip, next: Trip) =>
 const byId = (trip: Trip) =>
   Object.assign(
     { ...trip },
-    ...collections.map((key) => ({ [key]: trip[key].toSorted((a, b) => a.id.localeCompare(b.id)) })),
+    ...recordKinds.map((key) => ({ [key]: trip[key].toSorted((a, b) => a.id.localeCompare(b.id)) })),
   ) as Trip;
 
 const edits: [string, Trip, Trip][] = [
   ["a note", sampleTrip, applyItem(sampleTrip, { ...coffee, notes: "By the window" })],
   ["a new visit", sampleTrip, plan(sampleTrip, "Tea house", "2027-04-06", "15:00")],
-  ["a removal", sampleTrip, deleteEntry(sampleTrip, coffee.id)],
-  ["a visit that moves to Anytime", sampleTrip, moveEntry(sampleTrip, coffee.id, { date: "2027-04-07" })],
+  ["a removal", sampleTrip, deleteItem(sampleTrip, coffee.id)],
+  ["a visit that moves to Anytime", sampleTrip, moveItem(sampleTrip, coffee.id, { date: "2027-04-07" })],
   ["the title", sampleTrip, updateTripDetails(sampleTrip, { ...sampleTrip, title: "Kyoto again" })],
   ["every kind of detail", { ...sampleTrip, ...emptied(everyDetail("me")) }, everyDetail("me")],
 ];
@@ -45,12 +45,12 @@ function emptied(trip: Trip): Trip {
 
 test.each(edits)("sending only what changed saves the same trip: %s", (_, base, next) => {
   const { details, records } = sent(base, next);
-  const list = (key: Collection) => records[key] ?? { saved: [], removed: [] };
-  const changed = collections.flatMap((key) => [
+  const list = (key: RecordKind) => records[key] ?? { saved: [], removed: [] };
+  const changed = recordKinds.flatMap((key) => [
     ...list(key).saved.map((row) => row.id),
     ...list(key).removed,
   ]);
-  const saved = Object.fromEntries(collections.map((key) => [key, list(key).saved]));
+  const saved = Object.fromEntries(recordKinds.map((key) => [key, list(key).saved]));
   const news = { ...base, ...details, ...saved } as Parameters<typeof withNews>[1]["news"];
   expect(byId(decodeTrip(withNews(base, { changed, news })))).toEqual(byId(decodeTrip(next)));
 });
@@ -64,7 +64,7 @@ test("a change holds nothing that stayed the same", () => {
 });
 
 test("news names what is gone, and nothing else", () => {
-  const next = deleteEntry(sampleTrip, coffee.id);
+  const next = deleteItem(sampleTrip, coffee.id);
   const news = newsBetween(sampleTrip, next);
   expect(news.changed).toEqual([coffee.id]);
   expect(withNews(sampleTrip, news)).toEqual(next);

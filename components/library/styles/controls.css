@@ -11,10 +11,10 @@
 .activity-stage:has(> .activity-panel:not([hidden])) {
   --panel-cover: var(--panel-width);
 }
-.activity-stage > :is(.itinerary, .collection-view) {
+.activity-stage > :is(.itinerary, .section-view) {
   min-width: 0;
 }
-.ideas.full.activity-collection {
+.ideas.full.activity-page {
   height: 100%;
   padding: 0;
   display: flex;
@@ -28,7 +28,7 @@
   padding: 16px 16px 13px;
   border-bottom: 1px solid var(--grid);
 }
-.activity-collection small,
+.activity-page small,
 .activity-panel small {
   color: var(--muted);
   font-size: 0.75rem;

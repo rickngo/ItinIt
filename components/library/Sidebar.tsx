@@ -147,7 +147,7 @@ export function Sidebar({
     toggle: (id: string) => void interest.toggle(id),
   });
   const list = useRef<HTMLDivElement>(null);
-  useFar(list, ".library-entry", lists);
+  useFar(list, ".library-item", lists);
   const line = (row: LibraryRow, occurrence?: Occurrence) => (
     <SidebarRow
       key={occurrence?.id ?? row.a.id}

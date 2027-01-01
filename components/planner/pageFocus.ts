@@ -17,7 +17,7 @@ export function focusTransport(id?: string) {
 
 export function focusCard(id: string, night?: string) {
   const place = night ? named("ag-overnight", night) : "";
-  const card = find(`.ag-board ${place} ${named("ag-entry", id)} :is(.ag-event-title, .ag-chip-title)`);
+  const card = find(`.ag-board ${place} ${named("ag-item", id)} :is(.ag-event-title, .ag-chip-title)`);
   (card ?? find(".ag-scroll"))?.focus({ preventScroll: true });
 }
 
@@ -55,7 +55,7 @@ export function focusIsLost() {
 
 export function focusBefore(before: HTMLElement | null) {
   if (!focusIsLost()) return;
-  const card = before?.closest<HTMLElement>("[data-ag-entry]")?.dataset.agEntry;
-  const target = before?.isConnected ? before : card && find(named("ag-entry", card) + " button");
+  const card = before?.closest<HTMLElement>("[data-ag-item]")?.dataset.agItem;
+  const target = before?.isConnected ? before : card && find(named("ag-item", card) + " button");
   (target || find("[role=tab][aria-selected=true]"))?.focus({ preventScroll: true });
 }

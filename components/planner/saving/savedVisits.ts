@@ -1,7 +1,7 @@
 import { type ItemDraft, type AgendaItem, type Trip, type SavedMode, dayOf } from "@/lib/model";
 import { agendaItems } from "@/lib/model";
 import { commitmentName } from "@/lib/editQuestions";
-import { applyItem, deleteEntry, deleteMode, saveMode, shareOutside } from "@/lib/planning";
+import { applyItem, deleteItem, deleteMode, saveMode, shareOutside } from "@/lib/planning";
 import type { VisitEditor } from "../panels/useVisitPanels";
 import type { EditContext } from "./editContext";
 import { lastOf } from "@/lib/sure";
@@ -75,7 +75,7 @@ export function savedVisits({
     const subject = "remove/" + item.id;
     forget(subject);
     try {
-      await settle(deleteEntry(trip, item.id), trip, {
+      await settle(deleteItem(trip, item.id), trip, {
         background: true,
         afterShown: () => panels.closeItem(item.id),
       });

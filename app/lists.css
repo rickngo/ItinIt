@@ -1,33 +1,31 @@
 .ideas.full {
   padding: 16px;
 }
-.shelf-heading {
+.list-heading {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
   min-width: 0;
+  min-height: 40px;
 }
-.shelf-heading h2 {
+.list-heading h2 {
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.023em;
   overflow-wrap: anywhere;
 }
-.collection-heading {
-  min-height: 40px;
-}
-.collection-title {
+.list-title {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 40px;
 }
-.collection-title ~ :is(.plan-switch, .toggle) {
+.list-title ~ :is(.plan-switch, .toggle) {
   margin-inline-start: auto;
 }
-.collection-title ~ .toggle + .plan-switch {
+.list-title ~ .toggle + .plan-switch {
   margin-inline-start: 0;
 }
 .icon.add-button {

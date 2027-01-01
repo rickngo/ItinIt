@@ -28,9 +28,9 @@ import {
   applyItem,
   changeNight,
   changeNights,
-  deleteEntry,
+  deleteItem,
   mergeEdit,
-  moveEntry,
+  moveItem,
   saveStay,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
@@ -84,7 +84,7 @@ test("stays keep the guests of separate plans, keep their own attendees, and sur
   });
   expect(defaultGuests(t, "Maya", day)).toEqual(["Maya"]);
   expect(defaultGuests(t, "Maya", day, "21:00")).toBeUndefined();
-  const first = moveEntry(t, sampleTrip.stays[0].primaryActivityId!, {
+  const first = moveItem(t, sampleTrip.stays[0].primaryActivityId!, {
     date: day,
     travelerId: "local-traveler",
   });
@@ -100,7 +100,7 @@ test("stays keep the guests of separate plans, keep their own attendees, and sur
   );
   const changed = saveStay(first, { ...s, notes: "Updated" });
   const latest = mergeEdit(first, changed, first);
-  expect(() => mergeEdit(first, moveEntry(first, s.id, { date: addDays(day, 1) }), latest)).toThrow(
+  expect(() => mergeEdit(first, moveItem(first, s.id, { date: addDays(day, 1) }), latest)).toThrow(
     /Someone else changed/,
   );
   expect(mergeEdit(first, saved, latest).stays[0].notes).toBe("Updated");
@@ -126,8 +126,8 @@ test("reservations retain their dates and quotes while options move together", (
     { ...s, primaryActivityId: null, options: [...s.options, { activityId: second.id, quote }] },
     [second],
   );
-  expect(() => deleteEntry(compare, second.id)).toThrow(/Remove/);
-  const moved = moveEntry(compare, s.id, { date: addDays(day, 1) });
+  expect(() => deleteItem(compare, second.id)).toThrow(/Remove/);
+  const moved = moveItem(compare, s.id, { date: addDays(day, 1) });
   validateTrip(moved);
   expect(coverage(moved)).toHaveLength(6);
   expect(stayStatus(moved.stays[0])).toBe("Comparing · 2 options");

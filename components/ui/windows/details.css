@@ -192,7 +192,7 @@
   justify-self: end;
   width: 30px;
 }
-.detail-entry {
+.detail-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -205,20 +205,20 @@
   font-size: 0.8125rem;
   text-align: left;
 }
-.detail-entry:hover {
+.detail-item:hover {
   background: var(--selected);
 }
-.detail-entry > :is(svg, .booking-mark) {
+.detail-item > :is(svg, .booking-mark) {
   flex: none;
   color: var(--muted);
 }
-.detail-entry strong {
+.detail-item strong {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 600;
 }
-.detail-entry > span:last-child {
+.detail-item > span:last-child {
   color: var(--muted);
   font-size: 0.75rem;
   text-align: right;
@@ -434,7 +434,7 @@
   .detail-box,
   .detail-icon,
   .detail-end,
-  .detail-entry {
+  .detail-item {
     min-height: 44px;
     font-size: 0.875rem;
   }

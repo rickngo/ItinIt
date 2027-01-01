@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Trip } from "../../lib/model";
-import { afterOwnEdits, applyItem, editName, mergeEdit, moveEntry, sentVersions } from "../../lib/planning";
+import { afterOwnEdits, applyItem, editName, mergeEdit, moveItem, sentVersions } from "../../lib/planning";
 import { blankItem } from "../../components/ui/items";
 import { sampleTrip } from "../../lib/sampleTrip";
 
@@ -11,7 +11,7 @@ const noted = (trip: Trip, notes: string) => {
   return next;
 };
 const visit = (trip: Trip) => trip.visits.find((v) => v.id === coffee)!;
-const moved = moveEntry(sampleTrip, coffee, { date: "2027-04-09", time: "20:00" });
+const moved = moveItem(sampleTrip, coffee, { date: "2027-04-09", time: "20:00" });
 const sent = new Set(sentVersions({ base: sampleTrip, next: moved }));
 
 test("an edit follows the traveler’s own earlier one, and both survive", () => {

@@ -7,7 +7,7 @@ type Start = Pick<SavedPanelProps, "focusField"> & Partial<Pick<SavedPanelProps,
 export function useSavedFocus({ focusField, focusVisits }: Start, fieldOpen: boolean) {
   const body = useRef<HTMLDivElement>(null);
   const problem = focusField === "error" && !fieldOpen && ".activity-problem button";
-  useWhenReady(problem || (focusVisits && ".detail-entry"), (part) =>
+  useWhenReady(problem || (focusVisits && ".detail-item"), (part) =>
     body.current?.querySelector<HTMLElement>(part)?.focus(),
   );
   return body;

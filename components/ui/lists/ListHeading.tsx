@@ -15,8 +15,8 @@ const opening = (create: HeadingProps["create"]) =>
 
 export function ListHeading({ title, action, disabled, create, children }: HeadingProps) {
   return (
-    <header className="shelf-heading collection-heading">
-      <div className="collection-title">
+    <header className="list-heading">
+      <div className="list-title">
         <h2>{title}</h2>
       </div>
       <button

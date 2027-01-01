@@ -41,7 +41,7 @@ export function ChoiceList({
             >
               <Icon size={18} aria-hidden="true" />
             </button>
-            <button type="button" className="detail-entry" onClick={() => open(id)}>
+            <button type="button" className="detail-item" onClick={() => open(id)}>
               <strong>{name}</strong>
               {note && <span>{note}</span>}
             </button>

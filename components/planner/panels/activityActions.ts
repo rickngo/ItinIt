@@ -1,5 +1,5 @@
 import { libraryItem, newId, type SavedActivity, type Trip, dateOf, zoneOf } from "@/lib/model";
-import { deleteEntry } from "@/lib/planning";
+import { deleteItem } from "@/lib/planning";
 import type { Selection } from "../../selection/selection";
 import type { ActivityActions } from "../../library/activityActions";
 import type { ActivityEdits } from "../../library/useActivityEdits";
@@ -35,7 +35,7 @@ export function activityActions({
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
     fill: (id, focus) => panels.switchTo({ kind: "details", id, visits: false, focus }),
     remove: async (id) => {
-      await persist(deleteEntry(trip, id));
+      await persist(deleteItem(trip, id));
       edits.discard(id);
       panels.closeItem(id);
     },

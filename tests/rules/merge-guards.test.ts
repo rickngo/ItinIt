@@ -6,7 +6,7 @@ import {
   foreseeEdit,
   keepMine,
   mergeEdit,
-  moveEntry,
+  moveItem,
   sameTrip,
   sentVersions,
 } from "../../lib/planning";
@@ -26,7 +26,7 @@ const empty = plan(lisbon("Merging"), "Old town", day, "09:00", { endTime: "13:0
 const old = empty.visits[0]!;
 const base = plan(empty, "Tram ride", day, "10:00", { endTime: "10:30", parentId: old.id });
 const tram = base.visits.find((v) => v.parentId)!;
-const later = moveEntry(base, old.id, { date: day, time: "14:00" });
+const later = moveItem(base, old.id, { date: day, time: "14:00" });
 const withoutOldTown = edited(base, (next) => {
   next.visits = next.visits.filter((v) => v.id !== old.id);
   delete next.visits[0]!.parentId;

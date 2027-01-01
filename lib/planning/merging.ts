@@ -1,7 +1,7 @@
 import {
   byId,
-  type Collection,
-  collections,
+  type RecordKind,
+  recordKinds,
   SkippedHourError,
   type Trip,
   validateTrip,
@@ -29,7 +29,7 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
   const next = joinModes(edits);
   const result = { ...structuredClone(latest) };
   for (const key of tripDetailKeys) if (base[key] !== next[key]) result[key] = next[key];
-  for (const key of collections) {
+  for (const key of recordKinds) {
     const rows = result[key] as RecordRow[];
     for (const id of changedRecords<RecordRow>(base[key], next[key])) {
       const mine = (next[key] as RecordRow[]).find((row) => row.id === id);
@@ -77,7 +77,7 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
     result[key] = next[key];
   }
   const joined = { base: edits.base, next: joinModes(edits) };
-  for (const key of collections) mergeRows(joined, key, result[key]);
+  for (const key of recordKinds) mergeRows(joined, key, result[key]);
   keepHours(result, latest);
   validateTrip(result);
   if (newOverlap(edits, result)) throw new EditConflict();
@@ -95,7 +95,7 @@ function orConflict<T>(settle: () => T): T {
 const comparable = (edits: Edits) => orConflict(() => onLatestClock(edits));
 const keepHours = (result: Trip, latest: Trip) => orConflict(() => settleClock(result, latest));
 
-function mergeRows({ base, next }: { base: Trip; next: Trip }, key: Collection, rows: RecordRow[]) {
+function mergeRows({ base, next }: { base: Trip; next: Trip }, key: RecordKind, rows: RecordRow[]) {
   const edits = byId<RecordRow>(next[key]);
   const before = byId<RecordRow>(base[key]);
   const places = new Map(rows.map((row, i) => [row.id, i]));
@@ -119,7 +119,7 @@ function mergeRows({ base, next }: { base: Trip; next: Trip }, key: Collection, 
   for (const added of next[key]) {
     if (before.has(added.id)) continue;
     if (places.has(added.id)) throw new EditConflict();
-    const prior = collections.flatMap((k): RecordRow[] => base[k]).find((row) => row.id === added.id);
+    const prior = recordKinds.flatMap((k): RecordRow[] => base[k]).find((row) => row.id === added.id);
     rows.push({ ...added, revision: prior ? prior.revision + 1 : 1 });
   }
 }

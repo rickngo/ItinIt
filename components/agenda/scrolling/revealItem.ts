@@ -8,7 +8,7 @@ export function revealItem(
   pinned: HTMLElement | null,
   alignDay: (box: HTMLElement, day: string) => HTMLElement | undefined,
 ) {
-  const selector = item ? `[data-ag-entry="${CSS.escape(region || item)}"]` : undefined;
+  const selector = item ? `[data-ag-item="${CSS.escape(region || item)}"]` : undefined;
   const match = selector
     ? (box.querySelector<HTMLElement>(`[data-ag-day="${day}"] ${selector}`) ??
       box.querySelector<HTMLElement>(selector))

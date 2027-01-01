@@ -37,4 +37,3 @@ export function useDayPosition(focusDay: string | undefined, onVisibleDay?: (day
   }
   return { moveTo, alignDay, follow, rememberClickedDay, clickedDay: () => clickedDay.current };
 }
-export type DayPosition = ReturnType<typeof useDayPosition>;

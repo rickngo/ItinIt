@@ -79,7 +79,7 @@
   visibility: hidden;
 }
 .activity-row[data-selecting="true"],
-.ag-board:has([aria-pressed]) [data-ag-entry] {
+.ag-board:has([aria-pressed]) [data-ag-item] {
   user-select: none;
 }
 .ag-board :is(.ag-chip-title, .ag-event-title)[aria-pressed="true"] {

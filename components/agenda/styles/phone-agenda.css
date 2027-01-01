@@ -146,13 +146,13 @@
   position: relative;
 }
 @media (hover: none) {
-  :is(.ag-board [data-ag-entry], [data-lift]) {
+  :is(.ag-board [data-ag-item], [data-lift]) {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
   }
 }
-.ag-board [data-ag-entry][data-lifted="true"] {
+.ag-board [data-ag-item][data-lifted="true"] {
   opacity: 0.35;
 }
 .ag-ghost {

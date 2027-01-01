@@ -166,15 +166,11 @@ test("names every icon on hover after a short delay, without moving anything", a
 
   const silent = () =>
     page.evaluate(() =>
-      [
-        ...document.querySelectorAll<SVGElement>(
-          "button svg, a svg, [data-ag-entry] svg, .library-swatch svg",
-        ),
-      ]
+      [...document.querySelectorAll<SVGElement>("button svg, a svg, [data-ag-item] svg, .library-swatch svg")]
         .filter((svg) => svg.checkVisibility() && !svg.closest(".library-swatch[aria-label]"))
         .filter((svg) => {
           const control = svg.closest<HTMLElement>("button, a");
-          const card = svg.closest("[data-ag-entry]");
+          const card = svg.closest("[data-ag-item]");
           return (
             !svg.closest("[data-hint]") &&
             !svg.closest("[role=img][aria-label]") &&
@@ -297,7 +293,7 @@ test("every tab puts its title, plus and search in the same place, and every pan
   page,
 }) => {
   await open(page);
-  const view = page.locator(".collection-view");
+  const view = page.locator(".section-view");
   const places: Record<string, unknown>[] = [];
   for (const [tab, plus] of [
     ["Activities", "New activity"],
@@ -307,7 +303,7 @@ test("every tab puts its title, plus and search in the same place, and every pan
     await button(page, tab).click();
     await expect(view.locator("h2").first()).toHaveText(tab);
     const action = (await view.getByRole("button", { name: plus, exact: true }).boundingBox())!;
-    const title = (await view.locator(".collection-title").first().boundingBox())!;
+    const title = (await view.locator(".list-title").first().boundingBox())!;
     const search = (await view.locator(".search-input").filter({ visible: true }).boundingBox())!;
     places.push({
       plus: [Math.round(action.x - title.x - title.width), action.y, action.width, action.height],

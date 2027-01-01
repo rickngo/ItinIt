@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import {
   addDays,
-  collections,
+  recordKinds,
   decodeTrip,
   type Leg,
   makeRange,
@@ -262,7 +262,7 @@ function withEveryNight() {
 test("a trip saved in format 3 opens in today’s words", async () => {
   const trip = withEveryNight();
   const { db, read } = await carryOver("_one_word_per_thing", thirdFormat(trip));
-  for (const list of collections)
+  for (const list of recordKinds)
     expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
   await db.close();
 });
@@ -290,7 +290,7 @@ test("a trip saved in format 5 opens after stay estimate columns are added", asy
   const trip = copyTrip(sampleTrip);
   trip.travelers = [{ ...newRow(trip, "member-" + uid(1)), name: "Kai" }];
   const { db, read } = await carryOver("_stay_estimates", { ...trip, schemaVersion: 5 });
-  for (const list of collections)
+  for (const list of recordKinds)
     expect(byId<{ id: string }>(read[list]), list).toEqual(byId<{ id: string }>(trip[list]));
   await db.close();
 });

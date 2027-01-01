@@ -144,7 +144,7 @@ export function ParentCard({
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- The button with its name does the same.
     <article
-      data-ag-entry={item.id}
+      data-ag-item={item.id}
       data-minute={start}
       className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.parentId === item.id ? " ag-over" : ""}`}
       data-held={held === item.id}

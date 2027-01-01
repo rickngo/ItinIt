@@ -12,7 +12,7 @@ import {
   newRow,
   type Trip,
 } from "../../lib/model";
-import { moveEntry, mergeEdit, applyItem, deleteEntry, updateTripDetails } from "../../lib/planning";
+import { moveItem, mergeEdit, applyItem, deleteItem, updateTripDetails } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 
 const notes = "Meet by the entrance";
@@ -52,8 +52,8 @@ const { startDate, endDate, timeZone } = spring();
 
 test("independent schedule edits merge and a stale edit of the same visit gets rejected", () => {
   const base = spring();
-  const a = moveEntry(base, "tea", { date: "2027-04-07", time: "10:00" });
-  const b = moveEntry(base, "museum", { date: "2027-04-08", time: "15:00" });
+  const a = moveItem(base, "tea", { date: "2027-04-07", time: "10:00" });
+  const b = moveItem(base, "museum", { date: "2027-04-08", time: "15:00" });
   const first = mergeEdit(base, a, base);
   const both = mergeEdit(base, b, first);
   expect(both.visits.map((v) => clockFields(v.time).date)).toEqual(["2027-04-07", "2027-04-08"]);
@@ -89,8 +89,8 @@ test("a visit stays in its separate plan through edits", () => {
   ])
     trip.visits.find((v) => v.id === id)!.pathId = pathId;
   const inPlan = (t: Trip, id: string) => t.visits.filter((v) => v.pathId === id);
-  let next = moveEntry(trip, "tea", { date: startDate, time: "14:00" });
-  next = moveEntry(next, "museum", { date: startDate, time: "14:00" });
+  let next = moveItem(trip, "tea", { date: startDate, time: "14:00" });
+  next = moveItem(next, "museum", { date: startDate, time: "14:00" });
   validateTrip(next);
   expect(
     agendaItems(next)
@@ -98,21 +98,21 @@ test("a visit stays in its separate plan through edits", () => {
       .map((i) => i.conflict),
   ).toEqual([false, false]);
   expect(agendaItems(next, "guest").map((i) => i.id)).toEqual(["tea"]);
-  const reassigned = moveEntry(next, "museum", { date: startDate, time: "14:00", pathId: "art" });
+  const reassigned = moveItem(next, "museum", { date: startDate, time: "14:00", pathId: "art" });
   validateTrip(reassigned);
   expect(agendaItems(reassigned, "guest").every((i) => isTimed(i) && i.conflict)).toBe(true);
   expect(inPlan(reassigned, "walk")).toEqual([]);
-  const repeat = moveEntry(next, trip.activities[0].id, { date: startDate, time: "15:00", pathId: "art" });
+  const repeat = moveItem(next, trip.activities[0].id, { date: startDate, time: "15:00", pathId: "art" });
   validateTrip(repeat);
   expect(inPlan(repeat, "art")).toHaveLength(2);
-  expect(() => validateTrip(moveEntry(next, "tea", { date: endDate, time: "14:00" }))).toThrow(
+  expect(() => validateTrip(moveItem(next, "tea", { date: endDate, time: "14:00" }))).toThrow(
     /within its separate plans/,
   );
   const tea = editableItems(next).find((i) => i.id === "tea")!;
   const shared = applyItem(next, { ...tea, pathId: null });
   validateTrip(shared);
   expect(agendaItems(shared).every((i) => isTimed(i) && i.conflict)).toBe(true);
-  const removed = deleteEntry(next, "tea");
+  const removed = deleteItem(next, "tea");
   validateTrip(removed);
   expect(inPlan(removed, "art")).toEqual([]);
 });
@@ -121,7 +121,7 @@ test("a placement cannot overwrite research and an anytime note follows only tha
   const base = spring();
   const research = base.activities[0];
   research.notes = "Shared research";
-  const first = moveEntry(base, research.id, { date: endDate });
+  const first = moveItem(base, research.id, { date: endDate });
   const idea = agendaItems(first).find((v) => v.kind === "idea")!;
   expect(idea.notes).toBe("");
   const edited = applyItem(first, {
@@ -130,7 +130,7 @@ test("a placement cannot overwrite research and an anytime note follows only tha
     activityNotes: "Stale research",
     notes: "Bring the passes",
   });
-  const converted = moveEntry(decodeTrip(edited), idea.id, { date: endDate, time: "11:00" });
+  const converted = moveItem(decodeTrip(edited), idea.id, { date: endDate, time: "11:00" });
   expect(converted.activities).toEqual(base.activities);
   expect(converted.visits.find((v) => v.id === idea.id)?.notes).toBe("Bring the passes");
   expect(converted.visits.find((v) => v.id === "tea")?.notes).toBe(notes);
@@ -139,8 +139,8 @@ test("a placement cannot overwrite research and an anytime note follows only tha
 test("moving a booking twice retains its first confirmed instant, reference and zone", () => {
   const trip = spring();
   trip.visits[0].bookings[0].reference = "FICTIONAL-42";
-  const first = moveEntry(trip, "tea", { date: "2027-04-07", time: "11:30" });
-  const second = moveEntry(first, "tea", { date: "2027-04-08", time: "16:00" });
+  const first = moveItem(trip, "tea", { date: "2027-04-07", time: "11:30" });
+  const second = moveItem(first, "tea", { date: "2027-04-08", time: "16:00" });
   expect(second.visits[0].bookings[0]).toMatchObject({
     ticketTime: trip.visits[0].time,
     reference: "FICTIONAL-42",

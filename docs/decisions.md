@@ -11,6 +11,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Travelers decide what moves.** Never rearrange the day or later days automatically, even when a gap shrinks or plans overlap. Show the overlap and let people keep it.
 - **ItinIt never changes a real reservation.** Moving or removing a booked plan asks first, always, and keeps the original date and time. Copies carry no booking.
 - **Nothing gets lost.** What somebody typed survives a failed save, a closed panel and a friend's edit. Undo covers only your own changes in the open page.
+- **A failed save takes back only the edits that build on it.** An unrelated edit made just after is still saved, because undoing it on screen had no reason.
 - **Desktop first for planning, the phone for the trip itself.** The phone is for checking what comes next, finding the way and small changes. It has [its own layout](../DESIGN.md#phones).
 - **What works today stays** unless Rick agrees to remove it.
 - **Lists start sorted from A to Z, and light or dark follows the device,** until somebody chooses otherwise, so that nothing depends on the order things were saved.

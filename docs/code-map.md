@@ -35,7 +35,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 
 | Folder | What |
 | --- | --- |
-| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels in groups, and each part takes only the groups it needs |
+| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together a hook each for the open trip, the screen, saving, the panels, adding, and what may interrupt. Each part takes only the groups it needs |
 | [agenda](../components/agenda/Agenda.tsx) | The calendar and the list. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
 | [library](../components/library/Sidebar.tsx) | Saved activities and places to stay, in the sidebar and in full, with their panels |
@@ -47,7 +47,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [feedback](../components/feedback/SendFeedback.tsx) | Reporting a problem or an idea, with a picture of the page |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link, the offline page and trips that can’t be opened |
-| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces. Look here before writing a new one |
+| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces. Look here before writing a new one. Every wait goes through [timers.ts](../components/ui/timers.ts) |
 
 The three largest folders are grouped:
 
@@ -68,7 +68,7 @@ The three largest folders are grouped:
 | agenda/motion | Showing which plans moved or changed |
 | agenda/scrolling | Which day and hour are in view |
 | agenda/separatePlans | Separate plans on the calendar |
-| ui/hooks | Listening for keys and presses, timers, measuring, loading, and what is kept on the device |
+| ui/hooks | Listening for keys and presses, measuring, loading, and what is kept on the device |
 | ui/windows | Dialogs, small windows, right-click menus, removals and hints |
 | ui/fields | Fields with suggestions, places, people and time zones |
 | ui/lists | Headings, filters, sorting and menus of lists |
@@ -86,14 +86,14 @@ The larger forms keep their steps in a file without a screen, such as [visitDraf
 
 ## What redraws
 
-A click must redraw only what it changes, also in a trip of 60 days. Days and rows are memoized, so pass them nothing that is new each time. [useSame](../components/ui/hooks/useSame.ts) keeps equal values, [useSteady](../components/ui/hooks/useSteady.ts) keeps handlers for events, and [useFar](../components/ui/hooks/useFar.ts) lets the browser skip what is far off screen.
+A click must redraw only what it changes, also in a trip of 60 days. Days and rows are memoized, so pass them nothing that is new each time. [dayMemo](../components/agenda/days/dayMemo.ts) compares what the calendar gives each day, [useSteady](../components/ui/hooks/useSteady.ts) keeps handlers for events, and [useFar](../components/ui/hooks/useFar.ts) lets the browser skip what is far off screen.
 
 ## How an edit is saved
 
 1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/saving/useTripSaves.ts), which asks any questions first.
-2. The change shows at once and joins a queue, [useSaveQueue](../components/planner/saving/useSaveQueue.ts).
+2. The change shows at once and joins [the save queue](../components/planner/saving/saveQueue.ts).
 3. The app sends [only what changed](../lib/planning/changes.ts). [The API route](../app/api/trips/saveTrip.ts) passes it to the database, which checks access and the rules and writes only that. When others changed something it depends on, the route asks for the whole edit and [merges both](../lib/planning/merging.ts).
-4. If the save fails, the change is taken back. A form returns, and a line or a drag offers Retry in a message.
+4. If the save fails, the change is taken back, with the waiting changes that build on it. The others are still saved. A form returns, and a line or a drag offers Retry in a message.
 
 ## Styles
 

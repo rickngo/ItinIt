@@ -14,7 +14,7 @@ function useFocusAfter(active: boolean) {
       if (document.activeElement !== document.body) return;
       document
         .querySelector<HTMLButtonElement>(
-          ".collection-view .select-plans, .itinerary:not([hidden]) .select-plans",
+          ".section-view .select-plans, .itinerary:not([hidden]) .select-plans",
         )
         ?.focus();
     };

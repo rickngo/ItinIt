@@ -369,7 +369,7 @@ test("a new parent activity appears on the calendar at its time, without a regio
   await click(/^Add/, (await panel()).querySelector("footer")!);
   await noPanel();
   const parent = (await read()).visits.find((v) => v.holds && v.id !== "explore-gion")!;
-  expect(column(tuesday).querySelector(`.ag-region[data-ag-entry="${parent.id}"]`)).not.toBeNull();
+  expect(column(tuesday).querySelector(`.ag-region[data-ag-item="${parent.id}"]`)).not.toBeNull();
 });
 
 test("something inside a parent activity isn't offered to be a parent itself", async () => {

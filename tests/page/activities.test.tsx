@@ -44,7 +44,7 @@ import {
 
 const state = () => document.querySelector(".save-state");
 const visits = async () =>
-  [...(await panel()).querySelectorAll(".detail-entry")].map((visit) => visit.getAttribute("aria-label"));
+  [...(await panel()).querySelectorAll(".detail-item")].map((visit) => visit.getAttribute("aria-label"));
 
 test("an idea found on another day keeps its details when it is planned, moved and planned again", async () => {
   await open();
@@ -303,7 +303,7 @@ test("an activity can be named and canceled, and deleting it asks first", async 
   await fill("Name", "Garden tour", await popup());
   await click("More details", await popup());
   await click("Cancel", await panel());
-  expect(document.querySelector(".activity-collection")!.textContent).not.toContain("Garden tour");
+  expect(document.querySelector(".activity-page")!.textContent).not.toContain("Garden tour");
   await quick("Garden tour");
   await openRow("Garden tour");
   await rename("");
@@ -315,7 +315,7 @@ test("an activity can be named and canceled, and deleting it asks first", async 
   await click("Delete from library");
   await click("Delete", await dialog());
   await waitFor(() =>
-    expect(document.querySelector(".activity-collection")!.textContent).not.toContain("Garden tour"),
+    expect(document.querySelector(".activity-page")!.textContent).not.toContain("Garden tour"),
   );
   expect((await read()).activities.some((a) => a.name === "Garden tour")).toBe(false);
 });

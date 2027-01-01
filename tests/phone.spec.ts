@@ -15,7 +15,7 @@ const visit = (page: Page, name: string) =>
   page.locator(".ag-scroll").getByRole("button", { name: new RegExp("^" + name + ",") });
 const card = (page: Page, name: string) =>
   page
-    .locator(".ag-scroll [data-ag-entry]")
+    .locator(".ag-scroll [data-ag-item]")
     .filter({ has: page.getByRole("button", { name: new RegExp("^" + name + ",") }) })
     .last();
 const strip = (page: Page) => page.getByRole("navigation", { name: "Days" });
@@ -355,7 +355,7 @@ test("a trip with several travelers fits in the header", async ({ page }) => {
 test("a tap opens a parent activity whose name is covered", async ({ page }) => {
   await open(page);
   await choose(page, "Three days");
-  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  const parent = page.locator('[data-ag-item="explore-gion"]');
   await parent.getByRole("button", { name: "Details for Explore Gion" }).tap();
   await expect(sheet(page).getByRole("heading", { name: "Explore Gion" })).toBeVisible();
   await expect(sheet(page).getByText("Possible stop")).toBeVisible();

@@ -16,7 +16,7 @@ const neutral = ".ag-separate-plans, .ag-separate-plans-list, .ag-stays .ag-chip
 const ringed = ':is(.ag-event, .ag-region, .ag-chip):not([data-held="true"])';
 
 function cards(board: HTMLElement | null, id: string) {
-  return [...(board?.querySelectorAll<HTMLElement>(`[data-ag-entry="${CSS.escape(id)}"]`) ?? [])];
+  return [...(board?.querySelectorAll<HTMLElement>(`[data-ag-item="${CSS.escape(id)}"]`) ?? [])];
 }
 
 function highlight(card: HTMLElement, delay = 0) {

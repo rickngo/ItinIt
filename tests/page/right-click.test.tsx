@@ -178,7 +178,7 @@ const sidebarRow = (name: string) =>
   });
 const inList = (kind: "activity" | "stay" | "transport") =>
   waitFor(() => {
-    const place = `.collection-view [data-${kind}]`;
+    const place = `.section-view [data-${kind}]`;
     const found = document.querySelector<HTMLElement>(`${place} button:enabled, ${place}:enabled`);
     if (!found) throw Error("No " + kind);
     return found;
@@ -260,7 +260,7 @@ test("the browser keeps its own menu in fields and while selecting", async () =>
   await open();
   await click("Activities");
   await row(kiyomizu);
-  expect(fireEvent.contextMenu(document.querySelector(".collection-view input")!, { button: 2 })).toBe(true);
+  expect(fireEvent.contextMenu(document.querySelector(".section-view input")!, { button: 2 })).toBe(true);
   await click("Select");
   expect(fireEvent.contextMenu(await row(kiyomizu), { button: 2 })).toBe(true);
   expect(menu()).toBeNull();

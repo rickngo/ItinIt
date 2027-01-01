@@ -99,7 +99,7 @@ test("Select all takes only the rows that are shown", async () => {
   await choose("Group", "Region");
   await foldAll("Collapse all");
   await user.click(groups()[0]);
-  await click("Select", document.querySelector<HTMLElement>(".activity-collection")!);
+  await click("Select", document.querySelector<HTMLElement>(".activity-page")!);
   await click("Select all shown");
   await screen.findByText("3 selected");
   await user.click(groups()[0]);
@@ -119,8 +119,8 @@ test("Select all takes only the rows that are shown", async () => {
 
 test("only what a search shows counts as selected, and is all that gets edited", async () => {
   await start();
-  const collection = document.querySelector<HTMLElement>(".activity-collection")!;
-  await click("Select", collection);
+  const page = document.querySelector<HTMLElement>(".activity-page")!;
+  await click("Select", page);
   await click("Select all shown");
   await screen.findByText(names().length + " selected");
   await search("Kamo");
@@ -216,7 +216,7 @@ test("a new activity stays on top until dismissed, even when it matches nothing"
   await quick("Tea ceremony");
   expect(names()).toEqual(["Tea ceremony", "Pottery lesson", "Evening on the Kamo River"]);
   expect(screen.getAllByText("Outside current filters")).toHaveLength(2);
-  await click("Select", document.querySelector<HTMLElement>(".activity-collection")!);
+  await click("Select", document.querySelector<HTMLElement>(".activity-page")!);
   await click("Select all shown");
   await screen.findByText("1 selected");
   expect((await row("Tea ceremony")).dataset.selected).toBe("false");
@@ -269,8 +269,7 @@ test("a choice that can't be stored stays for the visit and can be retried, with
     throw Error("Device full");
   };
   await choose("Group", "Region");
-  const alert = () =>
-    within(document.querySelector<HTMLElement>(".activity-collection")!).queryByRole("alert");
+  const alert = () => within(document.querySelector<HTMLElement>(".activity-page")!).queryByRole("alert");
   await says(alert, /save grouping/);
   expect(groups()[0].textContent).toBe("Arashiyama 3");
   await click("Retry");

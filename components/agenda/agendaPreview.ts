@@ -19,11 +19,11 @@ import {
 } from "@/lib/model";
 import {
   applyItem,
-  moveEntry,
+  moveItem,
   moveSeparatePlans,
   resizeSeparatePlans,
   visitsInSeparatePlans,
-  startEntry,
+  startItem,
 } from "@/lib/planning";
 import { message } from "../ui/message";
 import { quickItem } from "../visits/quickItems";
@@ -55,7 +55,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
       const edge = change.start === undefined ? "end" : "start";
       const time = minuteTime(sure(change[edge]));
       if (!source) next = resizeSeparatePlans(trip, change.id, time, edge);
-      else if (edge === "start") next = startEntry(trip, change.id, time);
+      else if (edge === "start") next = startItem(trip, change.id, time);
       else if (source.kind !== "leg") next = applyItem(trip, { ...source, endTime: time });
     } else if (id === QUICK_ITEM) {
       const item = quickItem(change.day, minuteTime(change.minute), "Quick item", change.parentId);
@@ -70,7 +70,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
         zoneOf(change.day),
       );
     } else if (id) {
-      next = moveEntry(trip, id, {
+      next = moveItem(trip, id, {
         date: dateOf(change.day),
         zone: zoneOf(change.day),
         time: minuteTime(change.minute),

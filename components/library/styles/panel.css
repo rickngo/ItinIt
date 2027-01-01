@@ -38,7 +38,7 @@
   min-height: 32px;
 }
 .activity-problem,
-.activity-collection .activity-error {
+.activity-page .activity-error {
   color: var(--alert);
 }
 .activity-problem {
@@ -172,7 +172,7 @@
   .activity-toolbar .columns-toggle {
     display: none;
   }
-  .shelf-heading small {
+  .list-heading small {
     order: 1;
     width: 100%;
   }

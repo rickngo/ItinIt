@@ -5,13 +5,12 @@ export const separatePlansCard = (inside: Element, id: string) =>
   inside
     .closest("[data-ag-day]")
     ?.querySelector<HTMLElement>(
-      `.ag-separate-plans[data-ag-entry="${CSS.escape(id)}"], .ag-separate-plans-list[data-ag-entry="${CSS.escape(id)}"]`,
+      `.ag-separate-plans[data-ag-item="${CSS.escape(id)}"], .ag-separate-plans-list[data-ag-item="${CSS.escape(id)}"]`,
     ) ?? undefined;
 
 function bare(card: HTMLElement) {
   const copy = card.cloneNode(true) as HTMLElement;
-  for (const name of ["data-ag-entry", "data-held", "data-transport", "data-side"])
-    copy.removeAttribute(name);
+  for (const name of ["data-ag-item", "data-held", "data-transport", "data-side"]) copy.removeAttribute(name);
   copy
     .querySelectorAll(".ag-resize, .ag-separate-plans > .ag-separate-plans-header, .ag-separate-plans-others")
     .forEach((part) => part.remove());

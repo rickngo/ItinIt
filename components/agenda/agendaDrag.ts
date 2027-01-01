@@ -1,7 +1,7 @@
 import type { DragEvent } from "react";
 
 export const ACTIVITY_DRAG_TYPE = "application/x-itinit-activity";
-export const ITEM_DRAG_TYPE = "application/x-itinit-entry";
+export const ITEM_DRAG_TYPE = "application/x-itinit-item";
 export const DRAFT_DRAG_TYPE = "application/x-itinit-draft";
 export const TRANSPORT_DRAG_TYPE = "application/x-itinit-transport";
 export const QUICK_ITEM = "quick-item";

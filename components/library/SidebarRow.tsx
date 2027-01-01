@@ -98,7 +98,7 @@ export const SidebarRow = memo(function SidebarRow({
     </button>
   );
   return (
-    <div className="library-entry" data-activity={a.id} data-occurrence={occurrence?.id}>
+    <div className="library-item" data-activity={a.id} data-occurrence={occurrence?.id}>
       <div
         className="interest-row"
         onPointerLeave={() => setPressed(false)}

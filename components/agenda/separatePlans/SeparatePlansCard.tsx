@@ -114,7 +114,7 @@ export function SeparatePlansCard({
     <div
       ref={card}
       className="ag-separate-plans"
-      data-ag-entry={separatePlans.id}
+      data-ag-item={separatePlans.id}
       onContextMenu={(event) => onMenu(event, { kind: "separatePlans", id: separatePlans.id })}
       data-minute={start}
       data-side={side}

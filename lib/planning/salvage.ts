@@ -3,8 +3,8 @@ import {
   applyTravelClock,
   checkRecords,
   clockFields,
-  type Collection,
-  collections,
+  type RecordKind,
+  recordKinds,
   formatDate,
   hoursLabel,
   isCalendarDate,
@@ -62,7 +62,7 @@ const readable = z.object({
 });
 type Readable = z.infer<typeof readable>;
 
-const kinds: Record<Collection, string> = {
+const kinds: Record<RecordKind, string> = {
   activities: "Activity",
   modes: "Kind of transport",
   dayIdeas: "Activity",
@@ -90,7 +90,7 @@ function when({ time, checkIn, checkOut, day, placement, legs }: Readable) {
   return onDay(day ?? placement?.date ?? first?.pending?.date);
 }
 
-function describe(kind: Collection, row: unknown, activities: Readable[]): DamagedPlan | undefined {
+function describe(kind: RecordKind, row: unknown, activities: Readable[]): DamagedPlan | undefined {
   const plan = readable.safeParse(row).data;
   if (!plan) return;
   const about = [plan.activityId, plan.plan?.activityId, ...plan.options.map((o) => o.activityId)]
@@ -112,7 +112,7 @@ function describe(kind: Collection, row: unknown, activities: Readable[]): Damag
 }
 
 const kindOf = (trip: Trip, record: RecordRow) =>
-  collections.find((kind) => (trip[kind] as RecordRow[]).includes(record));
+  recordKinds.find((kind) => (trip[kind] as RecordRow[]).includes(record));
 
 /** What belonged to a plan that is left out stays on the itinerary by itself. */
 function detach(trip: Trip) {
@@ -139,8 +139,8 @@ function brokenRecord(trip: Trip): RecordRow | Trip | undefined {
 const plans = ["dayIdeas", "visits", "stays", "transport", "separatePlans"] as const;
 
 const document = z
-  .looseObject(Object.fromEntries(collections.map((kind) => [kind, z.array(z.unknown())])))
-  .transform((value) => value as Record<string, unknown> & Record<Collection, unknown[]>);
+  .looseObject(Object.fromEntries(recordKinds.map((kind) => [kind, z.array(z.unknown())])))
+  .transform((value) => value as Record<string, unknown> & Record<RecordKind, unknown[]>);
 
 /** Without damaged transport, the plans around it can be on another clock. They keep their hours. */
 function onItsClock(trip: Trip): Trip {
@@ -169,14 +169,14 @@ export function salvageTrip(value: unknown): Salvaged | undefined {
   if (!saved) return;
   const activities = saved.activities.flatMap((row) => readable.safeParse(row).data ?? []);
   const damaged: DamagedPlan[] = [];
-  function leaveOut(kind: Collection, row: unknown) {
+  function leaveOut(kind: RecordKind, row: unknown) {
     const plan = kind === "travelers" ? undefined : describe(kind, row, activities);
     if (plan) damaged.push(plan);
     return !!plan;
   }
 
   const sound: Record<string, unknown> = { ...saved };
-  for (const kind of collections) {
+  for (const kind of recordKinds) {
     const rule = tripSchema.shape[kind].element;
     const broken = saved[kind].filter((row) => !rule.safeParse(row).success);
     if (!broken.every((row) => leaveOut(kind, row))) return;

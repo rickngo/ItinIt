@@ -30,7 +30,7 @@ export default function ActivityPanel(props: SavedPanelProps) {
               <li key={visit.id}>
                 <button
                   type="button"
-                  className="detail-entry"
+                  className="detail-item"
                   aria-label={"Open visit · " + label + (bookedActivity(visit, id) ? " · Booked" : "")}
                   onClick={() => edit(visit)}
                 >

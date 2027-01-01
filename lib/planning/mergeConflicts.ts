@@ -1,8 +1,8 @@
 import {
   byId,
   agendaItems,
-  type Collection,
-  collections,
+  type RecordKind,
+  recordKinds,
   ideaPeople,
   isTimed,
   type RecordRow,
@@ -31,7 +31,7 @@ export function reviewIsStale({ base, latest }: Edits, reviewed: string[]) {
     for (const visit of trip.visits) if (visit.parentId && ids.has(visit.parentId)) needed.add(visit.id);
     for (const { id, placement } of trip.dayIdeas)
       if (placement.kind === "parent" && ids.has(placement.parentId)) needed.add(id);
-    return collections.map((key) => sortById((trip[key] as RecordRow[]).filter((row) => needed.has(row.id))));
+    return recordKinds.map((key) => sortById((trip[key] as RecordRow[]).filter((row) => needed.has(row.id))));
   };
   return ids.size > 0 && stable(snapshot(base)) !== stable(snapshot(latest));
 }
@@ -72,7 +72,7 @@ export function peopleConflict({ base, next, latest }: Edits) {
 }
 
 export function clockConflict({ base, next, latest }: Edits) {
-  const added = (key: Collection) =>
+  const added = (key: RecordKind) =>
     latest[key].some((row) => !base[key].some((previous) => previous.id === row.id));
   return (
     base.timeZone !== latest.timeZone ||

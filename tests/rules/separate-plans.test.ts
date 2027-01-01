@@ -18,7 +18,7 @@ import {
   changeAttendance,
   arrangePlans,
   joinPlans,
-  moveEntry,
+  moveItem,
   mergeEdit,
   moveSeparatePlans,
   planSeparately,
@@ -102,7 +102,7 @@ test("copy keeps the original reservation and never copies its private details",
   expect(view(added, "Bea", other.id)).toHaveLength(0);
 });
 
-test("crossing visits stay shared unless explicitly reassigned, nested outings remain intact", () => {
+test("crossing visits stay shared unless explicitly reassigned, parent activities remain intact", () => {
   const period = { ...plan, time: time("11:00", "17:00") };
   const shared = planSeparately(trip, period);
   expect(view(shared, ids[0], temple.id)).toMatchObject([{ crossing: true, unusualAttendance: true }]);
@@ -226,7 +226,7 @@ test("a visit after midnight stays with its evening when what it belongs to move
     [inside, night.visits.at(-1)!.id],
   ] as const) {
     const to = (date: string, time: string) =>
-      from === apart ? moveSeparatePlans(from, id, date, time) : moveEntry(from, id, { date, time });
+      from === apart ? moveSeparatePlans(from, id, date, time) : moveItem(from, id, { date, time });
     expect(shown(to("2027-04-06", "22:00"))).toMatchObject({ date: "2027-04-06", time: "24:30" });
     expect(shown(to("2027-04-06", "20:00"))).toMatchObject({ date: "2027-04-06", time: "22:30" });
   }

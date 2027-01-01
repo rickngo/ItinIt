@@ -13,12 +13,12 @@ import {
 import {
   applyItem,
   keepQuickItem,
-  moveEntry,
+  moveItem,
   moveSeparatePlans,
   personalEdit,
   resizeSeparatePlans,
   shareOutside,
-  startEntry,
+  startItem,
 } from "@/lib/planning";
 import { quickItem } from "../../visits/quickItems";
 import type { Retry } from "../header/useNotices";
@@ -77,7 +77,7 @@ export function calendarEdits({
     try {
       const { next } = repeated({
         base: trip,
-        next: moveEntry(trip, id, {
+        next: moveItem(trip, id, {
           date: dateOf(day),
           zone: zoneOf(day),
           time,
@@ -119,7 +119,7 @@ export function calendarEdits({
     let retry: Retry | undefined;
     try {
       const next =
-        "start" in edge ? startEntry(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
+        "start" in edge ? startItem(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
       shareOutside(next, id);
       validateTrip(next);
       retry = () => resize(id, edge);

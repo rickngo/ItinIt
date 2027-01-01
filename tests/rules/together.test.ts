@@ -11,7 +11,7 @@ import {
   validateTrip,
 } from "../../lib/model";
 import {
-  deleteEntry,
+  deleteItem,
   foreseeEdit,
   keepMine,
   type LegPlan,
@@ -66,9 +66,7 @@ test("friends in two separate plans don't stop each other", () => {
   const undone = reverseEdit(personalEdit(apart, mine)!, both);
   expect(named(undone, "Tea house")).toBeUndefined();
   expect(named(undone, "Ramen")!.pathId).toBe(there);
-  expect(
-    named(mergeEdit(mine, deleteEntry(mine, named(mine, "Tea house")!.id), both), "Ramen"),
-  ).toBeDefined();
+  expect(named(mergeEdit(mine, deleteItem(mine, named(mine, "Tea house")!.id), both), "Ramen")).toBeDefined();
 });
 
 test("keeping mine leaves a friend's new visit in its plan, or gives it to everyone once that plan ended", () => {

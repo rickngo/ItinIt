@@ -33,24 +33,24 @@
   color: var(--muted);
   font-weight: 500;
 }
-.activity-collection .placement > svg {
+.activity-page .placement > svg {
   vertical-align: -2px;
   margin-right: 3px;
 }
-.activity-collection .placement[data-planned="true"] {
+.activity-page .placement[data-planned="true"] {
   color: var(--action);
   font-weight: 600;
 }
-.activity-collection .placement[data-planned="false"] {
+.activity-page .placement[data-planned="false"] {
   color: var(--muted);
 }
 
 @media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
-  .activity-collection .activity-controls {
+  .activity-page .activity-controls {
     border: 0;
     padding-bottom: 12px;
   }
-  .activity-collection .activity-toolbar {
+  .activity-page .activity-toolbar {
     gap: 10px;
     margin-top: 15px;
   }
@@ -134,7 +134,7 @@
     justify-content: end;
   }
   @container (max-width: 930px) {
-    .activity-collection .activity-scroll {
+    .activity-page .activity-scroll {
       padding-inline: 10px;
       --duration-width: 78px;
       --interest-width: 83px;
@@ -156,7 +156,7 @@
     .activity-head > .head-name {
       gap: 4px;
     }
-    .activity-collection .activity-toolbar {
+    .activity-page .activity-toolbar {
       gap: 5px;
     }
     .activity-toolbar > .search-input {

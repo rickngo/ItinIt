@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Collection, decodeTrip, type TimeRange, type Trip, validateTrip } from "../../lib/model";
+import { type RecordKind, decodeTrip, type TimeRange, type Trip, validateTrip } from "../../lib/model";
 import { salvageTrip } from "../../lib/planning";
 import { everyDetail } from "../everyDetail";
 
@@ -14,7 +14,7 @@ function broken(change: (trip: Trip) => void) {
   return salvageTrip(saved);
 }
 const put = (record: object, fields: Fields) => void Object.assign(record, fields);
-const of = <K extends Collection>(trip: Trip, kind: K, id: string) =>
+const of = <K extends RecordKind>(trip: Trip, kind: K, id: string) =>
   (trip[kind] as Trip[K][number][]).find((r) => r.id === id)!;
 const late = (record: { time: TimeRange }) => put(record, { time: years(record.time) });
 const ids = (trip: Trip, kind: "visits" | "stays" | "transport" | "dayIdeas" | "separatePlans") =>

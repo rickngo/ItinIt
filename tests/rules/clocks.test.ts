@@ -16,7 +16,7 @@ import {
   type Trip,
   zoneForClock,
 } from "../../lib/model";
-import { type LegPlan, mergeEdit, moveEntry, saveTransport, updateTripDetails } from "../../lib/planning";
+import { type LegPlan, mergeEdit, moveItem, saveTransport, updateTripDetails } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { plan } from "../trips";
 
@@ -190,13 +190,13 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
   }
 
   const existing = sampleTrip.visits[0];
-  const moved = moveEntry(sampleTrip, existing.id, { date: sampleTrip.startDate, time: "18:00" });
+  const moved = moveItem(sampleTrip, existing.id, { date: sampleTrip.startDate, time: "18:00" });
   expect(() => mergeEdit(sampleTrip, moved, saved)).toThrow(/Someone else changed/);
   expect(() => mergeEdit(sampleTrip, rezoned, mergeEdit(sampleTrip, moved, sampleTrip))).toThrow(
     /Someone else changed/,
   );
 
-  const added = moveEntry(sampleTrip, sampleTrip.activities[0].id, {
+  const added = moveItem(sampleTrip, sampleTrip.activities[0].id, {
     date: sampleTrip.startDate,
     time: "18:00",
   });

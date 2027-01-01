@@ -20,9 +20,9 @@ import {
   changeSelection,
   type LegPlan,
   saveTransport,
-  startEntry,
+  startItem,
   travelerPlans,
-  moveEntry,
+  moveItem,
   changeNight,
 } from "../../lib/planning";
 import { moveRange } from "../../lib/planning/clocks";
@@ -136,7 +136,7 @@ test("a late stop keeps its evening when its parent activity moves", () => {
   let trip = plan(empty(), "Night out", day, "21:00", { endTime: "26:00", holds: true });
   const parent = trip.visits[0]!.id;
   trip = plan(trip, "Karaoke", day, "24:30", { endTime: "25:30", parentId: parent });
-  const moved = moveEntry(trip, parent, { date: "2027-04-07", time: "21:30" });
+  const moved = moveItem(trip, parent, { date: "2027-04-07", time: "21:30" });
   const stop = named(moved, "Karaoke");
   expect(stop).toMatchObject({ time: expect.stringMatching(/^(25|01):00$/) });
   expect(clockFields(moved.visits.find((v) => v.id === stop.id)!.time).time).toBe("25:00");
@@ -145,7 +145,7 @@ test("a late stop keeps its evening when its parent activity moves", () => {
 test("a new start of a booked plan keeps the time on its ticket", () => {
   const trip = plan(empty(), "Show", day, "19:00", { endTime: "21:00", booked: true });
   const { id } = trip.visits[0]!;
-  const later = startEntry(trip, id, "19:30");
+  const later = startItem(trip, id, "19:30");
   expect(visit(later, id)).toMatchObject({ time: "19:30", endTime: "21:00" });
   expect(clockFields(later.visits[0]!.bookings[0]!.ticketTime!).time).toBe("19:00");
 });

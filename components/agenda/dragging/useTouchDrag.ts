@@ -143,11 +143,11 @@ export function useTouchDrag(
     const free = target.closest<HTMLElement>("[data-separate-plans]")?.dataset.separatePlans;
     const card =
       saved ??
-      target.closest<HTMLElement>("[data-ag-entry]") ??
+      target.closest<HTMLElement>("[data-ag-item]") ??
       (free ? separatePlansCard(target, free) : undefined);
     if (!canMove || !card || resizeRef.current || target.closest(".ag-resize, .ag-stay-checkout")) return;
     if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
-    const plan = [...items, ...trip.separatePlans].find((row) => row.id === card.dataset.agEntry);
+    const plan = [...items, ...trip.separatePlans].find((row) => row.id === card.dataset.agItem);
     if (!saved && (!plan || guests.has(plan.id))) return;
     const id = saved ? sure(saved.dataset.liftId) : sure(plan).id;
     const kind = saved ? (saved.dataset.lift as "activity" | "transport") : "plan";
@@ -214,7 +214,7 @@ export function useTouchDrag(
   }, [scrollRef]);
 
   useOutsidePress(
-    (target) => !!target.closest(`[data-ag-entry="${CSS.escape(held ?? "")}"]`),
+    (target) => !!target.closest(`[data-ag-item="${CSS.escape(held ?? "")}"]`),
     (target) => {
       swallow.current = !!target.closest(".ag-scroll");
       hold(undefined);

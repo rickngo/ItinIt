@@ -93,10 +93,10 @@
     box-shadow: var(--shadow-side-sheet);
   }
   .activity-controls .activity-toolbar > .search-input,
-  .collection-view .list-tools > .search-input {
+  .section-view .list-tools > .search-input {
     flex: 1 1 150px;
   }
-  .collection-view :is(.activity-toolbar, .list-tools) > .view-menu-button {
+  .section-view :is(.activity-toolbar, .list-tools) > .view-menu-button {
     flex: none;
     padding-inline: 9px;
   }

@@ -18,7 +18,7 @@ export function useExpandingCardNames(person: (id: string) => ReactNode) {
   useTooltip(element, panel, !!shown.name, close, "over", shown.name + shown.people);
 
   const card = (target: EventTarget | null) =>
-    target instanceof Element ? target.closest<HTMLElement>("[data-ag-entry], [data-people]") : null;
+    target instanceof Element ? target.closest<HTMLElement>("[data-ag-item], [data-people]") : null;
   function expand(target: EventTarget | null) {
     const people = card(target)?.dataset.people ?? "";
     const label = card(target)?.querySelector<HTMLElement>("[data-name]");

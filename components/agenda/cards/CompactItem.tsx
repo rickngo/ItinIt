@@ -79,7 +79,7 @@ export function CompactItem({
     <div
       className={`ag-chip ag-${item.category}`}
       style={itemColor(agenda, item)}
-      data-ag-entry={time ? undefined : item.id}
+      data-ag-item={time ? undefined : item.id}
       data-people={people?.join(" ")}
       data-lifted={lifted === item.id}
       onContextMenu={(event) => onMenu(event, { kind: "item", id: item.id })}

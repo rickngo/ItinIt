@@ -3,10 +3,10 @@ import { agendaItems, clockFields, type Trip, validateTrip } from "../../lib/mod
 import {
   applyItem,
   changeSelection,
-  deleteEntry,
+  deleteItem,
   editActivities,
   keepQuickItem,
-  moveEntry,
+  moveItem,
   personalEdit,
   removePlan,
   reverseEdit,
@@ -22,18 +22,18 @@ const walks = (trip: Trip) => editableItems(trip).filter((item) => item.title ==
 test("a quick item keeps its mark while it moves, and goes with its place on the itinerary", () => {
   const trip = quick(lisbon("Quick"));
   const [walk] = walks(trip);
-  const moved = moveEntry(trip, walk!.id, { date: second, time: "12:00" });
+  const moved = moveItem(trip, walk!.id, { date: second, time: "12:00" });
   const anytime = applyItem(moved, { ...walks(moved)[0]!, time: null, endTime: null, kind: "idea" });
   expect(walks(anytime)).toMatchObject([{ kind: "idea", date: second, itineraryOnly: true }]);
   for (const planned of [trip, moved, anytime]) {
-    const removed = deleteEntry(planned, walk!.id);
+    const removed = deleteItem(planned, walk!.id);
     expect([removed.activities, removed.visits, removed.dayIdeas]).toEqual([[], [], []]);
   }
 });
 
 test("undoing the removal of a quick item brings back all of it", () => {
   const trip = quick(lisbon("Quick"), { notes: "Along the river" });
-  const removed = deleteEntry(trip, walks(trip)[0]!.id);
+  const removed = deleteItem(trip, walks(trip)[0]!.id);
   const back = reverseEdit(personalEdit(trip, removed)!, removed);
   expect(walks(back)).toMatchObject([{ notes: "Along the river", itineraryOnly: true }]);
 });
@@ -55,7 +55,7 @@ test("a quick item saved as an activity stays in the lists after its visit is go
   const [walk] = walks(trip);
   const kept = keepQuickItem(trip, walk!.activityId!);
   expect(kept.visits).toEqual(trip.visits);
-  expect(deleteEntry(kept, walk!.id).activities).toMatchObject([{ name: "Walk" }]);
+  expect(deleteItem(kept, walk!.id).activities).toMatchObject([{ name: "Walk" }]);
   expect(kept.activities[0]).not.toHaveProperty("itineraryOnly");
 });
 

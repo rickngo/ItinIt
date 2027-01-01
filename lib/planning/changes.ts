@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { byId, type Collection, collections, type RecordRow, type Trip } from "../model";
+import { byId, type RecordKind, recordKinds, type RecordRow, type Trip } from "../model";
 import { id, tripSchema } from "../model/schema";
 import { tripDetailKeys } from "./clocks";
 import { changedRecords, sortById, stable } from "./records";
@@ -11,7 +11,7 @@ export const tripChange = z.object({
     .pick({ title: true, destination: true, startDate: true, endDate: true, timeZone: true })
     .partial(),
   records: z.partialRecord(
-    z.enum(collections),
+    z.enum(recordKinds),
     z.object({ saved: z.array(z.looseObject({ id })), removed: z.array(id) }),
   ),
 });
@@ -22,7 +22,7 @@ export function changeOf({ base, next }: Edit): TripChange {
     tripDetailKeys.filter((key) => base[key] !== next[key]).map((key) => [key, next[key]]),
   );
   const records: TripChange["records"] = {};
-  for (const key of collections) {
+  for (const key of recordKinds) {
     const changed = changedRecords<RecordRow>(base[key], next[key]);
     if (!changed.size) continue;
     const saved = (next[key] as RecordRow[]).filter((row) => changed.has(row.id));
@@ -39,7 +39,7 @@ export const tripNews = z.object({
   changed: z.array(id),
   news: z.looseObject({
     id,
-    ...(Object.fromEntries(collections.map((key) => [key, rows])) as Record<Collection, typeof rows>),
+    ...(Object.fromEntries(recordKinds.map((key) => [key, rows])) as Record<RecordKind, typeof rows>),
   }),
 });
 type TripNews = z.infer<typeof tripNews>;
@@ -47,14 +47,14 @@ type TripNews = z.infer<typeof tripNews>;
 /** The news that turns one version of a trip into another, also where only a record's revision differs. */
 export function newsBetween(base: Trip, next: Trip): Omit<TripNews, "since"> {
   const changed: string[] = [];
-  const lists = collections.map((key) => {
+  const lists = recordKinds.map((key) => {
     const before = new Map((base[key] as RecordRow[]).map((row) => [row.id, stable(row)]));
     const saved = (next[key] as RecordRow[]).filter((row) => before.get(row.id) !== stable(row));
     const left = new Set(next[key].map((row) => row.id));
     changed.push(...saved.map((row) => row.id), ...[...before.keys()].filter((old) => !left.has(old)));
     return [key, saved.map((row) => ({ ...row })) as z.infer<typeof rows>] as const;
   });
-  const fresh = Object.fromEntries(lists) as Record<Collection, z.infer<typeof rows>>;
+  const fresh = Object.fromEntries(lists) as Record<RecordKind, z.infer<typeof rows>>;
   return { changed, news: { ...next, ...fresh } };
 }
 
@@ -64,7 +64,7 @@ export const orderedById = ["activities", "modes", "dayIdeas", "visits", "stays"
 /** Records that stayed the same stay the same objects. The caller checks the result, because news comes from outside. */
 export function withNews(trip: Trip, { changed, news }: Omit<TripNews, "since">): unknown {
   const ids = new Set(changed);
-  const lists = collections.map((key) => {
+  const lists = recordKinds.map((key) => {
     const fresh = byId(news[key]);
     const kept: { id: string }[] = trip[key].flatMap((row: RecordRow) => {
       const after = fresh.get(row.id);

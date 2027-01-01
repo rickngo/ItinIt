@@ -34,7 +34,7 @@ export function touchTarget(
   const parentId =
     transport || (plan && (isSeparatePlans(plan) || (plan.kind === "visit" && plan.holds)))
       ? undefined
-      : under?.closest<HTMLElement>(".ag-region")?.dataset.agEntry;
+      : under?.closest<HTMLElement>(".ag-region")?.dataset.agItem;
   if (parentId && under?.closest(".ag-suggestions")) return { day, parentId, sourceId };
   return { day, minute, parentId, sourceId };
 }

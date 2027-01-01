@@ -235,7 +235,7 @@ export const SavedRow = memo(function SavedRow({
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The name is a button that does the same.
     <div
-      className="activity-row library-entry"
+      className="activity-row library-item"
       data-activity={a.id}
       data-selected={active}
       data-selecting={selecting}

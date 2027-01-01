@@ -43,7 +43,7 @@ export function PlaceToStayPanel(props: SavedPanelProps) {
               <li key={stay.id}>
                 <button
                   type="button"
-                  className="detail-entry"
+                  className="detail-item"
                   aria-label={"Open stay · " + dateRange(stay) + " · " + status}
                   onClick={() => edit(sure(items.find((e) => e.id === stay.id)))}
                 >

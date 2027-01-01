@@ -34,12 +34,12 @@ textarea::placeholder {
 }
 .workspace,
 .itinerary,
-.collection-view,
+.section-view,
 .board-layout {
   flex: 1;
   min-height: 0;
 }
-.collection-view {
+.section-view {
   overflow: auto;
 }
 

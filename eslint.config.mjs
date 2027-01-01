@@ -32,9 +32,8 @@ const hours = {
   message: "Write times from and to with hoursLabel or periodLabel, as on the cards.",
 };
 
-// Tests still use these.
-const kept =
-  "moveEntry|startEntry|deleteEntry|collections|Collection|entries|getEntriesByType|agEntry|fromEntries|Hotel";
+// The browser's own names, and the icon of the type Hotel.
+const kept = "entries|getEntriesByType|getEntriesByName|fromEntries|Hotel";
 const manyInputs = {
   selector: "ObjectPattern.params[properties.length>16], :function[params.length>7]",
   message:
@@ -42,8 +41,9 @@ const manyInputs = {
 };
 const names = {
   selector: [
-    String.raw`Identifier[name=/entr(y|ies)|collection|accommodation|hotel|journey|splits?($|[A-Z])|alternative/i]:not([name=/^(${kept})$/]):not(MemberExpression > .property):not(Property > .key)`,
+    String.raw`Identifier[name=/entr(y|ies)|collection|accommodation|hotel|journey|splits?($|[A-Z])|alternative|outing/i]:not([name=/^(${kept})$/]):not(MemberExpression > .property):not(Property > .key)`,
     String.raw`ImportDeclaration > Literal[value=/\/[^\/]*(entr(y|ies)|collection|accommodation|hotel|journey|split|alternative)[^\/]*$/i]`,
+    "JSXAttribute[name.name='className'] Literal[value=/\\b(entry|entries|collection|outing|journey)\\b/]",
   ].join(", "),
   message:
     "Use the words in GLOSSARY.md: item, visit, stay, place to stay, library, transport, leg, separate plans, option.",

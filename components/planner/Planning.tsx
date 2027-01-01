@@ -55,7 +55,7 @@ function Stage({ planner }: { planner: Planner }) {
     <div className="activity-stage">
       {tab !== "agenda" && (
         <div
-          className="collection-view"
+          className="section-view"
           onClickCapture={(event) => {
             if (tab === "stay") panels.panelFocus.rememberStay(event.target as Element);
           }}

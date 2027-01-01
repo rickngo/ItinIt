@@ -27,6 +27,10 @@ const config = {
     [name]: true,
     "color-named": "never",
     "no-duplicate-selectors": true,
+    "selector-class-pattern": [
+      /^(?!.*\b(entry|entries|collection|outing|journey|accommodation)\b)/,
+      { message: "Use the words in GLOSSARY.md." },
+    ],
     "declaration-no-important": true,
     "declaration-property-value-no-unknown": [
       true,
