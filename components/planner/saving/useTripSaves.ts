@@ -76,6 +76,7 @@ export function useTripSaves({
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
   const { asking, ask, answer } = useEditQuestions();
   const [clash, setClash] = useState<{ theirs: string[]; resolve: (choice?: "mine" | "theirs") => void }>();
+  const returned: OwnEdit | undefined = queue.returned && { trip: queue.returned, kind: "returned" };
   const sent = useRef(new Set<string>());
   const failed = useRef(new Map<string, Edit>());
   const repeated = (edit: Edit): Edit => failed.current.get(editName(edit)) ?? edit;
@@ -120,7 +121,6 @@ export function useTripSaves({
     } catch (e) {
       forget();
       if (!(e instanceof EarlierEditError)) {
-        if (plan) setOwnEdit({ trip: queue.current(trip), kind: "returned" });
         if (!create && !traveler) failed.current.set(editName(edit), edit);
       }
       if (editor) panels.bringBack(editor);
@@ -169,7 +169,12 @@ export function useTripSaves({
 
   return {
     saves: { persist, repeated, settle, commitEdit, answer, skipParentWarning },
-    state: { asking, clash, failedEdit, ownEdit },
+    state: {
+      asking,
+      clash,
+      failedEdit,
+      ownEdit: ownEdit?.trip === trip ? ownEdit : returned,
+    },
   };
 }
 export type TripSaves = ReturnType<typeof useTripSaves>["saves"];

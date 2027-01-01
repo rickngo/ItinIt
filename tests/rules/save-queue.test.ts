@@ -62,7 +62,7 @@ test("an unrelated change is saved when the one before it fails, and a related o
   const [, blocked, kept] = await results;
   expect(blocked).toMatchObject({ status: "rejected", reason: expect.any(EarlierEditError) as Error });
   expect(kept).toMatchObject({ value: "Saved dinner" });
-  expect(queue.read()).toEqual({ ahead: {}, busy: false, pending: false });
+  expect(queue.read()).toMatchObject({ ahead: {}, busy: false, pending: false });
   expect(settled.at(-1)).toBe("settle");
   expect(settled.filter((step) => step === "settle")).toHaveLength(1);
 });

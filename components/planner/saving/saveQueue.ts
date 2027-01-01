@@ -18,7 +18,13 @@ type Save<T> = {
   write: (plan?: Trip) => Promise<T>;
 };
 type Waiting = Pick<Save<unknown>, "id" | "plan" | "replan"> & { blocked?: boolean };
-type QueueState = { ahead: Record<string, Trip>; busy: boolean; pending: boolean };
+type QueueState = {
+  ahead: Record<string, Trip>;
+  /** What showed again after the last failure, so that the calendar can show where a plan went back to. */
+  returned?: Trip;
+  busy: boolean;
+  pending: boolean;
+};
 
 /** Saves one change after the other. A change that fails takes along only those that depend on it. */
 export function createSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin" | "latest" | "settle">) {
@@ -32,9 +38,9 @@ export function createSaveQueue({ begin, latest, settle }: Pick<TripsStore, "beg
     for (const changed of listeners) changed();
   }
 
-  function show(id: string, trip?: Trip) {
+  function aheadWith(id: string, trip?: Trip) {
     const { [id]: _, ...others } = state.ahead;
-    set({ ahead: trip ? { ...others, [id]: trip } : others });
+    return trip ? { ...others, [id]: trip } : others;
   }
 
   function leaveOut(failed: Waiting) {
@@ -47,7 +53,7 @@ export function createSaveQueue({ begin, latest, settle }: Pick<TripsStore, "beg
       if (!plan) save.blocked = true;
       else if (save.plan) shown = save.plan = plan;
     }
-    show(id, shown === saved ? undefined : shown);
+    set({ ahead: aheadWith(id, shown === saved ? undefined : shown), returned: shown });
   }
 
   async function take<T>(save: Waiting, write: Save<T>["write"]) {
@@ -66,7 +72,7 @@ export function createSaveQueue({ begin, latest, settle }: Pick<TripsStore, "beg
     waiting.push(save);
     begin();
     set({ busy: state.busy || !background, pending: true });
-    if (plan) show(id, plan);
+    if (plan) set({ ahead: aheadWith(id, plan) });
     const turn = last
       .then(() => take(save, write))
       .finally(() => {
