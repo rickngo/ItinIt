@@ -2,6 +2,7 @@
 
 import { type PointerEvent, useState } from "react";
 import { readTextScale } from "../../ui/hooks/useTextScale";
+import { PressArea } from "../../ui/PressArea";
 import { dayGaps, during } from "../agendaLayout";
 import { SeparatePlansCard } from "../separatePlans/SeparatePlansCard";
 import type { AgendaState } from "../useAgenda";
@@ -48,8 +49,8 @@ export const DayColumn = dayMemo(function DayColumn({
           !periods.some((w) => during(gap, w)),
       );
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The day's Add button does the same.
-    <div
+    <PressArea
+      as="div"
       data-ag-day={day}
       className={`ag-column${dropTarget?.day === day && dropTarget.strip !== "idea" ? " ag-over" : ""}`}
       onDragOver={(event) => {
@@ -67,7 +68,7 @@ export const DayColumn = dayMemo(function DayColumn({
       onPointerDownCapture={notePress}
       onPointerOver={(event) => aimAt(plansUnder(event))}
       onPointerLeave={() => aimAt(undefined)}
-      onClick={press}
+      onPress={press}
       onContextMenu={openMenu}
     >
       {!list && from > dayStart && (
@@ -104,6 +105,6 @@ export const DayColumn = dayMemo(function DayColumn({
       )}
       <DayRows agenda={agenda} layout={layout} gaps={gaps} />
       {addWindow}
-    </div>
+    </PressArea>
   );
 });

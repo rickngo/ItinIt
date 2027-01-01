@@ -8,6 +8,7 @@ import { BookingMark } from "../ui/marks/BookingMark";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { iconLabel } from "../ui/items";
+import { PressArea } from "../ui/PressArea";
 import type { Selection } from "../selection/selection";
 import { ActivityField, type FieldSource } from "./ActivityFields";
 import { areaPrompts, missingArea } from "./areaPrompt";
@@ -302,14 +303,14 @@ export const SavedRow = memo(function SavedRow({
     status: <VisitStatus row={row} actions={actions} />,
   };
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The name is a button that does the same.
-    <div
+    <PressArea
+      as="div"
       className="activity-row library-item"
       data-activity={row.a.id}
       data-selected={active}
       data-selecting={selecting}
       {...(!disabled ? handlers(row.a.id, actions.order) : {})}
-      onClick={(e) => {
+      onPress={(e) => {
         if (!(e.target as Element).closest("button,input,select,.editing-cell,.interest-tooltip"))
           actions.details(row.a.id);
       }}
@@ -332,6 +333,6 @@ export const SavedRow = memo(function SavedRow({
       >
         <CalendarPlus size={16} />
       </button>
-    </div>
+    </PressArea>
   );
 });

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { ChevronDown } from "lucide-react";
 import { HelpMark } from "../marks/HelpMark";
+import { PressArea } from "../PressArea";
 import { RequiredLabel } from "./RequiredLabel";
 import { hasAnchors, scrollIntoView, showPopover } from "../hooks/drawn";
 
@@ -168,19 +169,19 @@ export function SuggestField<Id extends string>({
         >
           {!options.length && <li role="presentation">{empty}</li>}
           {options.map((option, index) => (
-            // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- The field follows the arrow keys and Enter.
-            <li
+            <PressArea
+              as="li"
               key={option.id}
               id={`${listId}-${index}`}
               role="option"
               ref={index === active ? scrollIntoView : undefined}
               aria-selected={index === active}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => pick(option)}
+              onPress={() => pick(option)}
             >
               {option.text}
               {option.note && <small>{option.note}</small>}
-            </li>
+            </PressArea>
           ))}
         </ul>
       )}

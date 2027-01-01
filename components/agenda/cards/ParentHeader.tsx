@@ -1,5 +1,6 @@
 import { type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode, useId } from "react";
 import type { LucideIcon } from "lucide-react";
+import { PressArea } from "../../ui/PressArea";
 import type { Peek } from "./usePeek";
 
 export type ParentLabel = { title: string; icon: LucideIcon; hint: string };
@@ -52,11 +53,10 @@ export function ParentHeader({
           style={{ "--parent-lift": measured + "px" } as CSSProperties}
         />
       )}
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The button inside does the same. */}
-      <div className="ag-parent-edge" {...edge} onClick={press ?? toggle}>
+      <PressArea as="div" className="ag-parent-edge" {...edge} onPress={press ?? toggle}>
         <div className="ag-parent-grip" {...drag} />
         {collapsed && <CollapsedParent id={id} label={label} peek={peek} />}
-      </div>
+      </PressArea>
       <div className="ag-parent-top" style={{ height: empty ? "100%" : space }}>
         <div
           id={id}

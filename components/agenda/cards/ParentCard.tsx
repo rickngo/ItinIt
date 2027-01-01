@@ -9,6 +9,7 @@ import {
   type Positioned,
   type RegionLayout,
 } from "../agendaLayout";
+import { PressArea } from "../../ui/PressArea";
 import { PossibleStops } from "../days/PossibleStops";
 import type { AgendaState } from "../useAgenda";
 import { ParentHeader } from "./ParentHeader";
@@ -83,8 +84,8 @@ export function ParentCard({
   ));
   const header = <ParentTitle agenda={agenda} item={item} hours={{ start, end }} stopsId={stopsId} />;
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- The button with its name does the same.
-    <article
+    <PressArea
+      as="article"
       data-ag-item={item.id}
       data-minute={start}
       className={`ag-region${expanded ? " ag-expanded" : ""}${dropTarget?.parentId === item.id ? " ag-over" : ""}`}
@@ -92,7 +93,7 @@ export function ParentCard({
       data-lifted={lifted === item.id}
       data-opens={canEdit && !list}
       style={list ? undefined : style}
-      onClick={canEdit && !list ? (event) => event.target === event.currentTarget && press(event) : undefined}
+      onPress={canEdit && !list ? (event) => event.target === event.currentTarget && press(event) : undefined}
       {...(list ? dragProps(item) : peek.card)}
       onContextMenu={(event) => onMenu(event, { kind: "item", id: item.id })}
       {...dropInParent(agenda, item, dayOfSpan(span), start)}
@@ -117,6 +118,6 @@ export function ParentCard({
       {expanded && (
         <PossibleStops agenda={agenda} item={item} id={stopsId} suggestions={stopsFor(agenda, item.id)} />
       )}
-    </article>
+    </PressArea>
   );
 }
