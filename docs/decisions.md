@@ -66,6 +66,21 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A pasted time stays as the booking shows it.** The airport or city gives the time zone, and an unknown place asks for it.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
 
+## Map
+
+Planned with Rick, not built yet. What is still to be tried is in the [backlog](backlog.md).
+
+- **The map shows where things are,** so that people see whether a day zigzags and which saved ideas are near it. During the trip it shows the day’s stops. Directions open in Google Maps, because ItinIt doesn’t need to do everything.
+- **It opens beside the calendar and on the Activities page,** and is hidden until somebody wants it. On a phone, One day has a button that shows that day’s stops full screen.
+- **It shows the visits and stays of the days in view,** and saved activities without a day in a quieter style.
+- **A thin straight line joins the stops of a day in order,** without routes or travel times. The line is enough to show a zigzag.
+- **A pin opens the same details panel** as the activity does anywhere else, so there is nothing new to learn.
+- **Typing a name or address suggests real places,** but choosing one is optional and typing by hand always works. What is typed there goes to Google.
+- **An address typed by hand gets a pin when there is one clear match.** Everything without a pin is listed under **Not on the map**, so that nothing goes missing unnoticed.
+- **Google provides both the map and the places,** because finding the right restaurant matters most, and its places may not be shown on another company’s map. Google lets ItinIt keep its ID of a place for good and the position for 30 days, but not its address. So an address from Google loads when the details open and is missing offline, and nobody’s region is filled in from it. What travelers type or choose themselves is saved as always.
+- **The map must never cost money.** Daily limits at Google stay below the free amount, which beta and the live site share. At a limit the map or the suggestions stop until the next day, and everything else keeps working.
+- **The view link has no map.** Family can already read the schedule and where the group stays.
+
 ## Stays
 
 - **Every night shows its stay.** Never one wide block for the whole stay.
