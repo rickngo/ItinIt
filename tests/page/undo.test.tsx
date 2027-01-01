@@ -3,7 +3,7 @@ import { agendaItems, emptyTrip, makeRange, newId, newRow, type Trip } from "../
 import { addTravelers, applyItem, planSeparately } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { rpc } from "../cloudFixture";
-import { apart } from "../trips";
+import { editableItems, apart } from "../trips";
 import {
   button,
   card,
@@ -36,7 +36,7 @@ import {
 const [monday, wednesday] = ["2027-04-05", "2027-04-07"];
 const [coffee, temple, lunch] = sampleTrip.visits;
 const pottery = sampleTrip.visits.find((v) => v.bookings.length)!;
-const at = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id)!;
+const at = (trip: Trip, id: string) => editableItems(trip).find((i) => i.id === id)!;
 const time = async (id: string) => at(await read(), id).time;
 const alert = async () => within(await dialog()).queryByRole("alert");
 

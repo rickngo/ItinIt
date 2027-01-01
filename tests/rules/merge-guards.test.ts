@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { agendaItems, newRow, type Trip } from "../../lib/model";
+import { newRow, type Trip } from "../../lib/model";
 import {
   afterOwnEdits,
   applyItem,
@@ -12,7 +12,7 @@ import {
 } from "../../lib/planning";
 import { quickItem } from "../../components/visits/quickItems";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { apart, lisbon, plan, save, sleepingApart } from "../trips";
+import { editableItems, apart, lisbon, plan, save, sleepingApart } from "../trips";
 
 const asks = /Someone else changed/;
 const day = "2027-05-06";
@@ -90,7 +90,7 @@ test("something that was added already isn't added twice", () => {
 test("a record that changes kind goes on counting its versions", () => {
   const trip = applyItem(base, quickItem(day, undefined, "Ferry"));
   const [idea] = trip.dayIdeas;
-  const ferry = agendaItems(trip).find((item) => item.id === idea!.id)!;
+  const ferry = editableItems(trip).find((item) => item.id === idea!.id)!;
   const timed = applyItem(trip, { ...ferry, kind: "visit", time: "16:00", endTime: "17:00" });
   const both = mergeEdit(trip, timed, trip);
   const visit = both.visits.find((v) => v.id === idea!.id);

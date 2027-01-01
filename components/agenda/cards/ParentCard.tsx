@@ -12,7 +12,13 @@ import { ParentHeader } from "./ParentHeader";
 import { PossibleStops } from "../days/PossibleStops";
 import { ResizeHandle } from "./ResizeHandle";
 import { VisitCard } from "./VisitCard";
-import { dayOfSpan, duringResize, type Positioned, type RegionLayout, type Span } from "../agendaLayout";
+import {
+  dayOfSpan,
+  duringResize,
+  type Positioned,
+  type RegionLayout,
+  type ParentSpan,
+} from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { usePeek } from "./usePeek";
 
@@ -31,7 +37,7 @@ export function ParentCard({
   layout,
 }: {
   agenda: AgendaState;
-  span: Positioned<Span>;
+  span: Positioned<ParentSpan>;
   layout: RegionLayout;
 }) {
   const {

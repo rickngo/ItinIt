@@ -1,17 +1,17 @@
 import {
   type AgendaItem,
+  isPlacedActivity,
   type CalendarDay,
   dateOf,
   dayAt,
   instantAt,
   type Leg,
   localEndpoint,
-  type PlacedActivity,
   type StayItem,
   type TravelClock,
   zoneForClock,
 } from "@/lib/model";
-import { undecided } from "./DayPlaces";
+import { type DayPlan, undecided } from "./DayPlaces";
 
 type End = { place?: string; day: string; at: number };
 export type Ride = { from: End; to: End };
@@ -61,7 +61,7 @@ export function dayNames({
   clock,
 }: {
   days: CalendarDay[];
-  plans: Map<string, PlacedActivity[]>;
+  plans: Map<string, DayPlan[]>;
   items: AgendaItem[];
   rides: Ride[];
   clock: TravelClock;
@@ -69,9 +69,7 @@ export function dayNames({
   const stays = items.filter((item): item is StayItem => item.kind === "stay");
   return new Map(
     days.map(({ day, date, zone, until }) => {
-      const activities = (plans.get(day) ?? []).filter(
-        (item) => item.category !== "transport" && !undecided(item),
-      );
+      const activities = (plans.get(day) ?? []).filter(isPlacedActivity).filter((item) => !undecided(item));
       const areas = unique(activities.map((item) => item.region || item.location));
       if (areas.length) return [day, areas];
       const night = stays.filter((stay) => until === undefined && stay.date <= date && date < stay.endDate);

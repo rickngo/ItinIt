@@ -303,7 +303,7 @@ test("after-midnight plans after a date-line landing shift to the landing day, n
   expect([placed!.day, placed!.start, placed!.end, placed!.shift]).toEqual([again, 1470, 1515, 1440]);
   const can = agendaItems(trip)
     .filter(isTimed)
-    .find((item) => item.route?.from === "CAN")!;
+    .find((item) => item.kind === "leg" && item.route.from === "CAN")!;
   expect(calendarSpans(can, dates, 120).map((s) => [s.day, s.start, s.end])).toEqual([
     [saturday, 1470, 1530],
     [again, 1225, 1285],
@@ -334,7 +334,7 @@ test("plans extending past midnight set the same cutoff for every day, unless on
   expect(resolved.cutHour).toBe(2);
   expect(
     resolved.timed
-      .filter((s) => s.item.route?.from === "YVR")
+      .filter((s) => s.item.kind === "leg" && s.item.route.from === "YVR")
       .map((s) => [s.day, s.start, s.end, s.legSegment]),
   ).toEqual([
     ["2027-03-03", 1460, 1560, "first"],

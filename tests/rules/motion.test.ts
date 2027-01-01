@@ -3,7 +3,7 @@ import { changedPlans, movedPlans } from "../../components/agenda/motion/changed
 import { agendaItems, type Trip } from "../../lib/model";
 import { applyItem, moveEntry, moveSeparatePlans, resizeSeparatePlans } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { apart } from "../trips";
+import { editableItems, apart } from "../trips";
 
 const plans = (trip: Trip) => ({ items: agendaItems(trip), separatePlans: trip.separatePlans });
 const compare = (before: Trip, after: Trip) => ({
@@ -11,7 +11,7 @@ const compare = (before: Trip, after: Trip) => ({
   changed: changedPlans(plans(before), plans(after)),
 });
 const [coffee] = sampleTrip.visits;
-const item = agendaItems(sampleTrip).find((i) => i.id === coffee!.id)!;
+const item = editableItems(sampleTrip).find((i) => i.id === coffee!.id)!;
 const renamed = {
   ...sampleTrip,
   activities: sampleTrip.activities.map((a) => (a.name === item.title ? { ...a, name: "Espresso" } : a)),

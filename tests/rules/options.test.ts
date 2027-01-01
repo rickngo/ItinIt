@@ -10,7 +10,7 @@ import {
   optionBookings,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { save } from "../trips";
+import { editableItems, save } from "../trips";
 
 const trip = save(sampleTrip, "food", "Ramen", "Sushi");
 const [ramen, sushi] = trip.activities.slice(-2).map((a) => ({ id: a.id, title: a.name }));
@@ -72,7 +72,7 @@ test("a choice shows the chosen option's details, or the first one's until then"
     const visit = t.visits.find((v) => v.id === coffee.id)!;
     if (visit.plan.kind !== "choice") throw Error();
     visit.plan.primaryActivityId = primaryActivityId;
-    return agendaItems(t).find((item) => item.id === coffee.id)!;
+    return editableItems(t).find((item) => item.id === coffee.id)!;
   };
   expect(shown(null).location).toBe("Higashiyama");
   expect(shown(ramen!.id).location).toBe("");

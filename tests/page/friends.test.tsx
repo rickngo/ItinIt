@@ -2,10 +2,10 @@ import { renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { useTrips } from "../../components/trips/useTrips";
 import type { CloudTrip } from "../../lib/cloud";
-import { agendaItems, type Trip } from "../../lib/model";
+import { type Trip } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { copyTrip } from "../trips";
+import { editableItems, copyTrip } from "../trips";
 import { damage, invite, row as cloudRow, rpc, uid } from "../cloudFixture";
 import {
   act,
@@ -47,7 +47,7 @@ const heading = (name: string) => screen.findByRole("heading", { level: 1, name 
 const openCoffee = async () => user.click(await card(monday, "Morning coffee,"));
 const notes = async () => field(visitNotes, await panel());
 const find = (trip: Trip, title: string) =>
-  agendaItems(trip).find((i) => i.title === title && i.kind === "visit")!;
+  editableItems(trip).find((i) => i.title === title && i.kind === "visit")!;
 const changed = async (title: string, change: object) => {
   const trip = await read();
   return applyItem(trip, { ...find(trip, title), ...change });

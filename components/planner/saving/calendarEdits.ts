@@ -91,12 +91,13 @@ export function calendarEdits({
       if (!personalEdit(trip, next)) return;
       retry = () => move(id, day, time, parentId, origin);
       const placed = agendaItems(next).find(
-        (i) => i.id === id || (i.activityId === id && !items.some((old) => old.id === i.id)),
+        (i) =>
+          i.id === id || ("activityId" in i && i.activityId === id && !items.some((old) => old.id === i.id)),
       );
       const applied = await commitEdit(next, trip, {
         adjust: (visit) => {
           const original = items.find((item) => item.id === id);
-          if (original?.kind === "visit" && (original.holds || original.departure)) return edit(id);
+          if (visit.kind === "leg" || (original?.kind === "visit" && original.holds)) return edit(id);
           adjust({ ...visit, id });
         },
         background: true,
@@ -114,7 +115,7 @@ export function calendarEdits({
   };
   const resize = async (id: string, edge: { start: string } | { end: string }) => {
     const item = items.find((i) => i.id === id);
-    if (!item) return;
+    if (!item || item.kind === "leg") return;
     const subject = "time/" + id;
     forget(subject);
     let retry: Retry | undefined;
@@ -125,7 +126,7 @@ export function calendarEdits({
       validateTrip(next);
       retry = () => resize(id, edge);
       const saved = await commitEdit(next, trip, {
-        adjust,
+        adjust: (visit) => (visit.kind === "leg" ? edit(visit.id) : adjust(visit)),
         background: true,
       });
       const placed = agendaItems(next).find((i) => i.id === id);

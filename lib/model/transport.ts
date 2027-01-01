@@ -4,6 +4,7 @@ import {
   type Leg,
   type Mode,
   rideTypes,
+  type Route,
   type TimedVisit,
   type TimeRange,
   type Trip,
@@ -25,7 +26,9 @@ export function transportFor(t: Trip, person?: string): Transport[] {
     .filter((j) => j.legs.length);
 }
 
-export type TimedLeg = Leg & { time: TimeRange };
+export const routeLabel = ({ from, to }: Route) => from + " → " + to;
+
+export type TimedLeg = Extract<Leg, { time: TimeRange }>;
 
 export const isTimedLeg = (leg: Leg): leg is TimedLeg => !!leg.time;
 
@@ -66,7 +69,7 @@ export function transportLeg(t: Trip, leg: Leg) {
     date: pending?.date ?? localEndpoint(time!.start).date,
     ticket: booking && (booking.ticketTime ?? time),
     notes: leg.notes ?? "",
-    label: route.from + " → " + route.to,
+    label: routeLabel(route),
   };
 }
 

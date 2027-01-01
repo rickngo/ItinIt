@@ -31,7 +31,7 @@ function LegContent({
 }) {
   const { item, start } = span;
   const { bookingLabel, landing, leg, mismatch } = details;
-  if (!leg) return null;
+  if (!leg || item.kind !== "leg") return null;
   return (
     <>
       <span className="ag-card-pin">
@@ -45,9 +45,9 @@ function LegContent({
         {(span.endpoint || span.legSegment === "middle") && (
           <span className="ag-event-meta">
             {span.endpoint === "departure"
-              ? "Departs " + item.route?.from
+              ? "Departs " + item.route.from
               : landing
-                ? (item.landing ? "Lands at " : "Arrives at ") + item.route?.to
+                ? (item.landing ? "Lands at " : "Arrives at ") + item.route.to
                 : "In transit"}
           </span>
         )}
@@ -74,7 +74,7 @@ function LegContent({
       {!list && span.newZone && <span className="ag-new-zone">{span.newZone}</span>}
       {!list && !span.newZone && landing && span.legSegment === "last" && (
         <span className="ag-landing-time" aria-hidden="true">
-          {item.route?.to} · {formatTime(localEndpoint(item.arrival!).time)}
+          {item.route.to} · {formatTime(localEndpoint(item.arrival).time)}
         </span>
       )}
     </>
@@ -128,10 +128,10 @@ export function VisitCard({
       participants={participants}
       category={lookName(lookOf(item))}
       duration={durationLabel(end - start)}
-      location={item.category === "transport" ? location : areaLabel(item.region, item.subRegion)}
+      location={item.kind === "leg" ? location : areaLabel(item.region, item.subRegion)}
       attending={details.attending}
       initials={initials}
-      conflict={item.conflict || item.crossing}
+      conflict={item.conflict || (item.kind === "visit" && item.crossing)}
       decision={decision}
       booking={bookingLabel}
       mismatch={mismatch}

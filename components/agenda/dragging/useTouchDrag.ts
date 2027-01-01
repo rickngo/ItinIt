@@ -198,8 +198,7 @@ export function useTouchDrag(
     if (target && what.kind === "transport") startDraft("transport", target, what.id);
     else if (target) place(what.id, target, night);
     const { plan } = what;
-    if (canResize && plan && (isSeparatePlans(plan) || (plan.kind === "visit" && !plan.departure)))
-      hold(what.id);
+    if (canResize && plan && (isSeparatePlans(plan) || plan.kind === "visit")) hold(what.id);
   });
 
   useEffect(() => {

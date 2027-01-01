@@ -5,12 +5,14 @@ import { ChevronUp } from "lucide-react";
 import {
   agendaItems,
   areaLabel,
+  type Category,
   dateOf,
   formatDate,
   formatTime,
   hoursLabel,
   itemTitle,
-  type VisitItem,
+  routeLabel,
+  type TimedItem,
 } from "@/lib/model";
 import { durationLabel } from "../agenda/cards/AgendaCard";
 import type { Planner } from "../planner/usePlanner";
@@ -22,7 +24,10 @@ import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
 import { upNext } from "./upNext";
 
-type Shown = Pick<VisitItem, "category" | "subcategory" | "itineraryOnly">;
+const placeOf = (item: TimedItem) =>
+  item.kind === "leg" ? routeLabel(item.route) : areaLabel(item.region, item.subRegion);
+
+type Shown = { category: Category; subcategory?: string; itineraryOnly?: true };
 
 function Swatch({ item, colors }: { item: Shown; colors: Palette }) {
   return (
@@ -82,12 +87,12 @@ export function NextUp({
                   {hoursLabel(lead.time, lead.endTime)}
                   {lead.booked && <BookingMark label="Booked" />}
                 </p>
-                <p>{lead.route ? lead.location : areaLabel(lead.region, lead.subRegion)}</p>
+                <p>{placeOf(lead)}</p>
                 <div>
                   <Directions
                     className="primary"
-                    name={lead.route ? lead.route.from : itemTitle(lead)}
-                    address={lead.route ? undefined : lead.location || lead.region}
+                    name={lead.kind === "leg" ? lead.route.from : itemTitle(lead)}
+                    address={lead.kind === "leg" ? undefined : lead.location || lead.region}
                   />
                   <button type="button" className="outline-new" onClick={() => details(lead.id)}>
                     Details
@@ -102,7 +107,7 @@ export function NextUp({
                 <Swatch item={visit} colors={colors} />
                 <span>
                   <strong>{itemTitle(visit)}</strong>
-                  <small>{visit.route ? visit.location : areaLabel(visit.region, visit.subRegion)}</small>
+                  <small>{placeOf(visit)}</small>
                 </span>
                 {visit.booked && <BookingMark label="Booked" />}
               </button>

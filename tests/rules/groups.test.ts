@@ -125,7 +125,7 @@ test("booked transport and stays preserve original references, protect connectio
   const ids = ["train0", "train1", t.stays[0].id];
   const moved = changeSelection(connected, ids, { kind: "move", date: "2027-04-06" });
   const ticket = (t: Trip) =>
-    agendaItems(t).flatMap((i) => (i.kind === "visit" && i.id === "train0" ? [i.ticketTime] : []));
+    agendaItems(t).flatMap((i) => (i.kind === "leg" && i.id === "train0" ? [i.ticketTime] : []));
   expect(ticket(moved)).toEqual(ticket(connected));
   expect(moved.stays[0].bookings[0].reserved?.checkIn).toBe(monday);
   expect(changeReview(connected, moved).bookings).toHaveLength(2);

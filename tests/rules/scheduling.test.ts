@@ -10,7 +10,7 @@ import {
 } from "../../lib/model";
 import { applyItem, deleteEntry, moveEntry, startEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { lisbon, plan } from "../trips";
+import { editableItems, lisbon, plan } from "../trips";
 
 const [first, second] = ["2027-05-05", "2027-05-06"];
 const visits = (trip: Trip) => agendaItems(trip).filter((item) => item.kind === "visit");
@@ -114,7 +114,7 @@ test("a parent activity carries its visits, and deleting it keeps them", () => {
 });
 
 test("an activity becomes a parent and back, with a choice for what is inside", () => {
-  const item = (trip: Trip, id: string) => agendaItems(trip).find((entry) => entry.id === id);
+  const item = (trip: Trip, id: string) => editableItems(trip).find((entry) => entry.id === id);
   const temple = sampleTrip.visits[1];
   const parent = applyItem(sampleTrip, { ...item(sampleTrip, temple.id)!, holds: true });
   expect(item(parent, temple.id)).toMatchObject({ holds: true, title: "Kiyomizu-dera", time: "10:00" });

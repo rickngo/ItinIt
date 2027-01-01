@@ -30,9 +30,9 @@ import { apart, lisbon, plan } from "../trips";
 
 const [tokyo, taipei, seoul] = ["Asia/Tokyo", "Asia/Taipei", "Asia/Seoul"] as const;
 const day = "2027-04-06";
-const visit = (trip: Trip, id: string) => {
+const leg = (trip: Trip, id: string) => {
   const item = agendaItems(trip).find((i) => i.id === id);
-  if (item?.kind !== "visit") throw Error("No visit " + id);
+  if (item?.kind !== "leg") throw Error("No leg " + id);
   return item;
 };
 const named = (trip: Trip, title: string) => agendaItems(trip).find((i) => i.title === title) as VisitItem;
@@ -85,14 +85,14 @@ test("the calendar marks a change of clocks, and every flight, but not a train t
 
 test("only a flight has a landing", () => {
   const item = (mode: string) =>
-    visit(travel(empty(), mode, ["09:00", tokyo], ["12:00", taipei]), mode + "09:00");
+    leg(travel(empty(), mode, ["09:00", tokyo], ["12:00", taipei]), mode + "09:00");
   expect(item("Flight").landing).toMatchObject({ zone: taipei });
   expect(item("Train").landing).toBeUndefined();
-  expect(named(sampleTrip, "Morning coffee").landing).toBeUndefined();
+  expect(named(sampleTrip, "Morning coffee")).not.toHaveProperty("landing");
 });
 
 test("transport shows where it leaves and arrives, and a visit its hours", () => {
-  const flight = visit(travel(empty(), "Flight", ["09:00", tokyo], ["12:00", taipei]), "Flight09:00");
+  const flight = leg(travel(empty(), "Flight", ["09:00", tokyo], ["12:00", taipei]), "Flight09:00");
   expect(visitTime(flight)).toMatch(/9:00.* – .*12:00/);
   expect(visitTime(named(sampleTrip, "Morning coffee"))).toMatch(/8:00–9:00 AM/);
 });
@@ -139,7 +139,7 @@ test("a new start of a booked plan keeps the time on its ticket", () => {
   const trip = plan(empty(), "Show", day, "19:00", { endTime: "21:00", booked: true });
   const { id } = trip.visits[0]!;
   const later = startEntry(trip, id, "19:30");
-  expect(visit(later, id)).toMatchObject({ time: "19:30", endTime: "21:00" });
+  expect(leg(later, id)).toMatchObject({ time: "19:30", endTime: "21:00" });
   expect(clockFields(later.visits[0]!.bookings[0]!.ticketTime!).time).toBe("19:00");
 });
 
@@ -148,7 +148,7 @@ test("shifting a late plan back before midnight leaves it on that evening", () =
   const { id } = trip.visits[0]!;
   const shifted = (minutes: number) => {
     const next = changeSelection(trip, [id], { kind: "shift", minutes });
-    expect(visit(next, id).date).toBe(day);
+    expect(leg(next, id).date).toBe(day);
     return next.visits[0]!.time;
   };
   expect(shifted(-60).displayDay).toBeUndefined();

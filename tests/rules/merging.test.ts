@@ -1,3 +1,4 @@
+import { editableItems } from "../trips";
 import { expect, test } from "vitest";
 import { changeReview } from "../../components/selection/changeReview";
 import { agendaItems, itineraryNames } from "../../lib/model";
@@ -5,7 +6,7 @@ import { databaseMessage } from "../../lib/cloud/errors";
 import { applyItem, keepMine } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 
-const plan = (title: string) => agendaItems(sampleTrip).find((item) => item.title.startsWith(title))!;
+const plan = (title: string) => editableItems(sampleTrip).find((item) => item.title.startsWith(title))!;
 const coffee = plan("Morning coffee");
 
 test("keeping one version leaves everything else the other person changed", () => {

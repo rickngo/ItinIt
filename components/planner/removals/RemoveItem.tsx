@@ -31,7 +31,7 @@ export function RemoveItem({
       />
     );
   const item = items.find((row) => row.id === id);
-  if (!item) return null;
+  if (!item || item.kind === "leg") return null;
   const shared = { view, saves, changes, close };
   return item.kind === "stay" ? (
     <RemoveStay {...shared} library={library} item={item} />

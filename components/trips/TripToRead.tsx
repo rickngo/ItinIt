@@ -41,7 +41,7 @@ function Details({
 }) {
   const record = timedPlans(trip).find((v) => v.id === item.id) ?? trip.stays.find((s) => s.id === item.id);
   const leg = trip.transport.flatMap((j) => j.legs).find((l) => l.id === item.id);
-  const activity = trip.activities.find((a) => a.id === item.activityId);
+  const activity = trip.activities.find((a) => "activityId" in item && a.id === item.activityId);
   const visit = item.kind === "visit" ? item : undefined;
   const name = (id?: string) => trip.activities.find((a) => a.id === id)?.name;
   const reserved = record?.bookings ?? [];
@@ -50,8 +50,8 @@ function Details({
   );
   const rows: [string, ReactNode][] = [
     ["When", when(item)],
-    ["Route", visit?.route && commitmentName(visit)],
-    ["Address", item.location],
+    ["Route", item.kind === "leg" && commitmentName(item)],
+    ["Address", "location" in item && item.location],
     ["Booking", bookings.join("\n")],
     ["Service", [leg?.service, leg?.seat && "Seat " + leg.seat].filter(Boolean).join(" · ")],
     [

@@ -1,3 +1,4 @@
+import { editableItems } from "../trips";
 import { expect, test } from "vitest";
 import {
   clockFields,
@@ -61,7 +62,7 @@ test("independent schedule edits merge and a stale edit of the same visit gets r
 
 test("a date-only visit edit preserves elapsed duration across daylight saving", () => {
   const trip = booked("America/New_York", [["tea", "Tea workshop", "2027-03-13", "01:00", "04:00"]]);
-  const visit = agendaItems(trip)[0];
+  const visit = editableItems(trip)[0];
   const moved = applyItem(trip, { ...visit, date: "2027-03-14" });
   expect(clockFields(moved.visits[0].time)).toEqual({
     date: "2027-03-14",
@@ -107,7 +108,7 @@ test("a visit stays in its separate plan through edits", () => {
   expect(() => validateTrip(moveEntry(next, "tea", { date: endDate, time: "14:00" }))).toThrow(
     /within its separate plans/,
   );
-  const tea = agendaItems(next).find((i) => i.id === "tea")!;
+  const tea = editableItems(next).find((i) => i.id === "tea")!;
   const shared = applyItem(next, { ...tea, pathId: null });
   validateTrip(shared);
   expect(agendaItems(shared).every((i) => isTimed(i) && i.conflict)).toBe(true);

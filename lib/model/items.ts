@@ -17,9 +17,11 @@ import type {
   Category,
   IdeaItem,
   Item,
+  LegItem,
   PlacedActivity,
   SavedActivity,
   StayItem,
+  TimedItem,
   TimedVisit,
   TimeRange,
   Trip,
@@ -105,27 +107,25 @@ function onClock(range: TimeRange, zone: string): TimeRange {
 
 type Placed = { id: string; time: TimeRange; parentId?: string; individual: boolean };
 
-function rideItem(
+function legItem(
   t: Trip,
   leg: TimedLeg,
   time: TimeRange,
   attendeeIds: string[],
-  conflicts: Pick<VisitItem, "conflict" | "conflictIds">,
-): VisitItem {
+  conflicts: Pick<LegItem, "conflict" | "conflictIds">,
+): LegItem {
   const mode = modeOf(t, leg);
   const { booking, route } = leg;
   const { start, end } = leg.time;
   const ticket = booking && (booking.ticketTime ?? leg.time);
   return {
     id: leg.id,
-    kind: "visit",
+    kind: "leg",
     category: "transport",
     title: mode.name,
     subcategory: mode.type,
     activityNotes: mode.notes ?? "",
     url: mode.website ?? "",
-    location: "",
-    region: "",
     notes: leg.notes ?? "",
     ...clockFields(time),
     agendaZone: time.start.zone,
@@ -135,7 +135,6 @@ function rideItem(
     route,
     attendeeIds,
     unusualAttendance: !!leg.travelerIds,
-    crossing: false,
     booked: !!booking,
     bookingReference: booking?.reference,
     ticketTime: ticket,
@@ -333,7 +332,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     ...dayIdeas,
     ...visits,
     ...rides.map(({ id, time, leg }) => ({
-      ...rideItem(t, leg, time, attendance.get(id)!, conflicts(id)),
+      ...legItem(t, leg, time, attendance.get(id)!, conflicts(id)),
       ...onDay(localEndpoint(time.start).date, time.start.instant),
     })),
     ...staysFor(t, travelerId).map((s): StayItem => ({
@@ -354,9 +353,12 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
   ];
 }
 
-export function isTimed(item: AgendaItem): item is VisitItem {
-  return item.kind === "visit";
+export function isTimed(item: AgendaItem): item is TimedItem {
+  return item.kind === "visit" || item.kind === "leg";
 }
+
+/** The parent activity that an item is inside of. */
+export const parentOf = (item: AgendaItem) => ("parentId" in item ? item.parentId : undefined);
 
 export function isPlacedActivity(item: AgendaItem): item is PlacedActivity {
   return item.kind === "visit" || item.kind === "idea";

@@ -1,6 +1,7 @@
 import { blankItem } from "../components/ui/items";
 import { quickItem } from "../components/visits/quickItems";
 import {
+  agendaItems,
   emptyTrip,
   type ItemDraft,
   makeRange,
@@ -22,6 +23,10 @@ export const lisbon = (title: string, days = 4) =>
     endDate: "2027-05-0" + (4 + days),
     timeZone: "Europe/Lisbon",
   });
+
+/** Everything but transport, which has an editor of its own. */
+export const editableItems = (...args: Parameters<typeof agendaItems>) =>
+  agendaItems(...args).filter((item) => item.kind !== "leg");
 
 export function plan(trip: Trip, title: string, date: string, time: string, more: Partial<ItemDraft> = {}) {
   return applyItem(trip, { ...blankItem(date, time, "activity"), kind: "visit", title, ...more });

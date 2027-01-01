@@ -10,7 +10,8 @@ import {
   itemTitle,
   type StayItem,
   travelerNames,
-  type VisitItem,
+  isTimed,
+  type TimedItem,
 } from "@/lib/model";
 import { inParts } from "../../travelers/PeopleMarks";
 import { BookingMark } from "../../ui/marks/BookingMark";
@@ -30,7 +31,7 @@ export function CompactItem({
   stayAction,
 }: {
   agenda: AgendaState;
-  item: StayItem | IdeaItem | VisitItem;
+  item: StayItem | IdeaItem | TimedItem;
   minute?: number;
   night?: string;
   stayAction?: "Check in" | "Check out";
@@ -42,17 +43,16 @@ export function CompactItem({
       : stayAction === "Check out"
         ? LogOut
         : itemIcon(lookOf(item), item.subcategory);
-  const title = item.kind === "visit" && item.route ? placeLabel(item) : itemTitle(item);
-  const named = item.kind !== "visit" && stayAction !== "Check out" ? item.attendeeIds : undefined;
+  const title = item.kind === "leg" ? placeLabel(item) : itemTitle(item);
+  const named = !isTimed(item) && stayAction !== "Check out" ? item.attendeeIds : undefined;
   const people = named && inParts(trip, named) ? named : undefined;
   const reserved = item.kind === "stay" ? item.reservedStay : undefined;
-  const mismatch = item.kind === "visit" ? !!item.mismatchedBookings[0]?.ticketTime : !!reserved;
-  const booking =
-    item.kind === "visit"
-      ? visitBookingLabel(item)
-      : reserved
-        ? "Check booking · Booked for " + dateRange(reserved)
-        : item.booked && "Booked";
+  const mismatch = isTimed(item) ? !!item.mismatchedBookings[0]?.ticketTime : !!reserved;
+  const booking = isTimed(item)
+    ? visitBookingLabel(item)
+    : reserved
+      ? "Check booking · Booked for " + dateRange(reserved)
+      : item.booked && "Booked";
   const time = minute === undefined ? undefined : clockLabel(minute);
   const name = [stayAction ?? time, title].filter(Boolean).join(" ");
   const description = [

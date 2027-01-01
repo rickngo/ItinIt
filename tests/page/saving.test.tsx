@@ -1,3 +1,4 @@
+import { editableItems } from "../trips";
 import { expect, test, vi } from "vitest";
 import { agendaItems } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
@@ -44,7 +45,7 @@ import {
 } from "./app";
 
 const [monday, wednesday, thursday] = ["2027-04-05", "2027-04-07", "2027-04-08"];
-const coffee = agendaItems(sampleTrip).find((i) => i.title === "Morning coffee")!;
+const coffee = editableItems(sampleTrip).find((i) => i.title === "Morning coffee")!;
 const state = () => document.querySelector(".save-state");
 const alert = () => within(screen.getByRole("main")).queryByRole("alert");
 const placed = async () => agendaItems(await read()).find((i) => i.id === coffee.id)!;

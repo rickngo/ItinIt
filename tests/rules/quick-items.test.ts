@@ -13,11 +13,11 @@ import {
 } from "../../lib/planning";
 import { QUICK_ITEM } from "../../components/agenda/agendaDrag";
 import { placementPreview } from "../../components/agenda/agendaPreview";
-import { apart, lisbon, plan } from "../trips";
+import { editableItems, apart, lisbon, plan } from "../trips";
 
 const [first, second] = ["2027-05-05", "2027-05-06"];
 const quick = (trip: Trip, more = {}) => plan(trip, "Walk", first, "10:00", { itineraryOnly: true, ...more });
-const walks = (trip: Trip) => agendaItems(trip).filter((item) => item.title === "Walk");
+const walks = (trip: Trip) => editableItems(trip).filter((item) => item.title === "Walk");
 
 test("a quick item keeps its mark while it moves, and goes with its place on the itinerary", () => {
   const trip = quick(lisbon("Quick"));
@@ -66,7 +66,7 @@ test("a quick item can’t be unplanned, so it stays where others go back to the
     parentId: holder.id,
   });
   const emptied = applyItem(inside, {
-    ...agendaItems(inside).find((item) => item.id === holder.id)!,
+    ...editableItems(inside).find((item) => item.id === holder.id)!,
     holds: undefined,
     inside: "unplan",
   });

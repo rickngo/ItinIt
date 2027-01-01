@@ -55,7 +55,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
       const time = minuteTime(change[edge]!);
       if (!source) next = resizeSeparatePlans(trip, change.id, time, edge);
       else if (edge === "start") next = startEntry(trip, change.id, time);
-      else next = applyItem(trip, { ...source, endTime: time });
+      else if (source.kind !== "leg") next = applyItem(trip, { ...source, endTime: time });
     } else if (id === QUICK_ITEM) {
       const item = quickItem(change.day, minuteTime(change.minute), "Quick item", change.parentId);
       next = applyItem(trip, item, travelerId);

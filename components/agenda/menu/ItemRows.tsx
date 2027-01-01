@@ -59,7 +59,7 @@ export function ItemRows({
   const { items, onAddOptions, onEdit, onKeepQuick, onPlanSeparately, onRemove } = plan;
   const { selection, travelerId, trip, unsavedDetails } = plan;
   const item = items.find((row) => row.id === id);
-  const placed = item && isPlacedActivity(item) && item.category !== "transport" ? item : undefined;
+  const placed = item && isPlacedActivity(item) ? item : undefined;
   const offers = placed && visitOffers(trip, placed, travelerId ?? "");
   return (
     <>

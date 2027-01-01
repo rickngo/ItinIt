@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
 import {
-  type AgendaItem,
   isCalendarDate,
   makeRange,
   newId,
@@ -24,9 +23,8 @@ import {
   type SeparatePlan,
   startEntry,
 } from "../../lib/planning";
-import { agendaItems } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { allApart, apart } from "../trips";
+import { editableItems, allApart, apart } from "../trips";
 
 const [separatePlans] = apart.separatePlans;
 const [original, separate] = separatePlans!.paths;
@@ -57,7 +55,7 @@ test("separate plans that contradict themselves are refused", () => {
 });
 
 test("a choice can't have chosen something that isn't an option", () => {
-  const coffee = agendaItems(sampleTrip).find((i) => i.title === "Morning coffee")! as AgendaItem;
+  const coffee = editableItems(sampleTrip).find((i) => i.title === "Morning coffee")!;
   const other = sampleTrip.activities[1]!;
   const trip = applyItem(sampleTrip, addOption(coffee, { id: other.id, title: other.name }));
   const choose = (id: string | null) =>

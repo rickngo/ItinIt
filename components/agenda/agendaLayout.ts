@@ -9,8 +9,11 @@ import {
   clockFields,
   daysBetween,
   localEndpoint,
+  parentOf,
   type SeparatePlans,
   timeMinutes,
+  type LegItem,
+  type TimedItem,
   type VisitItem,
   clockLabel,
 } from "@/lib/model";
@@ -18,7 +21,7 @@ import {
 type LocalTime = Pick<ReturnType<typeof localEndpoint>, "date" | "time">;
 export type MinuteSpan = { start: number; end: number };
 export type Span = MinuteSpan & {
-  item: VisitItem;
+  item: TimedItem;
   /** Only when it isn’t the item’s date. */
   day?: string;
   /** Minutes added when a plan is drawn on the evening before. */
@@ -121,12 +124,16 @@ export const separatePlansEdge = 26;
 export const during = (span: MinuteSpan, period: MinuteSpan) =>
   span.start < period.end && span.end > period.start;
 
-export const isParent = (row: Positioned | Gap): row is Positioned<Span> => "item" in row && !!row.item.holds;
-export const isVisit = (row: Positioned | Gap): row is Positioned<Span> => "item" in row && !row.item.holds;
+export type ParentSpan = Span & { item: VisitItem };
+
+const holds = (item: TimedItem) => item.kind === "visit" && !!item.holds;
+export const isParent = (row: Positioned | Gap): row is Positioned<ParentSpan> =>
+  "item" in row && holds(row.item);
+export const isVisit = (row: Positioned | Gap): row is Positioned<Span> => "item" in row && !holds(row.item);
 
 export const dayOfSpan = ({ day, item }: Span) => day ?? item.date;
 
-function visitSpan(item: VisitItem): Span {
+function visitSpan(item: TimedItem): Span {
   const start = timeMinutes(item.time);
   const end = timeMinutes(item.endTime);
   return {
@@ -137,7 +144,7 @@ function visitSpan(item: VisitItem): Span {
 }
 
 /** A flight home over the date line has a card where it leaves and one that ends where it lands. */
-function bothEnds(item: VisitItem, departure: LocalTime, arrival: LocalTime): Span[] {
+function bothEnds(item: LegItem, departure: LocalTime, arrival: LocalTime): Span[] {
   const leaves = timeMinutes(departure.time);
   const lands = timeMinutes(arrival.time);
   return [
@@ -160,8 +167,7 @@ function bothEnds(item: VisitItem, departure: LocalTime, arrival: LocalTime): Sp
   ];
 }
 
-function legSpans(item: VisitItem, cut = 0, shiftBefore = false): Span[] {
-  if (!item.departure || !item.arrival) return [visitSpan(item)];
+function legSpans(item: LegItem, cut = 0, shiftBefore = false): Span[] {
   const departure = localEndpoint(item.departure);
   const arrival = localEndpoint(item.arrival);
   if (arrivesEarlier(item.departure, item.arrival)) return bothEnds(item, departure, arrival);
@@ -204,18 +210,19 @@ function legSpans(item: VisitItem, cut = 0, shiftBefore = false): Span[] {
   return spans;
 }
 
-export function transportSpans(item: VisitItem): Span[] {
-  return legSpans(item);
-}
+const spansOf = (item: TimedItem, cut: number) =>
+  item.kind === "leg" ? legSpans(item, cut) : [visitSpan(item)];
+
+export const transportSpans = (item: TimedItem) => spansOf(item, 0);
 
 function momentOf({ item, legSegment }: Span) {
-  if (!legSegment) return instantAt(item.date, item.time, item.agendaZone);
-  return (legSegment === "first" || legSegment === "only" ? item.departure! : item.arrival!).instant;
+  if (item.kind !== "leg") return instantAt(item.date, item.time, item.agendaZone);
+  return (legSegment === "first" || legSegment === "only" ? item.departure : item.arrival).instant;
 }
 
 /** Puts each card on the right day, shifting after-midnight starts under the evening before. */
-export function calendarSpans(item: VisitItem, days: CalendarDay[], cut = 0, followParent = false): Span[] {
-  if (item.departure && item.arrival && !arrivesEarlier(item.departure, item.arrival)) {
+export function calendarSpans(item: TimedItem, days: CalendarDay[], cut = 0, followParent = false): Span[] {
+  if (item.kind === "leg" && !arrivesEarlier(item.departure, item.arrival)) {
     const dep = localEndpoint(item.departure);
     const depPlace = dayAt(days, dep.date, item.departure.instant);
     const depStart = timeMinutes(dep.time) + depPlace.shift;
@@ -232,7 +239,7 @@ export function calendarSpans(item: VisitItem, days: CalendarDay[], cut = 0, fol
       return { ...span, day, start: span.start + shift, end: span.end + shift };
     });
   }
-  return legSpans(item, cut).map((span) => {
+  return spansOf(item, cut).map((span) => {
     const { day, shift } = dayAt(days, span.item.date, momentOf(span));
     const placed: Span = {
       ...span,
@@ -256,23 +263,21 @@ export function calendarSpans(item: VisitItem, days: CalendarDay[], cut = 0, fol
   });
 }
 
-export function daySpans(items: VisitItem[], days: CalendarDay[], cut = 0): Span[] {
+export function daySpans(items: TimedItem[], days: CalendarDay[], cut = 0): Span[] {
   if (cut <= 0) return items.flatMap((item) => calendarSpans(item, days));
   const shiftedParents = new Set<string>();
   for (const item of items) {
-    if (!item.holds) continue;
+    if (!holds(item)) continue;
     const [first] = calendarSpans(item, days, cut);
     if (first && (first.shift ?? 0) >= 1440) shiftedParents.add(item.id);
   }
-  return items.flatMap((item) =>
-    calendarSpans(item, days, cut, Boolean(item.parentId && shiftedParents.has(item.parentId))),
-  );
+  return items.flatMap((item) => calendarSpans(item, days, cut, shiftedParents.has(parentOf(item) ?? "")));
 }
 
 export function endsLeg(span: Span) {
   if (span.arrives !== undefined) return span.arrives;
   const { item, legSegment, end } = span;
-  if (!item.arrival || !legSegment) return false;
+  if (item.kind !== "leg" || !legSegment) return false;
   const { date, time } = localEndpoint(item.arrival);
   return legSegment === "marker" || (date === item.date && timeMinutes(time) === end);
 }
@@ -363,10 +368,10 @@ export function agendaScale(hourHeight: number, dayStart = 0) {
 
     const regions = new Map<string, RegionLayout>();
     const nested = new Set<Span>();
-    for (const region of dayItems.filter((span) => span.item.holds)) {
+    for (const region of dayItems.filter((span) => holds(span.item))) {
       const children = dayItems.filter(
         (other) =>
-          other.item.parentId === region.item.id && other.start >= region.start && other.start < region.end,
+          parentOf(other.item) === region.item.id && other.start >= region.start && other.start < region.end,
       );
       for (const visit of children) nested.add(visit);
       const visits = allocateLanes(children, (visit) => visit.end);
@@ -403,8 +408,9 @@ export type Gap = MinuteSpan & { before?: Plan; after?: Plan; divided?: boolean 
 
 export function gapLocation(plan: Plan, side: "from" | "to") {
   const { item } = plan;
+  if (item.kind === "leg") return item.route[side];
   if (item.options && !item.primaryOptionId) return "";
-  return item.route?.[side] || item.location || item.region || item.title;
+  return item.location || item.region || item.title;
 }
 
 export function dayGaps(plans: Plan[], start: number, end: number, periods: MinuteSpan[] = []) {

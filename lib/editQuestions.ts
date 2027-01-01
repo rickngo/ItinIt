@@ -9,13 +9,14 @@ import {
   ideaPeople,
   isTimed,
   periodLabel,
+  routeLabel,
   samePeople,
   type SeparatePlans,
   timeMinutes,
   transportLeg,
   travelerNames,
   type AgendaItem,
-  type VisitItem,
+  type TimedItem,
   type TimedPlan,
   timedPlans,
   type TimeRange,
@@ -24,7 +25,7 @@ import {
 } from "./model";
 import { visitsInSeparatePlans } from "./planning";
 
-export type BookingChange = { name: string; reservation: TimeRange; plan: VisitItem };
+export type BookingChange = { name: string; reservation: TimeRange; plan: TimedItem };
 
 export type EditQuestion =
   | { kind: "stay"; name: string; current: string; proposed: string; reservations: string[] }
@@ -33,7 +34,7 @@ export type EditQuestion =
   | { kind: "parent"; count: number; booked: number; changes: BookingChange[] }
   | { kind: "separatePlans"; count: number }
   | { kind: "share"; name: string; booked: boolean }
-  | { kind: "overlap"; visit: VisitItem; commitments: VisitItem[] };
+  | { kind: "overlap"; visit: TimedItem; commitments: TimedItem[] };
 
 type Context = {
   labels?: Map<string, string>;
@@ -46,15 +47,15 @@ type Edit = Context & {
   before: AgendaItem[];
   planned: AgendaItem[];
   movedVisits: TimedPlan[];
-  regrouped: VisitItem[];
+  regrouped: TimedItem[];
   shared: AgendaItem[];
 };
 
 export const commitmentName = (item: AgendaItem) =>
-  item.kind === "visit" && item.route ? item.route.from + " → " + item.route.to : item.title;
+  item.kind === "leg" ? routeLabel(item.route) : item.title;
 
-export function visitTime(item: VisitItem) {
-  if (item.departure && item.arrival) return periodLabel({ start: item.departure, end: item.arrival }, true);
+export function visitTime(item: TimedItem) {
+  if (item.kind === "leg") return periodLabel({ start: item.departure, end: item.arrival }, true);
   const startDay = addDays(item.date, Math.floor(timeMinutes(item.time) / 1440));
   const endDay = addDays(item.date, Math.floor(timeMinutes(item.endTime) / 1440));
   if (startDay === endDay) return `${formatDate(startDay)} · ${hoursLabel(item.time, item.endTime)}`;
@@ -65,8 +66,6 @@ export function visitTime(item: VisitItem) {
 }
 
 const byId = <T extends { id: string }>(rows: T[], id: string) => rows.find((row) => row.id === id);
-
-const visitsIn = (items: AgendaItem[]) => items.filter((item) => item.kind === "visit");
 
 function retimed(before: TimedPlan[], after: TimedPlan[]) {
   const old = new Map(before.map((row) => [row.id, row.time]));
@@ -90,8 +89,8 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
     before,
     planned,
     movedVisits,
-    regrouped: visitsIn(planned).filter((item) => {
-      const old = byId(visitsIn(before), item.id);
+    regrouped: planned.filter(isTimed).filter((item) => {
+      const old = byId(before.filter(isTimed), item.id);
       if (!old) return false;
       const attended = base.travelers.length ? old.attendeeIds : next.travelers.map((p) => p.id);
       return !samePeople(attended, item.attendeeIds);
@@ -131,7 +130,7 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
     ...edit.shared.map((item) => ({
       kind: "share" as const,
       name: commitmentName(item),
-      booked: item.kind === "visit" && item.booked,
+      booked: isTimed(item) && item.booked,
     })),
     ...stayQuestions(edit),
     ...attendanceQuestions(edit),
@@ -146,7 +145,7 @@ function bookingChanges({ base, planned, movedVisits }: Edit): BookingChange[] {
   return movedVisits.flatMap((visit) => {
     const original = byId(timedPlans(base), visit.id);
     if (!original) return [];
-    const plan = byId(visitsIn(planned), visit.id)!;
+    const plan = byId(planned.filter(isTimed), visit.id)!;
     return original.bookings.map((booking) => ({
       name: visit.route
         ? commitmentName(plan)
@@ -233,7 +232,7 @@ function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {
   const newlyOverlapping = regrouped.filter(
     (item) =>
       !byId(movedVisits, item.id) &&
-      item.conflictIds.some((id) => !byId(visitsIn(before), item.id)?.conflictIds.includes(id)),
+      item.conflictIds.some((id) => !byId(before.filter(isTimed), item.id)?.conflictIds.includes(id)),
   );
   const askedForParent = new Set<string>();
   const askedPairs = new Set<string>();
@@ -242,12 +241,14 @@ function overlapQuestions(edit: Edit, parentId?: string): EditQuestion[] {
     const visit = byId(planned.filter(isTimed), id);
     const conflictIds = (visit?.conflictIds ?? []).filter((other) => {
       const pair = JSON.stringify([other, id].sort());
-      if (askedPairs.has(pair) || (visit?.holds && askedForParent.has(other))) return false;
+      if (askedPairs.has(pair) || (visit?.kind === "visit" && visit.holds && askedForParent.has(other)))
+        return false;
       askedPairs.add(pair);
       return true;
     });
     if (!visit || !conflictIds.length) continue;
-    if (parentId && visit.parentId === parentId) conflictIds.forEach((other) => askedForParent.add(other));
+    if (parentId && visit.kind === "visit" && visit.parentId === parentId)
+      conflictIds.forEach((other) => askedForParent.add(other));
     questions.push({
       kind: "overlap",
       visit,

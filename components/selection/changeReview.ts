@@ -1,5 +1,6 @@
 import {
   agendaItems,
+  isTimed,
   periodLabel,
   formatDate,
   type AgendaItem,
@@ -14,7 +15,7 @@ import { commitmentName, visitTime } from "@/lib/editQuestions";
 import { changedRecords, stable } from "@/lib/planning";
 
 function when(item: AgendaItem) {
-  if (item.kind === "visit") return visitTime(item);
+  if (isTimed(item)) return visitTime(item);
   const day = formatDate(item.date);
   if (item.kind === "stay") return day + " – " + formatDate(item.endDate);
   return day + (item.parentId ? " · Possible stop" : " · Anytime");
@@ -116,9 +117,7 @@ function bookingRows({ base, next, before, after }: Review, id: string) {
     const { activityId, reference } = booking;
     const kept = target?.bookings.some((b) => b.activityId === activityId && b.reference === reference);
     return [
-      old?.kind === "visit" && old.route
-        ? commitmentName(old)
-        : base.activities.find((a) => a.id === activityId)?.name,
+      old?.kind === "leg" ? commitmentName(old) : base.activities.find((a) => a.id === activityId)?.name,
       reference,
       "Reserved for " + reserved(activityId, "ticketTime" in booking ? booking.ticketTime : undefined),
       !kept && "Remove confirmation from this plan",

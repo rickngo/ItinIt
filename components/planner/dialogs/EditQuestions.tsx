@@ -35,7 +35,7 @@ function BookingComparison({ change }: { change: BookingChange }) {
       </div>
       <div>
         <b>New plan</b> {visitTime(plan)}
-        {!sameZone && !plan.departure && " · " + zoneName(plan.agendaZone)}
+        {!sameZone && plan.kind === "visit" && " · " + zoneName(plan.agendaZone)}
       </div>
       {sameZone && <small>{zoneName(start.zone)}</small>}
     </div>

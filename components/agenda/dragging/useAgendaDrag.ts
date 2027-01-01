@@ -123,8 +123,8 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
     if (!canMove || readOnly || !open(target)) return false;
     if (source && isSeparatePlans(source))
       return !!onMoveSeparatePlans && target.minute !== undefined && !target.strip && !target.parentId;
-    if (source?.kind === "visit" && source.departure && (target.strip || target.parentId)) return false;
-    if (source?.kind === "visit" && source.holds && (target.strip || target.parentId)) return false;
+    const timedOnly = source?.kind === "leg" || (source?.kind === "visit" && source.holds);
+    if (timedOnly && (target.strip || target.parentId)) return false;
     return (placeToStay ?? source?.kind === "stay")
       ? !target.parentId && target.strip !== "idea" && !endsWithFlight(target.day)
       : target.strip !== "stay";

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { CloudConflictError, type CloudTrip, saveAccountSettings } from "@/lib/cloud";
 import { editQuestions } from "@/lib/editQuestions";
-import { type VisitItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
+import { type TimedItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
 import { type Edit, editName, foreseeEdit, keepMine, personalEdit } from "@/lib/planning";
 import { changeReview } from "../../selection/changeReview";
 import type { TripsStore } from "../../trips/useTrips";
@@ -26,7 +26,7 @@ type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "aft
   theirs?: () => void;
 };
 type CommitOptions = EditOptions & {
-  adjust?: (visit: VisitItem) => void;
+  adjust?: (visit: TimedItem) => void;
   countShown?: boolean;
 };
 

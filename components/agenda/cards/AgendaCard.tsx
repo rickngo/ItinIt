@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Heart, type LucideIcon, TriangleAlert, Users } from "lucide-react";
 import { z } from "zod";
-import { periodLabel, type VisitItem } from "@/lib/model";
+import { periodLabel, type TimedItem } from "@/lib/model";
 import { BookingMark } from "../../ui/marks/BookingMark";
 import { categoryColor, colorStyle, type Palette } from "../../ui/marks/CategoryColors";
 import { itemIcon } from "../../ui/marks/itemIcons";
@@ -42,15 +42,16 @@ type CardContentProps = {
   people?: string[];
 };
 
-export function visitBookingLabel(item: VisitItem) {
-  const optionName = (id?: string) => item.options?.find((o) => o.id === id)?.title;
+export function visitBookingLabel(item: TimedItem) {
+  const { options, optionBookings } = item.kind === "visit" ? item : {};
+  const optionName = (id?: string) => options?.find((o) => o.id === id)?.title;
   const changes = item.mismatchedBookings.flatMap(({ activityId, ticketTime }) => {
     if (!ticketTime) return [];
     const name = optionName(activityId);
     return [(name ? name + " · " : "") + "Booked for " + periodLabel(ticketTime, true)];
   });
   if (changes.length) return "Check booking · " + changes.join(", ");
-  const booked = item.optionBookings?.map((b) => optionName(b.activityId)).filter(Boolean);
+  const booked = optionBookings?.map((b) => optionName(b.activityId)).filter(Boolean);
   return booked?.length ? "Booked: " + booked.join(", ") : item.booked ? "Booked" : "";
 }
 

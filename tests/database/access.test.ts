@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { PATCH, POST } from "../../app/api/trips/route";
-import { agendaItems, decodeSharedTrip, newRow, type Trip } from "../../lib/model";
+import { decodeSharedTrip, newRow, type Trip } from "../../lib/model";
 import { addTravelers, applyItem, foreseeEdit, moveEntry } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
-import { copyTrip, plan } from "../trips";
+import { editableItems, copyTrip, plan } from "../trips";
 
 const [owner, editor, stranger] = [21, 22, 23];
 let db: Awaited<ReturnType<typeof database>>;
@@ -122,7 +122,7 @@ test("a view link shows the plan and nothing private", async () => {
 test("two people save at once and both edits survive, exactly as each saw them", async () => {
   const { id } = await shared();
   const { trip, revision } = await row(owner, id);
-  const item = (title: string) => agendaItems(trip).find((i) => i.title === title)!;
+  const item = (title: string) => editableItems(trip).find((i) => i.title === title)!;
   const mine = applyItem(trip, { ...item("Morning coffee"), notes: "By the window" });
   const theirs = moveEntry(trip, item("Tea and wagashi").id, { date: "2027-04-08", time: "15:00" });
   const replies = await Promise.all([

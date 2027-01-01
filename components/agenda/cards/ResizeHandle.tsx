@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { clockFields, itemTitle, timeMinutes, minuteTime } from "@/lib/model";
+import { clockFields, itemTitle, parentOf, timeMinutes, minuteTime } from "@/lib/model";
 import { visitsInSeparatePlans } from "@/lib/planning";
 import type { Span, SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
@@ -54,7 +54,7 @@ export function ResizeHandle({
     ? visitsInSeparatePlans(trip, span.separatePlans)
         .filter((v) => !v.attendance?.crossing)
         .map((v) => timeMinutes(clockFields(v.time).time) - span.offset)
-    : timed.filter(({ item }) => item.parentId === id).map((visit) => visit.start);
+    : timed.filter(({ item }) => parentOf(item) === id).map((visit) => visit.start);
   const latestStart = Math.min(span.end - 1, ...starts);
   const minStart = separatePlans
     ? Math.max(Math.min(dayStart, span.start), -span.offset)

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { addDays, agendaItems, makeRange, newRow, type Trip } from "../../lib/model";
+import { addDays, makeRange, newRow, type Trip } from "../../lib/model";
 import {
   addTravelers,
   applyItem,
@@ -11,7 +11,7 @@ import {
 } from "../../lib/planning";
 import { clockConflict, peopleConflict, reviewIsStale } from "../../lib/planning/mergeConflicts";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { apart, lisbon, plan, save } from "../trips";
+import { editableItems, apart, lisbon, plan, save } from "../trips";
 
 const edit = (trip: Trip, change: (trip: Trip) => void) => {
   const next = structuredClone(trip);
@@ -82,7 +82,7 @@ test("once a flight sets the clock, a new home time zone competes only with adde
 });
 
 test("keeping mine puts back the first thing on the list too", () => {
-  const first = agendaItems(sampleTrip).find((i) => i.id === sampleTrip.visits[0]!.id)!;
+  const first = editableItems(sampleTrip).find((i) => i.id === sampleTrip.visits[0]!.id)!;
   const mine = applyItem(sampleTrip, { ...first, notes: "By the window" });
   const kept = keepMine(sampleTrip, mine, structuredClone(sampleTrip));
   expect(kept.visits).toHaveLength(sampleTrip.visits.length);

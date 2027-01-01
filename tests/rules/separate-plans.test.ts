@@ -1,3 +1,4 @@
+import { editableItems } from "../trips";
 import { expect, test } from "vitest";
 import {
   clockFields,
@@ -45,7 +46,7 @@ const plan: SeparatePlan = {
   keepBookings: true,
 };
 const [coffee, temple, lunch] = trip.visits;
-const view = (t: Trip, id: string, visit: string) => agendaItems(t, id).filter((v) => v.id === visit);
+const view = (t: Trip, id: string, visit: string) => editableItems(t, id).filter((v) => v.id === visit);
 
 test("linked edits affect every attendee once and preserve explicit guests through membership changes", () => {
   const first = planSeparately(trip, plan);

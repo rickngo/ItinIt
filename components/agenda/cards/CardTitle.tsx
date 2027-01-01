@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
-import type { VisitItem } from "@/lib/model";
+import type { TimedItem } from "@/lib/model";
 import type { AgendaState } from "../useAgenda";
 
 export function CardTitle({
@@ -10,7 +10,7 @@ export function CardTitle({
   children,
 }: {
   agenda: AgendaState;
-  item: VisitItem;
+  item: TimedItem;
   label: string;
   reading?: HTMLAttributes<HTMLDivElement>;
   children: ReactNode;

@@ -104,7 +104,7 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
     return t;
   }
   const item = activity ? libraryItem(t, activity) : agendaItems(t).find((i) => i.id === id);
-  if (!item) throw Error("This activity is no longer available.");
+  if (!item || item.kind === "leg") throw Error("This activity is no longer available.");
   if (visit && (visit.bookings.length || visit.plan.kind === "choice" || visit.notes))
     throw Error(
       "Use the visit editor to change the placement of a booked visit or a visit with notes or options.",
@@ -127,8 +127,8 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
 
 export function startEntry(trip: Trip, id: string, time: string): Trip {
   const item = agendaItems(trip).find((i) => i.id === id);
+  if (item?.kind === "leg") throw Error("Change the times of transport in its own details.");
   if (item?.kind !== "visit") throw Error("This plan is no longer available.");
-  if (item.departure) throw Error("Change the times of transport in its own details.");
   if (!item.holds) return applyItem(trip, { ...item, time });
   const t = structuredClone(trip);
   const visit = t.visits.find((v) => v.id === id)!;

@@ -5,12 +5,10 @@ type Plans = { items: AgendaItem[]; separatePlans: SeparatePlans[] };
 
 const day = (item: AgendaItem) => [item.kind, dayOf(item), "parentId" in item && item.parentId];
 const times = (item: AgendaItem) => [item.time, item.endTime];
-const look = ({ title, location, region, subRegion, booked }: AgendaItem) => [
-  title,
-  location,
-  region,
-  subRegion,
-  booked,
+const look = (item: AgendaItem) => [
+  item.title,
+  item.booked,
+  ...(item.kind === "leg" ? [item.route] : [item.location, item.region, item.subRegion]),
 ];
 const people = (separatePlans: SeparatePlans) => separatePlans.paths.map((path) => path.travelerIds);
 

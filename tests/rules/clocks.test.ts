@@ -121,7 +121,7 @@ test("days before the first change use the time where it leaves from", () => {
   const flown = ride(early, flightOut(early));
   expect(travelClock(flown).first).toBe(toronto);
   expect(find(flown, "Pack")).toMatchObject({ date: "2027-06-10", time: "09:00", agendaZone: toronto });
-  const cab = agendaItems(flown).find((i) => i.kind === "visit" && i.departure && i.title === "Taxi");
+  const cab = agendaItems(flown).find((i) => i.kind === "leg" && i.title === "Taxi");
   expect(cab).toMatchObject({ time: "10:00", departure: { zone: toronto }, conflict: false });
   const chosen = ride(t, taxi);
   const stays = timedLegs(ride(chosen, flightOut(chosen))).find((v) => v.id === taxi.id)!;
@@ -180,7 +180,7 @@ test("zone edits preserve scheduled clock times and cannot merge with stale sche
     agendaItems(trip).map((item) => [item.date, item.time, item.endTime]);
   expect(schedule(saved)).toEqual(schedule(sampleTrip));
   const firstTrain = agendaItems(saved)
-    .filter((item) => item.kind === "visit" && item.departure)
+    .filter((item) => item.kind === "leg")
     .map((item) => item.date!)
     .toSorted()[0]!;
   for (const { time } of saved.visits) {

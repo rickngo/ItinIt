@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { agendaItems, type Collection, collections, decodeTrip, type Trip } from "../../lib/model";
+import { type Collection, collections, decodeTrip, type Trip } from "../../lib/model";
 import {
   applyItem,
   changeOf,
@@ -12,9 +12,9 @@ import {
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { everyDetail } from "../everyDetail";
-import { plan } from "../trips";
+import { editableItems, plan } from "../trips";
 
-const coffee = agendaItems(sampleTrip).find((item) => item.title === "Morning coffee")!;
+const coffee = editableItems(sampleTrip).find((item) => item.title === "Morning coffee")!;
 const sent = (base: Trip, next: Trip) =>
   tripChange.parse(JSON.parse(JSON.stringify(changeOf({ base, next }))));
 const byId = (trip: Trip) =>

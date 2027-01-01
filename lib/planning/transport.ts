@@ -2,6 +2,7 @@ import {
   differentTicketTime,
   type Transport,
   type Leg,
+  type LegMode,
   type Mode,
   newRow,
   rideTypes,
@@ -59,6 +60,13 @@ export type LegPlan = {
 const sameTime = (a: TimeRange, b: TimeRange) =>
   a.start.zone === b.start.zone && a.end.zone === b.end.zone && !differentTicketTime(a, b);
 
+function legMode({ id, type }: Mode): LegMode {
+  if (id) return { modeId: id };
+  const usual = rideTypes.find((known) => known === type);
+  if (!usual) throw Error("Choose a transport mode.");
+  return { type: usual };
+}
+
 function legOf(plan: LegPlan, previous?: Leg): Leg {
   const { mode, date, arrivalDate, departureZone, arrivalZone } = plan;
   const route = { from: plan.route.from.trim(), to: plan.route.to.trim() };
@@ -68,7 +76,7 @@ function legOf(plan: LegPlan, previous?: Leg): Leg {
   const ticketTime = reserved ? (reserved.ticketTime ?? (kept ? undefined : (previous.time ?? time))) : time;
   return {
     id: plan.id,
-    ...(mode.id ? { modeId: mode.id } : { type: rideTypes.find((type) => type === mode.type) }),
+    ...legMode(mode),
     route,
     ...(time ? { time } : { pending: { date, arrivalDate, departureZone, arrivalZone } }),
     travelerIds: plan.travelerIds,

@@ -19,9 +19,9 @@ import {
   shareOutside,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { apart } from "../trips";
+import { editableItems, apart } from "../trips";
 
-const entry = (trip: Trip, title: string) => agendaItems(trip).find((item) => item.title === title)!;
+const entry = (trip: Trip, title: string) => editableItems(trip).find((item) => item.title === title)!;
 const coffee = entry(sampleTrip, "Morning coffee");
 const pottery = entry(sampleTrip, "Pottery studio visit");
 const stay = sampleTrip.stays[0];
@@ -143,7 +143,7 @@ test("a visit that a traveler joins can overlap without moving", () => {
 
 test("a visit outside its separate plans has its own error", () => {
   const base = separateTrip();
-  const own = agendaItems(base).find((item) => item.kind === "visit" && item.pathId)!;
+  const own = editableItems(base).find((item) => item.kind === "visit" && item.pathId)!;
   const next = applyItem(base, { ...own, time: "18:00", endTime: "19:00" }, "Alex");
   expect(() => validateTrip(next)).toThrow(SeparatePlansWindowError);
 });
@@ -166,7 +166,7 @@ test("an activity dragged out of separate plans asks before everyone gets it", (
   expect(kinds(apart, drag({ date, time }))).toEqual([]);
 
   const longer = applyItem(apart, {
-    ...agendaItems(apart).find((i) => i.id === inside.id)!,
+    ...editableItems(apart).find((i) => i.id === inside.id)!,
     endTime: "12:30",
   });
   expect(() => validateTrip(longer)).toThrow(SeparatePlansWindowError);

@@ -15,7 +15,7 @@ import {
   transportFor,
   travelClock,
   tripDays,
-  type VisitItem,
+  type TimedItem,
 } from "@/lib/model";
 import type { Selection } from "../selection/selection";
 import { useAirportCities } from "../ui/hooks/useAirportCities";
@@ -62,7 +62,7 @@ function shiftedNow(now: AgendaOptions["now"], dates: ReturnType<typeof calendar
 }
 
 export function resolveAgendaSpans(
-  timedItems: VisitItem[],
+  timedItems: TimedItem[],
   separatePlans: AgendaOptions["trip"]["separatePlans"],
   tripDates: CalendarDay[],
   opening: number,

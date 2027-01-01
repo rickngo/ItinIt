@@ -70,34 +70,49 @@ export interface StayItem extends Described, FromActivity, Untimed {
   attendeeIds?: string[];
 }
 
-export interface VisitItem extends Described, FromActivity, OnTheClock {
-  kind: "visit";
+/** What visits and legs of transport have in common: both stand on the calendar at a time of their own. */
+interface Scheduled extends OnTheClock {
   day?: string;
   agendaZone: string;
+  attendeeIds: string[];
+  unusualAttendance: boolean;
+  booked: boolean;
+  bookingReference?: string;
+  ticketTime?: TimeRange;
+  mismatchedBookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: string })[];
+}
+
+export interface VisitItem extends Described, FromActivity, Scheduled {
+  kind: "visit";
+  activityId: string;
   holds?: boolean;
   parentId?: string;
   pathId?: string;
-  attendeeIds: string[];
-  unusualAttendance: boolean;
   crossing: boolean;
   options?: Option[];
   primaryOptionId?: string | null;
   optionBookings?: TimedVisit["bookings"];
-  booked: boolean;
   bookedActivityId?: string;
-  bookingReference?: string;
-  ticketTime?: TimeRange;
   ticketZoneChosen?: boolean;
-  mismatchedBookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: string })[];
-  departure?: TimeRange["start"];
-  arrival?: TimeRange["end"];
-  landing?: TimeRange["end"];
-  route?: Route;
 }
+
+export interface LegItem extends Omit<Described, "location" | "region">, Scheduled {
+  kind: "leg";
+  category: "transport";
+  /** Of its mode, such as Train. */
+  subcategory?: string;
+  activityNotes: string;
+  route: Route;
+  departure: TimeRange["start"];
+  arrival: TimeRange["end"];
+  landing?: TimeRange["end"];
+}
+
+export type TimedItem = VisitItem | LegItem;
 
 export type PlacedActivity = VisitItem | IdeaItem;
 
-export type AgendaItem = IdeaItem | VisitItem | StayItem;
+export type AgendaItem = IdeaItem | TimedItem | StayItem;
 
 export type Item = AgendaItem | ActivityItem;
 
@@ -295,31 +310,41 @@ const untimed = z.object({ date, arrivalDate: date, departureZone: zone, arrival
 
 export type UntimedRide = z.infer<typeof untimed>;
 
-const leg = z
-  .object({
-    id,
-    type: z.enum(rideTypes).optional(),
-    modeId: id.optional(),
-    route,
-    time: range.optional(),
-    pending: untimed.optional(),
-    travelerIds: z.array(id).min(1).optional(),
-    zoneAssumed: z.literal(true).optional(),
-    service: text.optional(),
-    seat: text.optional(),
-    duration: z.int32().positive().optional(),
-    notes: text.optional(),
-    booking: booking.pick({ reference: true, ticketTime: true }).optional(),
-    reservedRoute: route.optional(),
-  })
-  .refine((l) => !l.type !== !l.modeId, "Transport is either a usual type or a mode of this trip")
-  .refine((l) => !l.time !== !l.pending, "Transport has either times or only days");
+const legFields = z.object({
+  id,
+  type: z.enum(rideTypes).optional(),
+  modeId: id.optional(),
+  route,
+  time: range.optional(),
+  pending: untimed.optional(),
+  travelerIds: z.array(id).min(1).optional(),
+  zoneAssumed: z.literal(true).optional(),
+  service: text.optional(),
+  seat: text.optional(),
+  duration: z.int32().positive().optional(),
+  notes: text.optional(),
+  booking: booking.pick({ reference: true, ticketTime: true }).optional(),
+  reservedRoute: route.optional(),
+});
+
+type LegFields = z.infer<typeof legFields>;
+
+/** A usual type, or a mode that this trip added. */
+export type LegMode =
+  { type: (typeof rideTypes)[number]; modeId?: undefined } | { type?: undefined; modeId: string };
+
+/** Exact times, or only the days while the times aren’t known. */
+export type LegTime = { time: TimeRange; pending?: undefined } | { time?: undefined; pending: UntimedRide };
+
+export type Leg = Omit<LegFields, "type" | "modeId" | "time" | "pending"> & LegMode & LegTime;
+
+const isLeg = (leg: LegFields): leg is Leg => !leg.type !== !leg.modeId && !leg.time !== !leg.pending;
+
+const leg = legFields.refine(isLeg, "Transport has one mode, and either times or only days");
 
 const transport = row.extend({ legs: z.array(leg).min(1) });
 
 export type Transport = z.infer<typeof transport>;
-
-export type Leg = Transport["legs"][number];
 
 const visit = row.extend({
   attendance: z
