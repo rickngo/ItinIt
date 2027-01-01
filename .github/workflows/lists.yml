@@ -1,0 +1,24 @@
+name: Lists
+
+# Checks that the lists of places, airports and time zones can still be built, and come out the same.
+
+on:
+  push:
+    branches: [codex/beta, main]
+    paths: ["lib/data/**", "scripts/**", ".github/workflows/lists.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: scripts/build-lists.sh
+      - run: git diff --exit-code --stat

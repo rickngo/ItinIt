@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import * as files from "node:fs/promises";
 import { expect, test, vi } from "vitest";
-import { findPlaces } from "../../lib/places";
+import { findPlaces, fold } from "../../lib/places";
 
 const names = async (query: string) => (await findPlaces(query)).map((p) => `${p.name}, ${p.area}`);
 
@@ -32,4 +33,13 @@ test("gives a place its time zone, and every one of several", async () => {
   expect((await findPlaces("Kyoto"))[0].zones).toEqual(["Asia/Tokyo"]);
   const states = (await findPlaces("United States")).find((p) => p.name === "United States")!;
   expect(states.zones.length).toBeGreaterThan(1);
+});
+
+test("the names that a search compares with are in the form in which it folds what is typed", () => {
+  const [, ...rows] = readFileSync("lib/data/places.txt", "utf8").trimEnd().split("\n");
+  const different = rows.filter((row) => {
+    const [name = "", area = "", , foldedName, foldedArea] = row.split("\t");
+    return fold(name) !== foldedName || fold(area) !== foldedArea;
+  });
+  expect(different).toEqual([]);
 });

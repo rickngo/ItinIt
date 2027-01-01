@@ -1,23 +1,15 @@
 import { useEffect, useEffectEvent, useState } from "react";
+import { airportZones } from "@/lib/airports";
 import { airportCode, type LegDraft } from "./transportDraft";
-
-let zones: Record<string, string> | undefined;
-
-/** Loads the list of airports, which is too large for every visit to the planner. */
-async function load() {
-  try {
-    zones ??= (await import("@/lib/data/airport-zones.json")).default;
-  } catch {
-    // The form then asks for the time zone.
-  }
-}
 
 const code = (location: string) => location.trim().toUpperCase();
 
+/** Without the list, the form asks for the time zone. */
 export function airportZone(location: string) {
+  const zones = airportZones.now();
   return (zones && Object.hasOwn(zones, code(location)) && zones[code(location)]) || "";
 }
-export const unknownAirport = (location: string) => !zones && airportCode(location);
+export const unknownAirport = (location: string) => !airportZones.now() && airportCode(location);
 
 function withZones(l: LegDraft): LegDraft {
   if (l.mode.type !== "Flight") return l;
@@ -28,12 +20,13 @@ function withZones(l: LegDraft): LegDraft {
 }
 
 export async function findZones(l: LegDraft) {
-  if (l.mode.type === "Flight" && !zones && !(l.start.zone && l.end.zone)) await load();
+  if (l.mode.type === "Flight" && !airportZones.now() && !(l.start.zone && l.end.zone))
+    await airportZones.load();
   return withZones(l);
 }
 
 export function useAirportZones(l: LegDraft, update: (l: LegDraft) => void) {
-  const [ready, setReady] = useState(!!zones);
+  const [ready, setReady] = useState(() => !!airportZones.now());
   const arrived = useEffectEvent(() => {
     const known = withZones(l);
     if (known !== l) update(known);
@@ -41,7 +34,7 @@ export function useAirportZones(l: LegDraft, update: (l: LegDraft) => void) {
   useEffect(() => {
     if (ready) return;
     let open = true;
-    void load().then(() => {
+    void airportZones.load().then(() => {
       if (!open) return;
       setReady(true);
       arrived();

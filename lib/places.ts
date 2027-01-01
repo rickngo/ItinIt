@@ -5,7 +5,8 @@ import { sure } from "./sure";
 
 const LIMIT = 8;
 
-function fold(text: string) {
+/** What is typed, in the form in which the list holds its names. */
+export function fold(text: string) {
   return text
     .normalize("NFD")
     .replace(/[\u0300-\u036f'’ʻ‘]/g, "")
@@ -18,8 +19,9 @@ function fold(text: string) {
 async function read() {
   const file = await readFile(join(process.cwd(), "lib/data/places.txt"), "utf8");
   const [zones, ...rows] = file.trimEnd().split("\n");
-  const keys = rows.map((row) => fold(row.slice(0, row.indexOf("\t"))));
-  const texts = rows.map((row, i) => keys[i] + " " + fold(sure(row.split("\t")[1])));
+  const fields = rows.map((row) => row.split("\t"));
+  const keys = fields.map((row) => sure(row[3]));
+  const texts = fields.map((row, i) => keys[i] + " " + sure(row[4]));
   return { zones: sure(zones).split(","), rows, keys, texts };
 }
 

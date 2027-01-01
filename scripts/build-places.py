@@ -1,10 +1,8 @@
 """Builds lib/data/places.txt, the places and time zones that the destination and transport fields suggest.
 
-    pip install geonamescache dbfread pyshp shapely numpy
     python scripts/build-places.py <folder with the Natural Earth files> lib/data/places.txt
 
-The folder needs the .shp, .shx and .dbf of each file in AREAS, from
-https://github.com/nvkelso/natural-earth-vector (10m_cultural and 10m_physical).
+build-lists.sh gets the files and the packages that it needs.
 """
 
 import json
@@ -78,6 +76,12 @@ SMALL = 0.01
 def fold(name):
     plain = "".join(c for c in unicodedata.normalize("NFD", name) if not unicodedata.combining(c))
     return " ".join(re.sub(r"[^\w]+", " ", plain.lower()).split())
+
+
+def searchable(text):
+    """What a search compares with. The same as `fold` in lib/places.ts, which a test checks."""
+    plain = re.sub(r"[\u0300-\u036f'’ʻ‘]", "", unicodedata.normalize("NFD", text)).lower()
+    return re.sub(r"\bst(?= )", "saint", re.sub(r"[^\w]+|_+", " ", plain).strip())
 
 
 def year_of(zone, known={}):
@@ -217,7 +221,8 @@ def main(folder, target):
         same = seen[fold(name), "" if country == name else fold(country)]
         repeated = len(same) > 1 and (same[0][0] != importance or same[1][0] * 50 > importance)
         where = ", ".join(p for p in (region if repeated else "", country if country != name else "") if p)
-        lines.append("\t".join((name, where, ",".join(index[zone] for zone in zones))))
+        numbers = ",".join(index[zone] for zone in zones)
+        lines.append("\t".join((name, where, numbers, searchable(name), searchable(where))))
     Path(target).write_text("\n".join(lines) + "\n")
     print(len(rows), "places")
 
