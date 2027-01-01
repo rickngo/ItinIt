@@ -8,11 +8,12 @@ A migration converts all saved trips to the new form, and removes the old one in
 
 ## Releasing
 
-1. All [checks](../.github/workflows/checks.yml) pass on the commit that Rick reviewed.
-2. Save a copy of the live trips, if there are any. The copy never goes into the repository, because it is public.
-3. Start the [Database workflow](../.github/workflows/database.yml) for `live`. It tries the migrations on an empty database, waits for Rick’s approval, applies them and compares the result with the files.
-4. Move `main` to the commit, without force. Vercel builds it, and shows it to people once the checks pass.
-5. Sign in, create a trip, reload it, and open a view link.
+1. Open a pull request from `codex/beta` to `main` that names the commit to release and its new migrations. Rick reviews it there.
+2. All [checks](../.github/workflows/checks.yml) pass on that commit.
+3. Save a copy of the live trips, if there are any. The copy never goes into the repository, because it is public.
+4. With a new migration, start the [Database workflow](../.github/workflows/database.yml) for `live` from `codex/beta`, right before the merge. It tries the migrations on an empty database, waits for Rick’s approval, applies them and compares the result with the files.
+5. Rick merges the pull request with **Create a merge commit**. Squashing or rebasing would make the next pull request list the same changes again. Vercel builds `main`, and shows it to people once the checks pass.
+6. Sign in, create a trip, reload it, and open a view link.
 
 A push to `codex/beta` with a new migration updates the beta database by itself.
 
@@ -38,4 +39,4 @@ Until this is done, the workflow only tries the migrations, and they are applied
 ## Settings that guard the live site
 
 - **Vercel → Settings → Build and Deployment → Deployment Checks:** `code` and the three `tests` checks from GitHub. Live waits for them.
-- **GitHub → Settings → Rules → Rulesets:** a rule for `main` that blocks force pushes and deletion, and requires the same checks.
+- **GitHub → Settings → Rules → Rulesets:** a rule for `main` that blocks force pushes and deletion, requires a pull request with no approvals (GitHub doesn’t let authors approve their own), and requires the same checks. Leave **Require branches to be up to date** off, because `codex/beta` never has `main`’s merge commits.
