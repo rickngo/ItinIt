@@ -49,6 +49,30 @@ const names = {
     "Use the words in GLOSSARY.md: item, visit, stay, place to stay, library, transport, leg, separate plans, option.",
 };
 
+/** A hook or component that calls this many hooks does more than one thing. */
+const mostHooks = 12;
+const fewHooks = {
+  create(context) {
+    const open = [];
+    const enter = () => open.push(0);
+    const leave = (node) => {
+      const count = open.pop();
+      if (count > mostHooks)
+        context.report({
+          node,
+          message: `Calls ${count} hooks, and ${mostHooks} is the most. Split it by job.`,
+        });
+    };
+    return {
+      ":function": enter,
+      ":function:exit": leave,
+      "CallExpression[callee.name=/^use[A-Z]/]"() {
+        if (open.length) open.push(open.pop() + 1);
+      },
+    };
+  },
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
@@ -182,7 +206,9 @@ export default defineConfig([
   },
   {
     files: ["app/**", "components/**", "lib/**"],
+    plugins: { itinit: { rules: { "few-hooks": fewHooks } } },
     rules: {
+      "itinit/few-hooks": "error",
       complexity: ["error", 40],
       "max-lines-per-function": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
     },
