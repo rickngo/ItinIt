@@ -9,10 +9,11 @@ export function joinModes({ base, next, latest }: Edits): Trip {
       return !known && twin ? [[id, twin.id] as const] : [];
     }),
   );
-  if (!twins.size) return next;
   const joined = structuredClone(next);
   joined.modes = joined.modes.filter((m) => !twins.has(m.id));
-  for (const leg of joined.transport.flatMap((j) => j.legs))
-    if (leg.modeId) leg.modeId = twins.get(leg.modeId) ?? leg.modeId;
+  for (const leg of joined.transport.flatMap((j) => j.legs)) {
+    const twin = leg.modeId && twins.get(leg.modeId);
+    if (twin) leg.modeId = twin;
+  }
   return joined;
 }

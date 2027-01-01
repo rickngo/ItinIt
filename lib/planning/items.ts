@@ -29,7 +29,7 @@ import {
   zoneToKeep,
 } from "../model";
 import { setVisitPath } from "./attendance";
-import { finishTravelEdit, moveRange } from "./clocks";
+import { moveRange } from "./clocks";
 import { emptyParent, moveInside } from "./parents";
 import { activityFields, removePlacement, savedKind } from "./records";
 import { saveStay } from "./stays";
@@ -233,6 +233,5 @@ export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: TravelerId)
     return addStay(t, { ...draft, date: draft.date }, source, travelerId);
   if (isTimedDraft(draft)) addVisit(t, id, draft, source, before, travelerId);
   else if (draft.date) addIdea(t, id, { ...draft, date: draft.date }, source.id);
-  finishTravelEdit(trip, t);
   return t;
 }

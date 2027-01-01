@@ -21,10 +21,7 @@ export function onLatestClock(edits: Edits): Edits {
   const onlyMoved = onClock(base, travelClock(next));
   for (const key of timedLists) {
     const current = byId<RecordRow>(latest[key]);
-    for (const row of before[key]) {
-      const saved = current.get(row.id);
-      if (saved && sameRecord(row, saved)) row.revision = saved.revision;
-    }
+    for (const row of before[key]) row.revision = current.get(row.id)?.revision ?? row.revision;
     const [sent, moved, original] = [
       byId<RecordRow>(next[key]),
       byId<RecordRow>(onlyMoved[key]),
