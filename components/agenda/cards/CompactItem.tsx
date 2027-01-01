@@ -22,6 +22,7 @@ import { PeopleCount } from "./PeopleCount";
 import { itemColor } from "./itemColor";
 import { placeLabel } from "./visitDetails";
 import type { AgendaState } from "../useAgenda";
+import { picking } from "../pickItem";
 
 export function CompactItem({
   agenda,
@@ -36,7 +37,7 @@ export function CompactItem({
   night?: string;
   stayAction?: "Check in" | "Check out";
 }) {
-  const { canEdit, closeStops, dragProps, labels, lifted, onEdit, onMenu, openRegion, pick, trip } = agenda;
+  const { canEdit, closeStops, dragProps, labels, lifted, onEdit, onMenu, openRegion, trip } = agenda;
   const icon =
     stayAction === "Check in"
       ? LogIn
@@ -88,7 +89,7 @@ export function CompactItem({
       {canEdit ? (
         <button
           type="button"
-          {...pick(item.id)}
+          {...picking(agenda, item.id)}
           className="ag-chip-title"
           data-hint={stayAction}
           aria-label={name}

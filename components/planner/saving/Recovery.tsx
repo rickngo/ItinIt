@@ -24,7 +24,6 @@ export function usePersonalHistory(key: string) {
     latest.current = { ...latest.current, [key]: next(latest.current[key] ?? noHistory) };
     setHistories(latest.current);
   }
-  /** Returns how to take it back when it isn't saved. */
   function keep(changed: (history: History) => ReturnType<typeof taken>) {
     const { history, revert } = changed(latest.current[key] ?? noHistory);
     change(() => history);
@@ -38,7 +37,6 @@ export function usePersonalHistory(key: string) {
   };
 }
 
-/** What Undo and Redo can take back on this trip, and a step that waits for an answer. */
 export function useRecall(historyKey: string) {
   const history = usePersonalHistory(historyKey);
   const decision = useScoped<Decision | undefined>(historyKey, undefined);

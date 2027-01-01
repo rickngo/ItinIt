@@ -24,7 +24,6 @@ function changed<T extends { id: string }>(before: T[], after: T[], isChange: (o
     .map((row) => row.id);
 }
 
-// Both ends move together. When only one does, the traveler is dragging or typing that end.
 export function movedPlans(before: Plans, after: Plans) {
   return [
     ...changed(

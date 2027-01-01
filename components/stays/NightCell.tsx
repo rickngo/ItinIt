@@ -19,7 +19,6 @@ import { PeopleTogether } from "../travelers/PeopleMarks";
 import { checkInNotes, CheckOuts, NightCopy, stayTitle } from "./NightCopy";
 
 export type Night = ReturnType<typeof coverage>[number] & {
-  /** With everyone shown: who has no stay, for each reason. */
   without?: ReturnType<typeof withoutStay>;
 };
 export type NightDrag = { stay: Stay; edge: "start" | "end" | "move"; day: string };
@@ -56,7 +55,6 @@ export function NightCell({
   day: string;
   night: Night;
   stay?: Stay;
-  /** Left out when it is everyone. */
   people?: TravelerId[];
   dated?: boolean;
   checkOuts: string[];

@@ -1,4 +1,5 @@
 import { type RefObject, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { lessMotion } from "../../ui/motion";
 import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaView } from "../agendaProps";
 import { sure } from "@/lib/sure";
@@ -14,9 +15,8 @@ export function useTripListScroll(
   function glide(box: HTMLElement, top: number, smooth: boolean) {
     const target = Math.round(Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight)));
     if (Math.abs(target - box.scrollTop) < 2) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     gliding.current = target;
-    box.scrollTo({ top: target, behavior: smooth && !still ? "smooth" : "instant" });
+    box.scrollTo({ top: target, behavior: smooth && !lessMotion() ? "smooth" : "instant" });
   }
   const dayTop = (box: HTMLElement, day?: string) =>
     sections(box).find((section) => section.dataset.agSection === day)?.offsetTop;

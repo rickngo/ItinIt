@@ -1,4 +1,3 @@
-/* What a card says stays in view while its beginning is above the hours in view. */
 .ag-card-pin {
   display: contents;
 }

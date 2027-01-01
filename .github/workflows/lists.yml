@@ -1,7 +1,5 @@
 name: Lists
 
-# Checks that the lists of places, airports and time zones can still be built, and come out the same.
-
 on:
   push:
     branches: [codex/beta, main]

@@ -1,7 +1,6 @@
 import { sameName, type Trip } from "../model";
 import type { Edits } from "./oneClock";
 
-/** Two people can add the same mode at the same time. Both then use the one that was saved first. */
 export function joinModes({ base, next, latest }: Edits): Trip {
   const twins = new Map(
     next.modes.flatMap(({ id, name, type }) => {

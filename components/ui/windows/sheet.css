@@ -1,16 +1,15 @@
-/* The name stands twice so that a sheet on a phone wins over the size each window has elsewhere. */
 @media ((max-width: 600px) or ((hover: none) and (max-height: 500px))) and (prefers-reduced-motion: no-preference) {
-  .sheet.sheet {
+  .sheet {
     animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 @media (hover: none) and (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: no-preference) {
-  .sheet.sheet {
+  .sheet {
     animation-name: sheet-in;
   }
 }
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
-  .sheet.sheet {
+  .sheet {
     position: fixed;
     inset: auto 0 0;
     width: 100%;
@@ -25,7 +24,7 @@
   }
 }
 @media (hover: none) and (max-height: 500px) and (orientation: landscape) {
-  .sheet.sheet {
+  .sheet {
     inset: 0 0 0 auto;
     width: min(380px, 100%);
     height: 100dvh;
@@ -36,7 +35,6 @@
 }
 
 @keyframes sheet-up {
-  /* A window that opens with the sheet would flip while its line is still off the screen, and stay there. */
   from {
     --window-flip: none;
     transform: translateY(100%);

@@ -6,7 +6,6 @@ import type { useNotices } from "./header/useNotices";
 import { goneMessage, type Page } from "./usePage";
 import { useBackButton } from "./usePlace";
 
-/** Follows the browser's Back and Forward, unless something here needs an answer first. */
 export function useArrival({
   place,
   page: { navigate, setActive, visitTrip },

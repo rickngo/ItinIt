@@ -66,7 +66,6 @@ function legDetails({ item, legSegment, endpoint }: Span, narrow: boolean) {
 const landingOf = ({ item, endpoint }: Span) =>
   endpoint === "arrival" && item.kind === "leg" ? item.arrival : undefined;
 
-/** The hours on a card, with the zone when the calendar runs on another one there. */
 function cardClock({ clock, clockChanges }: AgendaState, span: Positioned<Span>) {
   const { item } = span;
   const landing = landingOf(span);

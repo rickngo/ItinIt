@@ -24,13 +24,9 @@ type LocalTime = Pick<ReturnType<typeof localEndpoint>, "date" | "time">;
 export type MinuteSpan = { start: number; end: number };
 export type Span = MinuteSpan & {
   item: TimedItem;
-  /** Only when it isn’t the item’s date. */
   day?: string;
-  /** Minutes added when a plan is drawn on the evening before. */
   shift?: number;
-  /** Whether this card is where a transport leg arrives. */
   arrives?: boolean;
-  /** The card of a landing ends at the landing, however tall the card has to be. */
   endsFixed?: boolean;
   endpoint?: "departure" | "arrival";
   legSegment?: "first" | "middle" | "last" | "only" | "marker";
@@ -66,7 +62,6 @@ export type SeparatePlansSpan = MinuteSpan & {
   minimumEnd: number;
 };
 
-/** The immediately preceding contiguous day, without crossing Day 1 or a date-line flight. */
 export function eveningBefore(days: CalendarDay[], day: string): string | undefined {
   const index = days.findIndex((shown) => shown.day === day);
   if (index <= 0) return;
@@ -79,6 +74,19 @@ export function eveningBefore(days: CalendarDay[], day: string): string | undefi
   )
     return;
   return previous.day;
+}
+
+export function separatePlansHours({ time }: SeparatePlans, days: CalendarDay[], cut: number) {
+  const clock = clockFields(time);
+  const found = dayAt(days, clock.date, time.start.instant);
+  const start = timeMinutes(clock.time);
+  const late = cut > 0 && start + found.shift < cut && eveningBefore(days, found.day);
+  return {
+    date: clock.date,
+    start,
+    end: timeMinutes(clock.endTime),
+    shift: found.shift + (late ? 1440 : 0),
+  };
 }
 
 export function separatePlansSpans(
@@ -94,14 +102,11 @@ export function separatePlansSpans(
     .flatMap((separatePlans): SeparatePlansSpan[] => {
       const { start: from, end: to } = separatePlans.time;
       if (Date.parse(from.instant) >= before || Date.parse(to.instant) <= since) return [];
-      const clock = clockFields(separatePlans.time);
-      const found = dayAt(days, clock.date, from.instant);
-      const rawStart = timeMinutes(clock.time) + found.shift;
-      const nightShift = cut > 0 && rawStart < cut && eveningBefore(days, found.day) ? 1440 : 0;
-      const offset = daysBetween(clock.date, dateOf(day)) * 1440;
-      const start = timeMinutes(clock.time) - offset;
-      const end = timeMinutes(clock.endTime) - offset;
-      const later = offset + found.shift + nightShift;
+      const hours = separatePlansHours(separatePlans, days, cut);
+      const offset = daysBetween(hours.date, dateOf(day)) * 1440;
+      const start = hours.start - offset;
+      const end = hours.end - offset;
+      const later = offset + hours.shift;
       if (later < 0) return [];
       const first = later === 0;
       if (end <= (first ? 0 : cut) || (start >= dayEnd && !first)) return [];
@@ -145,7 +150,6 @@ function visitSpan(item: TimedItem): Span {
   };
 }
 
-/** A flight home over the date line has a card where it leaves and one that ends where it lands. */
 function bothEnds(item: LegItem, departure: LocalTime, arrival: LocalTime): Span[] {
   const leaves = timeMinutes(departure.time);
   const lands = timeMinutes(arrival.time);
@@ -222,7 +226,6 @@ function momentOf({ item, legSegment }: Span) {
   return (legSegment === "first" || legSegment === "only" ? item.departure : item.arrival).instant;
 }
 
-/** Puts each card on the right day, shifting after-midnight starts under the evening before. */
 export function calendarSpans(item: TimedItem, days: CalendarDay[], cut = 0, followParent = false): Span[] {
   if (item.kind === "leg" && !arrivesEarlier(item.departure, item.arrival)) {
     const dep = localEndpoint(item.departure);
@@ -358,7 +361,6 @@ export function agendaScale(hourHeight: number, dayStart = 0, textScale = 1) {
     };
   }
 
-  /** A card taller than its time grows down, or up when it has to end where it ends. */
   function fitted(span: Span) {
     if (!span.endsFixed) return span;
     const least = ((cardMinimum(span) + 4) / hourHeight) * 60;

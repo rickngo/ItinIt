@@ -2,7 +2,6 @@
 import { useProblem } from "@/components/ui/hooks/useProblem";
 import { Unavailable } from "@/components/trips/WelcomePage";
 
-// A reload also recovers a page left open across a release, when its old files are gone.
 export default function CrashScreen({ error }: { error: unknown }) {
   useProblem("The page", error);
   return (

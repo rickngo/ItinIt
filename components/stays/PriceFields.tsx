@@ -2,11 +2,20 @@
 
 import { useId } from "react";
 import type { NightlyPrice, StayOption } from "@/lib/model";
+import { keysOf } from "@/lib/keysOf";
+import { chosen } from "../ui/fields/chosen";
 
 type QuoteBasis = NonNullable<StayOption["quote"]>["basis"];
 
 export const taxesLabel = (fees: NightlyPrice["fees"]) =>
   fees === "unknown" ? "" : fees === "extra" ? " · Taxes extra" : " · Taxes included";
+
+const feeLabels: Record<NightlyPrice["fees"], string> = {
+  unknown: "Unknown",
+  included: "Included",
+  extra: "Extra",
+};
+const basisLabels: Record<QuoteBasis, string> = { total: "Total", nightly: "Per night" };
 
 export function PriceFields({
   amount,
@@ -45,10 +54,12 @@ export function PriceFields({
   const feesSelect = (
     <label>
       Taxes and fees
-      <select value={fees} onChange={(event) => setFees(event.target.value as NightlyPrice["fees"])}>
-        <option value="unknown">Unknown</option>
-        <option value="included">Included</option>
-        <option value="extra">Extra</option>
+      <select value={fees} onChange={(event) => setFees(chosen(event, keysOf(feeLabels)))}>
+        {keysOf(feeLabels).map((value) => (
+          <option key={value} value={value}>
+            {feeLabels[value]}
+          </option>
+        ))}
       </select>
     </label>
   );
@@ -90,9 +101,12 @@ export function PriceFields({
         <div className="fields">
           <label>
             Rate
-            <select value={basis} onChange={(event) => setBasis(event.target.value as QuoteBasis)}>
-              <option value="total">Total</option>
-              <option value="nightly">Per night</option>
+            <select value={basis} onChange={(event) => setBasis(chosen(event, keysOf(basisLabels)))}>
+              {keysOf(basisLabels).map((value) => (
+                <option key={value} value={value}>
+                  {basisLabels[value]}
+                </option>
+              ))}
             </select>
           </label>
           {feesSelect}

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
-import { type TravelerId, addDays, type Traveler } from "@/lib/model";
+import { sameName, type TravelerId, addDays, type Traveler } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
 import type { Clock } from "./separatePlansDraft";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
@@ -54,7 +54,7 @@ export function GuestField({
   name: string;
   setName: (name: string) => void;
 }) {
-  const duplicate = people.some((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+  const duplicate = people.some((p) => sameName(p.name, name));
   function submit() {
     if (!name.trim() || duplicate) return;
     add(name.trim());

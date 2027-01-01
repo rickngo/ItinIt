@@ -16,7 +16,7 @@ import { type DayPlan, undecided } from "./DayPlaces";
 type End = { place?: string; day: string; at: number };
 export type Ride = { from: End; to: End };
 
-const unique = (names: (string | undefined)[]) => [...new Set(names.filter((name) => !!name))] as string[];
+const unique = (names: (string | undefined)[]) => [...new Set(names.flatMap((name) => name || []))];
 
 export function ridesOf(
   legs: Leg[],
@@ -35,7 +35,6 @@ export function ridesOf(
     .sort((a, b) => a.to.at - b.to.at);
 }
 
-/** Where transport brings somebody that day, or else where they are at noon. */
 function whereabouts(rides: Ride[], day: string, noon: number) {
   const landed = rides.findLast(({ to }) => to.day === day);
   if (landed && !rides.some(({ from }) => from.day === day && from.at >= landed.to.at))
@@ -45,7 +44,6 @@ function whereabouts(rides: Ride[], day: string, noon: number) {
   return last ? last.to.place : rides[0]?.from.place;
 }
 
-/** What each day is named after: its activities, or else the stay, or else where transport brings you. */
 export function dayNames({
   days,
   plans,

@@ -10,7 +10,7 @@ import { NameHeading } from "../../library/NameHeading";
 import { StayComparison } from "../../stays/StayComparison";
 import { StayLines } from "../../stays/StayLines";
 import type { StayPlan, StayWindowName } from "../../stays/stayPlan";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import { ItemPanel } from "./ItemPanel";
 import { RemoveStay } from "../removals/RemoveStay";
 import type { Planner } from "../usePlanner";

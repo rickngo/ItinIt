@@ -1,8 +1,8 @@
 import { type RefObject, useRef, useState } from "react";
 import { firstOf } from "@/lib/sure";
+import { lessMotion } from "../../ui/motion";
 import { dayHeaders } from "./agendaViewport";
 
-/** The buttons that go to earlier and later days. */
 export function usePager(scrollRef: RefObject<HTMLDivElement | null>) {
   const [scrollLimits, setScrollLimits] = useState({ left: false, right: false });
   const paging = useRef<number>(undefined);
@@ -26,7 +26,7 @@ export function usePager(scrollRef: RefObject<HTMLDivElement | null>) {
     paging.current = left;
     box.scrollTo({
       left,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      behavior: lessMotion() ? "instant" : "smooth",
     });
   }
   function stopPaging() {

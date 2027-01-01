@@ -17,7 +17,6 @@ function bare(card: HTMLElement) {
   return copy;
 }
 
-/** The plans in separate plans stand beside their card in the page, so a copy has to gather them. */
 export function copyCard(card: HTMLElement) {
   const box = card.getBoundingClientRect();
   const copy = bare(card);

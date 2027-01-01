@@ -121,7 +121,6 @@ const plain = (line: string) =>
     .replace(/^[\s>*•·#-]+/, "")
     .trim();
 
-/** Reads an AI's reply, also with chat text around it. What can't be read is left out. */
 export function readBookings(reply: string): { bookings: PastedBooking[]; cutOff: boolean } {
   const read: { kind: Kind; values: Record<string, string> }[] = [];
   let open = false;

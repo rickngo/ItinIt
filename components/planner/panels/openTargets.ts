@@ -2,7 +2,6 @@ import { type AgendaItem, isPlacedActivity, type StayItem, type Trip } from "@/l
 import type { ActivityEdits } from "../../library/useActivityEdits";
 import type { useVisitPanels } from "./useVisitPanels";
 
-/** What the open panel shows, as long as the trip still has it. */
 export function openTargets(
   { active, panel }: ReturnType<typeof useVisitPanels>,
   trip: Trip,

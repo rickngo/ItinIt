@@ -2,7 +2,6 @@ import { jpegWithin } from "./jpeg";
 import { sure } from "./sure";
 
 const photoPixels = 192;
-/** The database refuses a longer one. */
 const maxLength = 60_000;
 
 export async function squarePhoto(file: Blob): Promise<string> {
@@ -12,7 +11,7 @@ export async function squarePhoto(file: Blob): Promise<string> {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = photoPixels;
   const context = sure(canvas.getContext("2d"));
-  // A JPEG has no transparency, and would show it as black.
+  // Outside: A JPEG has no transparency, and would show it as black.
   context.fillStyle = "#fff";
   context.fillRect(0, 0, photoPixels, photoPixels);
   context.imageSmoothingQuality = "high";

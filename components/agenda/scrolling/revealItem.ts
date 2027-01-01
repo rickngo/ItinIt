@@ -1,7 +1,6 @@
 import type { AgendaView } from "../agendaProps";
 import { dayVisible } from "./agendaViewport";
 
-/** Brings a day on screen, and an item on it with the focus. */
 export function revealItem(
   box: HTMLElement,
   { day, item, region }: NonNullable<AgendaView["reveal"]>,

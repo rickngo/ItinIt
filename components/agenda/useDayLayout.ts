@@ -4,7 +4,6 @@ import { agendaScale, separatePlansSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 import type { useAgendaDays } from "./useAgendaDays";
 
-/** Where everything stands in its day, and how wide each day must be for it. */
 export function useDayLayout(
   { settings, trip }: AgendaOptions,
   { cut, dates, dayStart, firstHour, opening, timed, until }: ReturnType<typeof useAgendaDays>,

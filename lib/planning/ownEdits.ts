@@ -1,4 +1,4 @@
-import { type RecordKind, recordKinds, type Trip, validateTrip, type RecordRow } from "../model";
+import { recordsOf, type RecordKind, recordKinds, type Trip, validateTrip, type RecordRow } from "../model";
 import { tripDetailKeys } from "./clocks";
 import { changedRecords, sameRecord, stable } from "./records";
 
@@ -13,8 +13,8 @@ function changedRows({ base, next }: Edit) {
     [...changedRecords<RecordRow>(base[key], next[key])].map((id) => ({
       key,
       id,
-      before: (base[key] as RecordRow[]).find((row) => row.id === id),
-      after: (next[key] as RecordRow[]).find((row) => row.id === id),
+      before: recordsOf(base, key).find((row) => row.id === id),
+      after: recordsOf(next, key).find((row) => row.id === id),
     })),
   );
 }
@@ -26,7 +26,6 @@ export const sentVersions = (edit: Edit) => [
 
 const idsIn = (text: string) => [...text.matchAll(/"id":("[^"]+")/g)].flatMap(([, id]) => id ?? []);
 
-/** Making the same edit twice gives new records other IDs, so those are left out. */
 export function editName(edit: Edit) {
   const text = stable([
     changedDetails(edit).map((key) => [key, edit.base[key], edit.next[key]]),
@@ -53,13 +52,11 @@ function onto(theirs: RecordRow, before: RecordRow, after: RecordRow): RecordRow
   return { ...theirs, ...Object.fromEntries(mine.map((field) => [field, to.get(field)])) };
 }
 
-/** In the place of the record with the same ID, or else at the end. */
 function put(rows: RecordRow[], row: RecordRow) {
   const place = rows.findIndex(({ id }) => id === row.id);
   rows.splice(place < 0 ? rows.length : place, 1, row);
 }
 
-/** Starts an edit from the traveler’s own earlier edits. Whatever others changed still counts as a conflict. */
 export function afterOwnEdits(
   { base, next }: Edit,
   latest: Trip,

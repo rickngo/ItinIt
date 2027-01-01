@@ -83,7 +83,7 @@ export function SelectionBar({
           {action("remove")}
         </>
       )}
-      <button className="activity-link" onClick={selection.cancel}>
+      <button className="activity-link" onClick={selection.finish}>
         Cancel
       </button>
     </div>

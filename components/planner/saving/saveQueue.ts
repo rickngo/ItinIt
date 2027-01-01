@@ -10,23 +10,19 @@ export class EarlierEditError extends Error {
 
 type Save<T> = {
   id: TripId;
-  /** What to show until it is saved. Without it, nothing shows and no other change can start. */
   plan?: Trip;
   background: boolean;
-  /** The plan on top of another trip, or nothing when it depends on a change that failed. */
   replan?: (trip: Trip) => Trip | undefined;
   write: (plan?: Trip) => Promise<T>;
 };
 type Waiting = Pick<Save<unknown>, "id" | "plan" | "replan"> & { blocked?: boolean };
 type QueueState = {
   ahead: Record<string, Trip>;
-  /** What showed again after the last failure, so that the calendar can show where a plan went back to. */
   returned?: Trip;
   busy: boolean;
   pending: boolean;
 };
 
-/** Saves one change after the other. A change that fails takes along only those that depend on it. */
 export function createSaveQueue({ begin, latest, settle }: Pick<TripsStore, "begin" | "latest" | "settle">) {
   let state: QueueState = { ahead: {}, busy: false, pending: false };
   const listeners = new Set<() => void>();

@@ -13,7 +13,6 @@ import { lisbon } from "../trips";
 const saved = lisbon("Saved");
 const named = (title: string): Trip => ({ ...saved, title });
 
-/** A change that adds its name, and depends on the names in "needs". */
 function change(name: string, shown: Trip, needs: string[] = []) {
   let answer = (_: "save" | "fail") => {};
   const held = new Promise<"save" | "fail">((resolve) => (answer = resolve));

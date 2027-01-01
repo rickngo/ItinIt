@@ -17,7 +17,6 @@ export function RemoveStay({
   close,
 }: Pick<Planner, "view" | "saving" | "changes" | "library"> & {
   item: StayItem;
-  /** The place to stay that is looked at, when several are compared. */
   about?: ActivityId;
   close: () => void;
 }) {

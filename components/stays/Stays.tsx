@@ -13,6 +13,7 @@ import {
 import { coverage, type Dates, everyonesNights } from "@/lib/stays";
 import { ListHeading } from "../ui/lists/ListHeading";
 import { usePhone } from "../ui/hooks/useMedia";
+import { useMinute } from "../ui/hooks/useMinute";
 import { usePreference } from "../ui/hooks/usePreference";
 import { LayoutToggle, nightsOrPlaces } from "../ui/lists/LayoutToggle";
 import { EveryonesNights } from "./EveryonesNights";
@@ -57,6 +58,7 @@ export function Stays({
   );
   const chosen = usePreference("itinit.stays-layout", layouts, "places");
   const phone = usePhone();
+  const minute = useMinute();
   const [lastGap, setLastGap] = useState("");
   const gaps = nights.filter((n) => n.status === "No stay yet");
   const guestsFor = (night: Night) => night.without?.find((group) => group.status === night.status)?.ids;
@@ -66,7 +68,7 @@ export function Stays({
     const label = status.startsWith("Comparing") ? "comparing" : status.toLowerCase();
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
-  const today = localEndpoint({ instant: instantOf(new Date().getTime()), zone: trip.timeZone }).date;
+  const today = localEndpoint({ instant: instantOf(minute * 60_000), zone: trip.timeZone }).date;
   const visible = new Set(nights.flatMap((n) => n.stays));
   const deadlines = [...visible].flatMap((s) =>
     s.options.flatMap((o) => {

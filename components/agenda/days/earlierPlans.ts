@@ -5,7 +5,6 @@ export type EarlierPlan = { item: Span["item"]; day: string; minute: number };
 
 const continued = ({ legSegment }: Span) => legSegment === "last" || legSegment === "marker";
 
-/** Each day's plans that begin before the calendar's opening hour. A ride from the day before counts by its arrival. */
 export function earlierPlans(spans: Span[], opening: number, days?: ReadonlySet<string>) {
   const early = spans
     .filter(({ item, legSegment }) => !parentOf(item) && legSegment !== "middle")

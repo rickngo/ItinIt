@@ -26,7 +26,6 @@ export const lisbon = (title: string, days = 4) =>
     timeZone: "Europe/Lisbon",
   });
 
-/** Everything but transport, which has an editor of its own. */
 export const editableItems = (...args: Parameters<typeof agendaItems>) =>
   agendaItems(...args).filter((item) => item.kind !== "leg");
 
@@ -84,7 +83,6 @@ export const apart = planSeparately(
   },
 );
 
-/** Alex, Maya and Sam in Kyoto. After a night together, Sam sleeps elsewhere, then nowhere. */
 export function sleepingApart(): Trip {
   const [house, guesthouse, hotel] = ["Shared House", "Quiet Guesthouse", "Solo Hotel"];
   const { timeZone, startDate, endDate } = sampleTrip;
@@ -129,7 +127,6 @@ export function sleepingApart(): Trip {
   };
 }
 
-/** Three travelers with a run for Maya and Sam, shopping for Maya and snacks for everyone, all on one day. */
 export function anytimeForSome(): Trip {
   const add = (trip: Trip, name: string, attendeeIds?: TravelerId[]) =>
     applyItem(trip, { ...quickItem("2027-04-07", undefined, name), attendeeIds });
@@ -137,6 +134,5 @@ export function anytimeForSome(): Trip {
   return add(add(run, "Shopping", [idFor("Maya")]), "Buy snacks");
 }
 
-/** The sample trip’s parent activity, and the idea that waits inside it. */
 export const exploreGion = sampleTrip.visits.find((visit) => visit.holds)!;
 export const matcha = sampleTrip.dayIdeas.find((idea) => idea.placement.kind === "parent")!;

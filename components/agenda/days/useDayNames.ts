@@ -7,7 +7,6 @@ import { dayPlaces } from "./DayPlaces";
 
 type Days = { own: AgendaItem[]; clock: Parameters<typeof dayNames>[0]["clock"]; dates: CalendarDay[] };
 
-/** What each day is called, from its activities, stay and transport. */
 export function useDayNames(trip: Trip, traveler: AgendaOptions["travelerId"], { own, clock, dates }: Days) {
   const places = useMemo(() => dayPlaces(own), [own]);
   const legs = useMemo(() => transportFor(trip, traveler).flatMap((ride) => ride.legs), [trip, traveler]);

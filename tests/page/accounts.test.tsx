@@ -217,7 +217,6 @@ test("deleting an account passes shared trips on, and starts over if somebody le
   ).toEqual(["Only mine"]);
   const heir = "New owner of " + sampleTrip.title;
   await select(heir, uid(second), await ask());
-  // Signals would say so by themselves, so leave at the last moment.
   await rpc(second, "leave_trip", person.id);
   await click("Delete permanently");
   await says(alert, "joined or left");

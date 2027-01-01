@@ -10,7 +10,6 @@ const types: Record<string, string> = {
   boolean: "boolean",
   jsonb: "unknown",
 };
-/** What may be empty although it has to be sent, which Postgres can’t say: no photo, and nobody chosen. */
 const mayBeNull = ["itinit_save_photo.p_photo", "itinit_change_traveler.p_traveler"];
 const file = "lib/cloud/functions.ts";
 

@@ -16,7 +16,6 @@ type Path = (string | number)[];
 type Change = { name: string; trip: Json };
 
 const missing: unique symbol = Symbol("missing");
-/** With a character that Postgres can’t keep, or half of an emoji. */
 const brokenText = ["a\u0000b", "a\ud83d"];
 const wrongKind: (Json | typeof missing)[] = [missing, null, "", " ", "nobody", 7, ...brokenText];
 
@@ -48,7 +47,6 @@ function otherValues(value: Json, used: Json[]): (Json | typeof missing)[] {
 
 const isId = (key: string) => /^id$|Ids?$/.test(key);
 
-/** The values of details with the same name, and for a reference one record of each kind. */
 function usedValues(trip: { [key: string]: Json }) {
   const used = new Map<string, Set<Json>>();
   const note = (key: string, value: Json) => used.set(key, (used.get(key) ?? new Set()).add(value));
@@ -74,7 +72,6 @@ function withValue(trip: Json, path: Path, value: Json | typeof missing) {
   return next;
 }
 
-/** The trip with one detail at a time left out or changed. Each value is tried once for the same detail. */
 function* changesOf(trip: { [key: string]: Json }): Generator<Change> {
   const used = usedValues(trip);
   const tried = new Set<string>();

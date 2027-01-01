@@ -46,7 +46,7 @@ export function OverlayDialog({
   overlay: Overlay;
 }) {
   const { account, appearance, store } = app;
-  const { cloudTrip, colors, trip } = view;
+  const { colors, trip } = view;
   const { setActive } = page;
   const { editColors, feedback, open } = dialogs;
   const { create } = saves;
@@ -88,15 +88,7 @@ export function OverlayDialog({
         </Dialog>
       );
     case "share":
-      return (
-        <Dialog title="Share trip" onClose={close}>
-          <Sharing
-            key={trip.id}
-            cloudTrip={cloudTrip}
-            onRevoke={async () => store.apply(await store.reload({ only: [trip.id] }))}
-          />
-        </Dialog>
-      );
+      return <ShareTrip app={app} view={view} close={close} />;
     case "legend":
       return (
         <Dialog
@@ -170,6 +162,18 @@ export function OverlayDialog({
   }
 }
 
+function ShareTrip({ app, view, close }: Pick<Planner, "app" | "view"> & { close: () => void }) {
+  return (
+    <Dialog title="Share trip" onClose={close}>
+      <Sharing
+        key={view.trip.id}
+        cloudTrip={view.cloudTrip}
+        onRevoke={async () => app.store.apply(await app.store.reload({ only: [view.trip.id] }))}
+      />
+    </Dialog>
+  );
+}
+
 type OverlayOf<K extends Overlay["kind"]> = Extract<Overlay, { kind: K }>;
 
 function TravelerList({
@@ -225,7 +229,7 @@ function SeparatePlans({
 }: Pick<Planner, "view" | "page" | "panels" | "dialogs" | "saves" | "saving" | "notices"> & {
   overlay: OverlayOf<"separatePlans">;
 }) {
-  const { identity, planningFor, viewer } = view;
+  const { identity, viewer } = view;
   const { jump, setTab, workingDay } = page;
   const { open } = dialogs;
   const { commitEdit, repeated } = saves;
@@ -239,7 +243,7 @@ function SeparatePlans({
       day={overlay.slot?.day ?? workingDay}
       startTime={overlay.slot?.time}
       busy={busy}
-      viewer={!overlay.mode || overlay.mode === "new" ? planningFor : viewer}
+      viewer={viewer}
       selfId={identity}
       fromVisit={overlay.fromVisit}
       mode={overlay.mode}

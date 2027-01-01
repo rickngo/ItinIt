@@ -82,12 +82,10 @@ function clockOf(rides: Ride[][], timeZone: string): TravelClock {
   return clock;
 }
 
-/** Transport that leaves from another zone than the itinerary is in shows that transport to that zone is missing. */
 function placeDeparture(clock: TravelClock, { leg, zone, date, timed, instant }: Departure) {
   const from = zoneAtInstant(clock, instant);
   if (from === zone) return;
   const today = clock.changes.filter((c) => localEndpoint(c).date === date);
-  // Without a time, either one could come first.
   const unordered = timed ? today.filter((c) => !c.timed && !c.departs) : today;
   if (unordered.some((c) => c.zone === zone || zoneBefore(clock, c) === zone)) return;
   const movedToday = today.some((c) => Date.parse(c.instant) <= Date.parse(instant));
@@ -133,7 +131,6 @@ export function zoneAtInstant({ first, changes }: TravelClock, instant: string) 
 export const landsEarlier = (change: ZoneChange): change is ZoneChange & { leaves: string } =>
   !!change.leaves && arrivesEarlier({ instant: change.leaves, zone: change.from }, change);
 
-/** A time that comes twice, before a flight and again after it lands, is the first one unless `chosen` says so. */
 export function zoneForClock(
   { first, changes }: TravelClock,
   date: string,
@@ -151,7 +148,6 @@ export function zoneForClock(
   return first;
 }
 
-/** The zone a plan was put in, when its time comes twice and the later one was chosen. */
 const chosenZone = (clock: TravelClock, { date, time }: { date: string; time: string }, zone: string) =>
   zoneForClock(clock, date, time) === zone ? undefined : zone;
 
@@ -204,7 +200,6 @@ export function fixedByBooking(visit: TimedVisit) {
   );
 }
 
-/** Where transport stands on the calendar, which stays in the zone it leaves from until it arrives. */
 export function calendarTime(clock: TravelClock, time: TimeRange): TimeRange {
   const zone = zoneAtInstant(clock, time.start.instant);
   const { displayDay, end } = time;

@@ -3,7 +3,7 @@
 import { CalendarSearch } from "lucide-react";
 import { formatDate } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
-import { useOpenWindow } from "../ui/windows/DetailLine";
+import { useOpenWindow } from "../ui/windows/useOpenWindow";
 import { savedDetails } from "./activityDetails";
 import { type ActivityWindow, IdeaLines, windowOf } from "./ActivityLines";
 import { bookedActivity, mismatchedActivity, placementTime, visitsTo } from "./activityRows";

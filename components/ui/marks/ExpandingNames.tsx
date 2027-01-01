@@ -7,10 +7,6 @@ export function matchType(name: HTMLElement, panel: HTMLElement) {
   Object.assign(panel.style, { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing });
 }
 
-/**
- * Opens over a card whose name is cut off, or that says how many people it is for.
- * Only visual: each card needs an accessible name with the full text.
- */
 export function useExpandingCardNames(person: (id: TravelerId) => ReactNode) {
   const element = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);

@@ -37,7 +37,7 @@
   .phone-bar {
     display: contents;
   }
-  .phone-header .phone-bar > * {
+  .phone-header .phone-bar > :where(:not([popover])) {
     position: relative;
     order: 2;
   }

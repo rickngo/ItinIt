@@ -62,7 +62,6 @@ function rowsOf(
   ];
 }
 
-/** Opens the right-click menu on whatever row of the lists inside it was pressed. */
 export function ListMenu({ children, ...props }: Props & { children: ReactNode }) {
   const { view, group, saving, changes, library } = props;
   const { anchor, close, open, shown } = useContextMenu<Target>();

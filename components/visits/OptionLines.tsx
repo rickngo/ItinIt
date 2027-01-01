@@ -16,7 +16,9 @@ import { AddressLine, ActivityNotesLine, TypeLine, WebsiteLine } from "../librar
 import { usePlacePick } from "../library/usePlacePick";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ChoiceList } from "../ui/fields/ChoiceList";
-import { BackLine, DetailAction, DetailLine, ListHeading } from "../ui/windows/DetailLine";
+import { BackLine, DetailLine } from "../ui/windows/DetailLine";
+import { DetailAction } from "../ui/windows/DetailAction";
+import { LineHeading } from "../ui/windows/LineHeading";
 import { EditWindow } from "../ui/windows/EditWindow";
 import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import type { VisitLinesProps } from "./VisitLines";
@@ -38,7 +40,7 @@ export function OptionList({ form, ...props }: VisitLinesProps & { form: FormPro
     );
   return (
     <>
-      <ListHeading
+      <LineHeading
         words="Options"
         add={{
           label: "Add an option",
@@ -48,7 +50,7 @@ export function OptionList({ form, ...props }: VisitLinesProps & { form: FormPro
         }}
       >
         {window.name === "options" && <AddOptionWindow {...form} />}
-      </ListHeading>
+      </LineHeading>
       <ChoiceList
         label="Options"
         rows={sure(item.options).map(({ id, title }) => ({

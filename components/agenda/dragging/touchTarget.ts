@@ -1,5 +1,5 @@
 import { asId, type AnyId } from "@/lib/model";
-import { type Dragged, type DropTarget, isSeparatePlans } from "./useAgendaDrag";
+import { type Dragged, type DropTarget, isSeparatePlans } from "./landing";
 import { sure } from "@/lib/sure";
 
 export type Lifted = { id: AnyId; kind: "plan" | "activity" | "transport"; stay: boolean; plan?: Dragged };

@@ -1,7 +1,7 @@
 import { AddWindow } from "../adding/AddWindow";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
 import { type VisitId, type ItemId, hoursLabel, type PlacedActivity } from "@/lib/model";
-import { ListHeading } from "../ui/windows/DetailLine";
+import { LineHeading } from "../ui/windows/LineHeading";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
 
@@ -19,7 +19,7 @@ export function InsideList({
   const { anchor, button, close, open: adding } = useAnchoredWindow("--inside");
   return (
     <>
-      <ListHeading
+      <LineHeading
         words="Inside"
         add={
           parent && {

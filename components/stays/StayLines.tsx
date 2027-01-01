@@ -24,27 +24,23 @@ import {
   type Trip,
   leadPlaceToStay,
 } from "@/lib/model";
-import { choosePlaceToStay, dropPlaceToStay } from "@/lib/planning";
+import { choosePlaceToStay, dropPlaceToStay, optionOf } from "@/lib/planning";
 import type { ActivityDetails } from "../library/activityDetails";
 import { AddressLine, policyLabel, PolicyLine, TypeLine, WebsiteLine } from "../library/ActivityLines";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ChoiceList } from "../ui/fields/ChoiceList";
-import {
-  BackLine,
-  DetailAction,
-  DetailLine,
-  ListHeading,
-  type OpenWindow,
-  RemoveLine,
-} from "../ui/windows/DetailLine";
+import { BackLine, DetailLine } from "../ui/windows/DetailLine";
+import { DetailAction, RemoveLine } from "../ui/windows/DetailAction";
+import { LineHeading } from "../ui/windows/LineHeading";
+import type { OpenWindow } from "../ui/windows/useOpenWindow";
 import { NotesLine } from "../ui/windows/NotesLine";
 import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import { CompareWindow, StayNotesWindow, TimesWindow } from "./PlaceToStayWindows";
 import { taxesLabel } from "./PriceFields";
 import type { StayPlan, StayWindowName, StayWindowProps } from "./stayPlan";
 import { BookingWindow, CancellationWindow, DatesWindow, GuestsWindow, PriceWindow } from "./StayWindows";
-import { firstOf, sure } from "@/lib/sure";
+import { firstOf } from "@/lib/sure";
 
 export type StayLinesProps = {
   trip: Trip;
@@ -123,6 +119,25 @@ export function StayLines(props: StayLinesProps) {
       </NotesLine>
       {several && whole && !!stay.primaryActivityId && <TimesLine {...props} form={form} />}
       {details && <WebsiteLine details={details} window={window} disabled={disabled} />}
+      <StayActions {...props} one={one?.activityId} details={details} form={form} />
+    </div>
+  );
+}
+
+function StayActions({
+  one,
+  details,
+  form,
+  ...props
+}: StayLinesProps & {
+  one?: ActivityId;
+  details?: ReturnType<StayLinesProps["detailsOf"]>;
+  form: FormProps;
+}) {
+  const { window, disabled } = props;
+  const several = props.plan.stay.options.length > 1;
+  return (
+    <>
       <div className="detail-actions">
         {!several && !!details?.values.title.trim() && (
           <DetailAction
@@ -137,15 +152,15 @@ export function StayLines(props: StayLinesProps) {
             )}
           </DetailAction>
         )}
-        {several && one && <ChoosePlaceToStay {...props} placeToStay={one.activityId} />}
+        {several && one && <ChoosePlaceToStay {...props} placeToStay={one} />}
         {props.children}
       </div>
-      {several && one ? (
-        <DropPlaceToStay {...props} placeToStay={one.activityId} name={sure(details).values.title} />
+      {several && one && details ? (
+        <DropPlaceToStay {...props} placeToStay={one} name={details.values.title} />
       ) : (
         props.remove && <RemoveLine words="Remove from itinerary" disabled={disabled} remove={props.remove} />
       )}
-    </div>
+    </>
   );
 }
 
@@ -230,7 +245,7 @@ function PlacesToStay(props: StayLinesProps) {
   const { stay } = plan;
   return (
     <>
-      <ListHeading
+      <LineHeading
         words="Places to stay"
         add={{
           label: "Add a place to stay to compare",
@@ -248,7 +263,7 @@ function PlacesToStay(props: StayLinesProps) {
             placesToStay={placesToStay}
           />
         )}
-      </ListHeading>
+      </LineHeading>
       <ChoiceList
         label="Places to stay"
         rows={stay.options.map(({ activityId, quote }) => ({
@@ -274,7 +289,7 @@ type FormProps = Pick<StayWindowProps, "trip" | "plan" | "unsaved" | "save" | "c
 type PlaceToStayLineProps = StayLinesProps & { placeToStay: ActivityId; form: FormProps };
 
 function BookingLine({ plan: { stay }, placeToStay, form, window, disabled }: PlaceToStayLineProps) {
-  const { link } = sure(stay.options.find((o) => o.activityId === placeToStay));
+  const { link } = optionOf(stay, placeToStay);
   const booking = stay.bookings.find((b) => b.activityId === placeToStay);
   const reserved = differentStayDates(stay, placeToStay);
   return (
@@ -308,7 +323,7 @@ function BookingLine({ plan: { stay }, placeToStay, form, window, disabled }: Pl
 }
 
 function PriceLine({ plan: { stay }, placeToStay, form, window, disabled }: PlaceToStayLineProps) {
-  const { quote } = sure(stay.options.find((o) => o.activityId === placeToStay));
+  const { quote } = optionOf(stay, placeToStay);
   const price = quote && quoteAmounts(quote, stay);
   return (
     <DetailLine
@@ -334,7 +349,7 @@ function CancellationLine({
   window,
   disabled,
 }: PlaceToStayLineProps & { details: ActivityDetails }) {
-  const { deadline } = sure(stay.options.find((o) => o.activityId === placeToStay));
+  const { deadline } = optionOf(stay, placeToStay);
   const policy = details.values.cancellationPolicy.trim();
   return (
     <DetailLine

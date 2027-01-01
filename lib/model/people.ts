@@ -1,24 +1,33 @@
 import { type TravelerAccess, travelerAccess, type WorkspaceIdentity } from "./access";
+import { nameKey } from "./names";
 import { type TravelerId } from "./ids";
 import { type Leg, type DayIdea, type SeparatePlans, type Stay, type TimedVisit, type Trip } from "./schema";
 
 export function itineraryNames(trip: Trip, labels: WorkspaceIdentity["labels"] = []) {
   const names = new Map<string, string>();
   const used = new Set(
-    trip.travelers.filter((t) => !labels.some((l) => l.id === t.id)).map((t) => t.name.toLowerCase()),
+    trip.travelers.filter((t) => !labels.some((l) => l.id === t.id)).map((t) => nameKey(t.name)),
   );
   for (const t of trip.travelers) {
     const person = labels.find((l) => l.id === t.id);
     if (!person) continue;
-    const key = person.name.toLowerCase();
-    const duplicate = used.has(key) || labels.some((l) => l.id !== t.id && l.name.toLowerCase() === key);
+    const key = nameKey(person.name);
+    const duplicate = used.has(key) || labels.some((l) => l.id !== t.id && nameKey(l.name) === key);
     const base = duplicate && person.initial ? person.name + " " + person.initial + "." : person.name;
     let name = base;
-    for (let n = 2; used.has(name.toLowerCase()); n++) name = base + " " + n;
+    for (let n = 2; used.has(nameKey(name)); n++) name = base + " " + n;
     names.set(t.id, name);
-    used.add(name.toLowerCase());
+    used.add(nameKey(name));
   }
   return names;
+}
+
+export function groupAt(trip: Trip, person: TravelerId | undefined, instant: string) {
+  const at = Date.parse(instant);
+  const plans = trip.separatePlans.find(
+    ({ time }) => Date.parse(time.start.instant) <= at && at < Date.parse(time.end.instant),
+  );
+  return person && plans && pathFor(plans, person)?.travelerIds;
 }
 
 export function validTravelerAccess(trip: Trip, value: unknown): value is TravelerAccess {
@@ -43,7 +52,6 @@ const everyone = (trip: Trip) => trip.travelers.map((t) => t.id);
 
 export const guests = (trip: Trip, stay: Stay) => stay.travelerIds ?? everyone(trip);
 
-/** Who an Anytime item is for, when that isn’t everyone. */
 export const ideaPeople = ({ placement }: DayIdea) =>
   placement.kind === "day" ? placement.travelerIds : undefined;
 

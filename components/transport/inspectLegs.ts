@@ -3,10 +3,10 @@ import {
   addDays,
   elapsedTime,
   endpointLabel,
+  groupAt,
   instantOf,
   isCalendarDate,
   leavesDuring,
-  pathFor,
   pendingArrival,
   ticketEndpoint,
   type TimeRange,
@@ -150,7 +150,9 @@ function legPlan(
   const walk = l.mode.type === "Walking";
   return {
     travelerIds:
-      l.passengers === undefined ? defaultPassengers(trip, person, time?.start) : (l.passengers ?? undefined),
+      l.passengers === undefined
+        ? time && groupAt(trip, person, time.start.instant)
+        : (l.passengers ?? undefined),
     id: l.id,
     mode: l.mode,
     booked: l.booked,
@@ -164,17 +166,6 @@ function legPlan(
     route: { from: l.from, to: l.to },
     duration: walk && l.duration ? +l.duration : undefined,
   };
-}
-
-function defaultPassengers(t: Trip, person?: TravelerId, departure?: TimeRange["start"]) {
-  if (!person || !departure) return;
-  const separatePlans = t.separatePlans.find(
-    (s) =>
-      Date.parse(s.time.start.instant) <= Date.parse(departure.instant) &&
-      Date.parse(s.time.end.instant) > Date.parse(departure.instant),
-  );
-  const path = separatePlans && pathFor(separatePlans, person);
-  return path?.travelerIds;
 }
 
 export type LegCheck = ReturnType<typeof inspectLegs>[number];

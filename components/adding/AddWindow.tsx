@@ -17,7 +17,7 @@ import {
 } from "@/lib/model";
 import { suggestedType } from "@/lib/suggestedType";
 import { blankItem } from "../ui/items";
-import { useTyping } from "../ui/windows/DetailLine";
+import { useTyping } from "../ui/windows/typing";
 import { useVisitForm } from "../visits/useVisitForm";
 import { type Adding, AddingTo } from "./adding";
 import { ChooseSaved } from "./ChooseSaved";

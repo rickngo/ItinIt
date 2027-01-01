@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import type { Place } from "@/lib/model";
+import { sameName, type Place } from "@/lib/model";
 import { searchPlaces } from "./searchPlaces";
 import { createPause } from "../timers";
 import { SuggestField } from "./SuggestField";
@@ -53,10 +53,8 @@ export function PlaceField({
   const [focused, setFocused] = useState(false);
 
   function recognize(result?: Found) {
-    const text = value.trim().toLowerCase();
     const [first] = result?.query === value.trim() ? result.places : [];
-    if (first && [first.name, placeName(first)].some((name) => name.toLowerCase() === text))
-      onRecognize(first);
+    if (first && [first.name, placeName(first)].some((name) => sameName(name, value))) onRecognize(first);
   }
   const found = usePlaces(query, (result) => {
     if (!focused) recognize(result);

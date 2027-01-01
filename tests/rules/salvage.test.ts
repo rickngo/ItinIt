@@ -6,7 +6,6 @@ import { idFor } from "../ids";
 
 type Fields = Record<string, unknown>;
 const years = (time: TimeRange) => JSON.parse(JSON.stringify(time).replaceAll('"2027', '"2029')) as TimeRange;
-/** The trip as it would arrive after this change, which no form or save allows. */
 function broken(change: (trip: Trip) => void) {
   const trip = everyDetail();
   change(trip);

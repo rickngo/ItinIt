@@ -3,7 +3,6 @@ import { firstOf } from "@/lib/sure";
 import { onPhone } from "../../planner/layout/workspaceLayout";
 import { dayHeaders, dayVisible, gutterWidth, panelCover } from "./agendaViewport";
 
-/** Moves the day being edited out from under the open panel, and back once the panel closes. */
 export function usePanelRoom(
   { panelOpen, editingDay }: { panelOpen?: boolean; editingDay?: string },
   moveTo: (box: HTMLElement, left: number) => void,

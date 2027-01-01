@@ -57,7 +57,6 @@ const oldStatus = {
   "In transit": "In transit",
 };
 
-/** A trip as format 3 saved it, with the words from before "stay", "transport" and "separate plans". */
 function thirdFormat({ transport, separatePlans, ...trip }: Trip) {
   return {
     ...trip,
@@ -69,8 +68,6 @@ function thirdFormat({ transport, separatePlans, ...trip }: Trip) {
   };
 }
 
-/** A trip as format 2 saved it: plans listed their visits, a ride was a visit to an activity such as
- * "Train", and an undecided stay named its first option. */
 function secondFormat(trip: Trip) {
   const regions = regionNames(trip).map((name) => ({ ...newRow(trip, "region-" + name), name }));
   const third = thirdFormat(trip);
@@ -117,7 +114,6 @@ const oldRides = [
   { name: "Tram to the gardens", address: "Arashiyama" },
 ];
 
-/** The sample as it was saved while a ride was an activity of its own, and activities had categories. */
 function firstFormat(trip: Trip) {
   const saved = secondFormat(trip);
   const rides = timedLegs(trip);
@@ -154,7 +150,6 @@ function firstFormat(trip: Trip) {
 
 const made = "member-" + uid(1);
 
-/** Before trips had real IDs, whoever made the trip had their account in theirs, and some IDs were words. */
 const withWords = <T>(trip: T, words: string[] = []): T =>
   JSON.parse(
     words.reduce(
@@ -171,7 +166,6 @@ function idsIn(value: unknown, ids = new Set<unknown>()) {
   return ids;
 }
 
-/** Everything in these lists, with a number for each ID, so that only a lost detail or link makes a difference. */
 function numbered(trip: Trip, kinds: readonly RecordKind[] = recordKinds) {
   const ids = idsIn(trip);
   const numbers = new Map<unknown, string>();
@@ -197,7 +191,6 @@ function numbered(trip: Trip, kinds: readonly RecordKind[] = recordKinds) {
   ]);
 }
 
-/** Saves a trip before a migration, applies the rest, and opens the trip. */
 async function carryOver(migration: string, saved: object) {
   const db = await database(migration);
   await db.rpc(1, "save_trip", saved, null);
@@ -357,9 +350,19 @@ test("a trip with every detail, its friends, hearts and reports all stay linked 
   const before = await db.rpc(2, "load_trips");
   const hearts = await db.rpc(2, "activity_interests", old.trip.id);
   await db.rpc(1, "send_feedback", newId(), "Looks good", old.trip.id, "agenda", "1", "Chrome", null);
+  const deleted = newId();
+  for (const id of [deleted, "old-trip"])
+    await db.query(
+      "insert into itinit_private.feedback select (jsonb_populate_record(f,jsonb_build_object('id',gen_random_uuid(),'trip_id',$1::text,'message','Gone','sent_at',now()+interval '1 hour'))).* from itinit_private.feedback f limit 1",
+      [id],
+    );
 
   for (const step of db.steps) await step.apply();
 
+  const reports = await db.query(
+    "select trip_id from itinit_private.feedback where message='Gone' order by 1",
+  );
+  expect(reports.rows).toEqual([{ trip_id: deleted }, { trip_id: null }]);
   const [mine] = await db.rpc(1, "load_trips");
   const [theirs] = await db.rpc(2, "load_trips");
   const read = decodeTrip(theirs!.trip);

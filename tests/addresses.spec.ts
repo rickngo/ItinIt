@@ -12,7 +12,6 @@ const current = (page: Page, name: string) =>
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 const at = (page: Page, rest = "", id = tripId(page)) => expect(page).toHaveURL("/trips/" + id + rest);
 
-/** The app asks for everything at the start, and once more when the live connection stands. */
 function askedTwice(page: Page) {
   return Promise.all(
     ["load_trips", "activity_interests", "photos"].map((name) => {
@@ -34,7 +33,7 @@ test("each section keeps its address through a refresh, Back and Forward, and lo
   await expect(button(page, "Edit trip")).toBeEnabled();
   await settled;
   const asked: string[] = [];
-  // The browser looks at the tab's icon again by itself.
+  // Outside: A browser looks at the tab's icon again by itself.
   page.on("request", (request) => request.url().includes("/icon.svg") || asked.push(request.url()));
   await section(page, "Activities").click();
   await at(page, "/activities");
@@ -180,7 +179,6 @@ test("signing in returns to the address that was opened", async ({ page }) => {
   const n = account(page);
   const trip = copyTrip(sampleTrip);
   await createTrip(n, trip);
-  // Google is out of reach here, so it "returns" to the plain address with a session.
   await page.route(fixtureUrl + "/auth/v1/authorize**", (route) => route.abort());
   await page.goto("/trips/" + trip.id + "/stays");
   const leaving = page.waitForRequest(fixtureUrl + "/auth/v1/authorize**");

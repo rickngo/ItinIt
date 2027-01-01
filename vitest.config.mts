@@ -20,7 +20,7 @@ export default defineConfig({
     env,
     testTimeout: 20_000,
     maxWorkers: "100%",
-    // A page that loads again makes a new Supabase client, which it warns about. jsdom can't load another page.
+    // Outside: Supabase warns about the new client of a page that loads again, and jsdom can't load another page.
     onConsoleLog: (text) => !/Multiple GoTrueClient instances|Not implemented: navigation/.test(text),
     projects: [
       kind("rules"),

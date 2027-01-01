@@ -15,7 +15,6 @@ const config: NextConfig = {
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     },
-    // The address is the invitation, so no other site or search engine learns it.
     {
       source: "/invite/:token",
       headers: [
@@ -24,7 +23,6 @@ const config: NextConfig = {
       ],
     },
   ],
-  // Someone who was signed in last time gets the planner along with the page. Others load it once needed.
   rewrites: () => {
     const pages = ["/", "/trips/:trip", "/trips/:trip/:section(activities|stays|transport)"];
     const signedIn = pages.map((source) => ({
@@ -35,12 +33,11 @@ const config: NextConfig = {
     const others = [...pages.slice(1), "/invite/:token"].map((source) => ({ source, destination: "/" }));
     return { beforeFiles: cloudConfigured ? signedIn : [], afterFiles: others, fallback: [] };
   },
-  // SAMPLE_TRIP offers a sample trip on beta and in local development, never in production.
   env: {
     COMMIT: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
     SAMPLE_TRIP: process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development" ? "1" : "",
   },
-  // Read from disk by the search itself, so the build can't see that it needs the file.
+  // Outside: The build can't see that a file is needed when it is read from disk.
   outputFileTracingIncludes: { "/api/places": ["./lib/data/places.txt"] },
   turbopack: { root: process.cwd() },
 };

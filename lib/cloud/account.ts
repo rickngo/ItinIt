@@ -29,7 +29,6 @@ async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; 
   rest.catch(() => {});
   const { data, error } = await auth.getUser();
   if (error) {
-    // The account was removed or signed out elsewhere. Offline is not that.
     if (error.status === 401 || error.status === 403) {
       await auth.signOut({ scope: "local" });
       return null;
@@ -82,7 +81,6 @@ const photos = z.object({
 });
 export type Photos = z.infer<typeof photos>;
 
-/** Photos that are known already aren't sent again. */
 export async function loadPhotos(known?: Photos): Promise<Photos> {
   const { versions, ...loaded } = await rpc("itinit_photos", photos, { p_known: known?.versions ?? {} });
   const all = { ...known?.photos, ...loaded.photos };

@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { ArrowLeft } from "lucide-react";
 import { readBookings } from "@/lib/bookingFormat";
 import type { TravelerId, Trip } from "@/lib/model";
-import { useTyping } from "../../ui/windows/DetailLine";
+import { useTyping } from "../../ui/windows/typing";
 import { useAddWindow } from "../useAddWindow";
 import { useProblem } from "../useProblem";
 import { WindowForm } from "../WindowForm";

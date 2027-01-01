@@ -1,15 +1,11 @@
-import {
-  type ActivityId,
-  type Category,
-  MAX_SUGGESTED_DURATION,
-  type SavedActivity,
-  type Trip,
-} from "@/lib/model";
+import { type ActivityId, MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
 import { AreaField } from "./AreaField";
 import { type AreaPart, areaPrompts } from "./areaPrompt";
 import { SubcategorySelect } from "./SubcategorySelect";
-import { type ActivityEdits, type Field, labels, type Values } from "./useActivityEdits";
+import { kindOf, type Field, labels, type Values } from "./activityValues";
+import type { ActivityEdits } from "./useActivityEdits";
+import { keysOf } from "@/lib/keysOf";
 
 export type FieldSource = {
   values: (activity: SavedActivity) => Values;
@@ -63,8 +59,7 @@ export function ActivityField({
           "data-autofocus": first === field || undefined,
         }}
         onChange={(area, complete) => {
-          for (const [name, value] of Object.entries(area))
-            edits.change(activity, name as Field, value, complete);
+          for (const name of keysOf(area)) edits.change(activity, name, area[name] ?? "", complete);
         }}
       />
     );
@@ -88,7 +83,7 @@ export function ActivityField({
         data-field={field}
         aria-label={label}
         trip={trip}
-        category={values.category as Category}
+        category={kindOf(values.category)}
         chosen={values.subcategory}
         change={(name = "") => edits.change(activity, field, name)}
       />

@@ -28,7 +28,7 @@
   overflow-wrap: anywhere;
 }
 .day-table tr > :first-child {
-  width: clamp(210px, 22cqi, 300px);
+  width: var(--day-heading);
 }
 .day-table tr > * + * {
   border-left: 1px solid var(--line);

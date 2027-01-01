@@ -29,7 +29,6 @@ export class DamagedTripError extends Error {
   }
 }
 
-/** Trying again can’t save this change. */
 export const isFinal = (e: unknown) => e instanceof TripAccessError || e instanceof DamagedTripError;
 
 export class ConnectionError extends Error {

@@ -8,14 +8,12 @@ import {
   formatDate,
   formatTime,
   hoursLabel,
-  type PlacedActivity,
   type Trip,
   validateTrip,
   zoneOf,
 } from "@/lib/model";
 import {
   applyItem,
-  keepQuickItem,
   moveItem,
   moveSeparatePlans,
   personalEdit,
@@ -23,12 +21,10 @@ import {
   shareOutside,
   startItem,
 } from "@/lib/planning";
-import { quickItem } from "../../visits/quickItems";
 import type { Retry } from "../header/useNotices";
 import type { EditContext } from "./editContext";
 import { sure } from "@/lib/sure";
 
-/** What can be done on the calendar itself: adding, moving and resizing. */
 export function calendarEdits({
   trip,
   items,
@@ -37,38 +33,9 @@ export function calendarEdits({
   agenda,
   saves: { commitEdit, repeated },
   notices: { forget, report, setResult },
-  openers: { adjust, edit, show },
-  keepChange,
+  openers: { adjust, edit },
   words: { attendanceNotice, placement },
 }: EditContext) {
-  const addQuick = async (day: string, time?: string, name?: string, parentId?: VisitId) => {
-    const item = quickItem(day, time, name, parentId);
-    if (!name) return show({ kind: "item", initial: item, fresh: true, base: trip });
-    try {
-      const { next } = repeated({ base: trip, next: applyItem(trip, item, travelerId) });
-      const placed = sure(agendaItems(next).find((row) => !items.some((old) => old.id === row.id)));
-      const applied = await commitEdit(next, trip, {
-        adjust: () => adjust(item),
-        background: true,
-        afterShown: () => {
-          if (!time && !agenda.anytime) agenda.change({ anytime: true });
-        },
-      });
-      if (applied) setResult(placement(placed), true);
-    } catch (e) {
-      report("add " + name, e, () => addQuick(day, time, name, parentId));
-    }
-  };
-  const keepQuick = async (item: PlacedActivity) => {
-    try {
-      await keepChange(keepQuickItem(trip, sure(item.activityId)), trip, {
-        name: item.title,
-        saved: () => setResult(item.title + " · Saved as activity", true),
-      });
-    } catch (e) {
-      report("save " + item.title, e, () => keepQuick(item));
-    }
-  };
   const move = async (id: ItemId, day: string, time?: string, parentId?: VisitId, origin?: "drag") => {
     const planned = items.find((item) => item.id === id);
     const name = planned
@@ -164,5 +131,5 @@ export function calendarEdits({
       () => setResult("Separate plans · " + formatDate(dateOf(day)) + " · " + formatTime(time), true),
     );
 
-  return { addQuick, keepQuick, move, resize, resizePlans, movePlans };
+  return { move, resize, resizePlans, movePlans };
 }

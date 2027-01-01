@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** As the database writes it, so that the same ID is always the same text. */
 export const id = z.guid().lowercase();
 
 export const accountId = id.brand<"Account">();
@@ -32,7 +31,6 @@ export type LegId = z.infer<typeof legId>;
 type NightOverrideId = z.infer<typeof nightOverrideId>;
 export type SeparatePlansId = z.infer<typeof separatePlansId>;
 export type PathId = z.infer<typeof pathId>;
-/** Fits every kind: a new ID, or one from the page's text that is still to be looked up. */
 export type AnyId = AccountId &
   TripId &
   TravelerId &

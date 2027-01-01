@@ -8,6 +8,7 @@ import {
   zoneAtInstant,
   zoneForClock,
 } from "./clock";
+import { nameKey, sameName } from "./names";
 import { conflictsOf, type Placed } from "./conflicts";
 import { calendarDays, dayAt, dayIn, zoneToKeep } from "./days";
 import { isTimedLeg, transportFor, modeOf, type TimedLeg, timedLegs } from "./transport";
@@ -48,9 +49,6 @@ export function areaLabel(region?: string, subRegion?: string) {
   return [region, subRegion].filter(Boolean).join(" · ");
 }
 
-const nameKey = (name = "") => name.trim().toLowerCase();
-export const sameName = (a?: string, b?: string) => nameKey(a) === nameKey(b);
-/** Each name once, as it was written first. */
 const byName = (names: string[]) =>
   [...new Map(names.map((name) => [nameKey(name), name] as const).reverse()).values()].toSorted((a, b) =>
     a.localeCompare(b),
@@ -154,7 +152,6 @@ function legItem(
   };
 }
 
-/** The day it stands on, which on a date that comes twice is more than its date. */
 export const dayOf = (item: { date: string; day?: string }) => item.day ?? item.date;
 
 export function agendaItems(
@@ -342,7 +339,6 @@ export function agendaItems(
   ];
 }
 
-/** What the itinerary calls a plan, without laying the whole trip out. */
 export function planName({ visits, dayIdeas, stays, activities }: Trip, id: string) {
   const nameOf = (activityId?: ActivityId) => activities.find((a) => a.id === activityId)?.name;
   const stay = stays.find((s) => s.id === id);
@@ -356,7 +352,6 @@ export function isTimed(item: AgendaItem): item is TimedItem {
   return item.kind === "visit" || item.kind === "leg";
 }
 
-/** The parent activity that an item is inside of. */
 export const parentOf = (item: AgendaItem) => ("parentId" in item ? item.parentId : undefined);
 
 export function isPlacedActivity(item: AgendaItem): item is PlacedActivity {

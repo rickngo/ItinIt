@@ -260,7 +260,6 @@ test("what comes next shows only during the trip, with the way there", async ({ 
   await open(page);
   await expect(visit(page, "Morning coffee")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Next/ })).toHaveCount(0);
-  // 11:50 in the morning in Kyoto, on the first day.
   await page.clock.setFixedTime(new Date("2027-04-05T02:50:00Z"));
   await page.reload();
   await page.getByRole("button", { name: /^Next.*Lunch at Nishiki Market/ }).tap();

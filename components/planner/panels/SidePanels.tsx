@@ -90,7 +90,6 @@ function OpenPanel({
   return null;
 }
 
-/** The details beside the page, of something saved and of everything new. */
 export function SidePanels({ drafts, ...props }: Props & Pick<Planner, "drafts">) {
   const { view, panels, openers, saving, changes, library, interest } = props;
   const { close, panel } = panels;

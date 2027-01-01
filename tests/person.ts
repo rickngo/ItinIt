@@ -4,7 +4,6 @@ import { me } from "./ids";
 import { createTrip, saveTrip } from "./saving";
 import { copyTrip } from "./trips";
 
-/** Somebody made up for one test, and the trip they opened. Inside the test the trip keeps its own IDs. */
 export type Person = { n: number; id: TripId; trip?: Trip; self?: TravelerId };
 
 const renamed = (value: unknown, from: string, to: string): Trip =>
@@ -21,7 +20,6 @@ export async function createFor(person: Person, trip: Trip) {
 export async function readTrip(person: Person): Promise<Trip> {
   const { trip } = await row(person.n, person.id);
   const copy = decodeTrip(renamed(renamed(trip, person.id, person.trip!.id), person.self ?? me, me));
-  // The database returns records by ID.
   for (const kind of recordKinds) {
     const order = person.trip![kind].map((r): string => r.id);
     const place = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);

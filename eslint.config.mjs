@@ -3,6 +3,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
 import comments from "@eslint-community/eslint-plugin-eslint-comments";
 import effects from "eslint-plugin-react-you-might-not-need-an-effect";
+import itinit from "./lint/rules.mjs";
 
 const accessibility = nextVitals.find((config) => config.plugins?.["jsx-a11y"]).plugins["jsx-a11y"];
 const component = ":matches(FunctionDeclaration, VariableDeclarator)[id.name=/^[A-Z]/]";
@@ -32,7 +33,6 @@ const hours = {
   message: "Write times from and to with hoursLabel or periodLabel, as on the cards.",
 };
 
-// The browser's own names, and the icon of the type Hotel.
 const kept = "entries|getEntriesByType|getEntriesByName|fromEntries|Hotel";
 const manyInputs = {
   selector: "ObjectPattern.params[properties.length>16], :function[params.length>7]",
@@ -49,33 +49,15 @@ const names = {
     "Use the words in GLOSSARY.md: item, visit, stay, place to stay, library, transport, leg, separate plans, option.",
 };
 
+const lowered = "CallExpression[callee.property.name=/^to(Locale)?LowerCase$/]";
+const sameNames = {
+  selector: `BinaryExpression[operator=/^[!=]==$/] > ${lowered}`,
+  message: "Use sameName or nameKey, which also leave out spaces around a name.",
+};
+
 const order = {
   selector: "CallExpression[callee.object.property.name='id'][callee.property.name='localeCompare']",
   message: "Use sortById. A language has its own order, and the database goes by the characters.",
-};
-
-/** A hook or component that calls this many hooks does more than one thing. */
-const mostHooks = 12;
-const fewHooks = {
-  create(context) {
-    const open = [];
-    const enter = () => open.push(0);
-    const leave = (node) => {
-      const count = open.pop();
-      if (count > mostHooks)
-        context.report({
-          node,
-          message: `Calls ${count} hooks, and ${mostHooks} is the most. Split it by job.`,
-        });
-    };
-    return {
-      ":function": enter,
-      ":function:exit": leave,
-      "CallExpression[callee.name=/^use[A-Z]/]"() {
-        if (open.length) open.push(open.pop() + 1);
-      },
-    };
-  },
 };
 
 export default defineConfig([
@@ -120,11 +102,9 @@ export default defineConfig([
     files: ["app/**/*.tsx", "components/**/*.tsx"],
     rules: {
       ...accessibility.flatConfigs.recommended.rules,
-      // It doesn't know aria-description, which every element supports since ARIA 1.3.
+      // Outside: The plugin doesn't know aria-description, which every element supports since ARIA 1.3.
       "jsx-a11y/role-supports-aria-props": "off",
-      // Forms and pop-ups open because the traveler asked for them, and typing goes there next.
       "jsx-a11y/no-autofocus": "off",
-      // A container may follow the keys pressed on the controls inside it.
       "jsx-a11y/no-static-element-interactions": [
         "error",
         { handlers: ["onClick", "onMouseDown", "onMouseUp"] },
@@ -133,7 +113,6 @@ export default defineConfig([
         "error",
         { handlers: ["onClick", "onMouseDown", "onMouseUp"] },
       ],
-      // The calendar scrolls, so arrow keys need to reach it.
       "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["tabpanel", "region"], tags: [] }],
     },
   },
@@ -182,44 +161,51 @@ export default defineConfig([
         names,
         manyInputs,
         order,
+        sameNames,
       ],
     },
   },
   {
-    // React Compiler leaves out what it can't handle without a word, and that code redraws needlessly.
+    // Outside: React Compiler leaves out what it can't handle without a word.
     files: ["app/**", "components/**"],
     rules: { "react-hooks/todo": "error", "react-hooks/invariant": "error", "react-hooks/syntax": "error" },
   },
   {
-    // Every unexpected error goes through noteProblem, so that alerts need connecting only once.
     files: ["app/**", "components/**", "lib/**"],
     ignores: ["lib/problems.ts"],
     rules: { "no-console": "error" },
   },
   {
     files: ["lib/**"],
-    rules: { "no-restricted-syntax": ["error", wording, hours, instants, names, manyInputs, order] },
+    rules: {
+      "no-restricted-syntax": ["error", wording, hours, instants, names, manyInputs, order, sameNames],
+    },
   },
   {
-    // Only the app's own files: following imports into the test database's build overflows the parser.
+    // Outside: Following imports into the build of the test database overflows the parser.
     files: ["app/**", "components/**", "lib/**"],
     rules: { "import/no-cycle": "error", "@typescript-eslint/no-non-null-assertion": "error" },
   },
   {
-    files: ["**/*.{ts,tsx,js,mjs}"],
-    rules: { "max-lines": ["error", 500] },
+    files: ["**/*.{ts,tsx,js,mjs,mts}"],
+    plugins: { itinit },
+    rules: { "max-lines": ["error", 500], "itinit/no-comments": "error" },
+  },
+  {
+    files: ["lib/cloud/functions.ts"],
+    rules: { "itinit/no-comments": "off" },
   },
   {
     files: ["app/**", "components/**", "lib/**"],
-    plugins: { itinit: { rules: { "few-hooks": fewHooks } } },
     rules: {
       "itinit/few-hooks": "error",
+      "itinit/few-inputs": "error",
       complexity: ["error", 40],
       "max-lines-per-function": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
     },
   },
   {
-    // React Compiler reads only components and hooks.
+    // Outside: React Compiler reads only components and hooks.
     files: ["app/**/*.ts", "components/**/*.ts"],
     ignores: ["**/use[A-Z]*"],
     rules: {
@@ -259,7 +245,7 @@ export default defineConfig([
   },
   {
     files: ["app/**", "components/**", "lib/**"],
-    ignores: ["lib/storage.ts", "components/ui/timers.ts"],
+    ignores: ["lib/storage.ts", "components/ui/timers.ts", "components/ui/hooks/useResize.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
@@ -279,7 +265,7 @@ export default defineConfig([
     },
   },
   {
-    // Playwright's fixtures call their callback "use", like the React hook.
+    // Outside: Playwright's fixtures call their callback "use", like the React hook.
     files: ["tests/app.ts", "tests/*.spec.ts"],
     rules: { "react-hooks/rules-of-hooks": "off" },
   },

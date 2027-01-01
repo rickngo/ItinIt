@@ -1,12 +1,11 @@
 import { z } from "zod";
-import { byId, recordKinds, type RecordRow, type Trip } from "../model";
+import { recordsOf, byId, recordKinds, type RecordRow, type Trip } from "../model";
 import { id } from "../model/ids";
 import { tripSchema } from "../model/schema";
 import { tripDetailKeys } from "./clocks";
 import { changedRecords, sortById } from "./records";
 import type { Edit } from "./ownEdits";
 
-/** What turns one version of a trip into the next. Edits are sent in this form, and news comes in it. */
 export const tripChange = z.object({
   details: tripSchema
     .pick({ title: true, destination: true, startDate: true, endDate: true, timeZone: true })
@@ -26,17 +25,15 @@ export function changeOf({ base, next }: Edit): TripChange {
   for (const key of recordKinds) {
     const changed = changedRecords<RecordRow>(base[key], next[key]);
     if (!changed.size) continue;
-    const saved = (next[key] as RecordRow[]).filter((row) => changed.has(row.id));
+    const saved = recordsOf(next, key).filter((row) => changed.has(row.id));
     for (const row of saved) changed.delete(row.id);
     records[key] = { saved: saved.map((row) => ({ ...row })), removed: [...changed] };
   }
   return { details, records };
 }
 
-/** The database returns these by ID, and the others in the order they were made. */
 export const orderedById = ["activities", "modes", "dayIdeas", "visits", "stays", "nightOverrides"] as const;
 
-/** Records that stayed the same stay the same objects. The caller checks the result, because news comes from outside. */
 export function withChange(trip: Trip, { details, records }: TripChange): unknown {
   const lists = recordKinds.flatMap((key) => {
     const change = records[key];

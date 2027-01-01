@@ -32,12 +32,10 @@ import { createTrip, saveTrip } from "../saving";
 const loads = "/rest/v1/rpc/itinit_load_trips";
 const real = globalThis.fetch;
 
-/** What the page asks for, and how much goes each way. */
 function listen(path: string) {
   const seen: { sent: string; got: string }[] = [];
   globalThis.fetch = async (input, init) => {
     const answer = await real(input, init);
-    // The tests ask the made-up cloud too, but never say what they know.
     const own = path === "/api/trips" || String(init?.body).includes("p_known");
     if (own && String(input instanceof Request ? input.url : input).endsWith(path))
       seen.push({ sent: String(init?.body), got: await answer.clone().text() });

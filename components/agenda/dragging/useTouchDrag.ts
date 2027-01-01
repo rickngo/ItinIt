@@ -1,11 +1,12 @@
-import { asId } from "@/lib/model";
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useFrames } from "../../ui/hooks/useFrames";
 import { useTimer } from "../../ui/hooks/useTimer";
-import { copyCard, separatePlansCard } from "./cardCopy";
+import { copyCard } from "./cardCopy";
 import { followCard, type Grab, scrollSlop } from "./followCard";
+import { grabCard } from "./grabCard";
 import { useHeldCard } from "./useHeldCard";
-import { type AgendaDrag, isSeparatePlans } from "./useAgendaDrag";
+import { isSeparatePlans } from "./landing";
+import type { AgendaDrag } from "./useAgendaDrag";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
 import { firstOf, sure } from "@/lib/sure";
@@ -28,7 +29,7 @@ export function useTouchDrag(
   scrollRef: RefObject<HTMLDivElement | null>,
   page?: (direction: number) => void,
 ) {
-  const { canMove, canResize, guests, items, trip } = plan;
+  const { canMove, canResize } = plan;
   const [lifted, setLifted] = useState<string>();
   const { held, hold, forgetTap, swallowTap } = useHeldCard();
   const ghost = useRef<HTMLDivElement>(null);
@@ -73,34 +74,11 @@ export function useTouchDrag(
   const start = useEffectEvent((event: TouchEvent) => {
     if (event.touches.length !== 1) return release();
     const target = event.target as Element;
-    const saved = target.closest<HTMLElement>("[data-lift]");
-    const free = target.closest<HTMLElement>("[data-separate-plans]")?.dataset.separatePlans;
-    const card =
-      saved ??
-      target.closest<HTMLElement>("[data-ag-item]") ??
-      (free ? separatePlansCard(target, free) : undefined);
-    if (!canMove || !card || resizeRef.current || target.closest(".ag-resize, .ag-stay-checkout")) return;
-    if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
-    const plan = [...items, ...trip.separatePlans].find((row) => row.id === card.dataset.agItem);
-    if (!saved && (!plan || guests.has(plan.id))) return;
-    const id = asId(saved ? sure(saved.dataset.liftId) : sure(plan).id);
-    const kind = saved ? (saved.dataset.lift as "activity" | "transport") : "plan";
-    const stay =
-      kind === "activity" ? isPlaceToStay(id) : !!plan && !isSeparatePlans(plan) && plan.kind === "stay";
-    const { clientX: x, clientY: y } = firstOf(event.touches);
-    const corner = card.getBoundingClientRect();
+    if (!canMove || resizeRef.current || target.closest(".ag-resize, .ag-stay-checkout")) return;
+    const found = grabCard(plan, isPlaceToStay, target, firstOf(event.touches));
+    if (!found) return;
     holding.stop();
-    grab.current = {
-      what: { id, kind, stay, plan },
-      night: card.closest<HTMLElement>("[data-ag-overnight]")?.dataset.agOvernight,
-      card,
-      from: { x, y },
-      at: { x, y },
-      offset: { x: x - corner.left, y: y - corner.top },
-      lifted: false,
-      moved: false,
-      furthestRight: x,
-    };
+    grab.current = found;
     holding.start(() => lift(), holdTime);
   });
 

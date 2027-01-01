@@ -6,7 +6,6 @@ import { firstOf } from "../sure";
 export const byId = <T extends { id: string }>(rows: T[]) =>
   new Map<string, T>(rows.map((row) => [row.id, row]));
 
-/** The chosen place to stay, or the first one while they are still being compared. */
 export const leadPlaceToStay = (s: Stay) => s.primaryActivityId ?? firstOf(s.options).activityId;
 
 export function stayStatus(s: Stay) {

@@ -2,13 +2,12 @@ import type { PostgrestSingleResponse, SupabaseClient } from "@supabase/supabase
 import type { DatabaseFunctions } from "./functions";
 
 export type FunctionName = keyof DatabaseFunctions;
-/** What a function takes. One that takes nothing can go without. */
 export type Takes<Name extends FunctionName> =
   Record<string, never> extends DatabaseFunctions[Name]
     ? [args?: DatabaseFunctions[Name]]
     : [args: DatabaseFunctions[Name]];
 
-/** The client calls every answer "any". Whoever reads one checks it first. */
+// Outside: Supabase types every answer as any.
 export const call = async <Name extends FunctionName>(
   db: SupabaseClient,
   name: Name,

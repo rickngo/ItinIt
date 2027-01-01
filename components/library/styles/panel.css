@@ -7,17 +7,21 @@
 }
 
 .activity-panel {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
   z-index: 10;
-  width: var(--panel-width);
-  box-shadow: var(--shadow-panel);
   overflow: hidden;
-  background: color-mix(in srgb, var(--canvas) 78%, var(--paper));
-  border-left: 1px solid var(--grid);
   padding: 0 14px;
   overflow-wrap: anywhere;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: var(--panel-width);
+    box-shadow: var(--shadow-panel);
+    background: color-mix(in srgb, var(--canvas) 78%, var(--paper));
+    border-left: 1px solid var(--grid);
+  }
 }
 .activity-panel:not([hidden]) {
   display: flex;
@@ -27,7 +31,7 @@
   inset-block-start: var(--agenda-toolbar);
 }
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
-  .activity-panel:not([hidden]) {
+  .activity-panel {
     z-index: 21;
     height: 86dvh;
     padding-inline: 16px;

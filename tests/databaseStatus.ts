@@ -1,4 +1,4 @@
-/** The status that Supabase answers with, as https://docs.postgrest.org/en/v14/references/errors.html says. */
+// Outside: See https://docs.postgrest.org/en/v14/references/errors.html.
 export function databaseStatus(code: string | undefined, signedIn: boolean) {
   if (!code) return 500;
   const exact: Record<string, number> = {

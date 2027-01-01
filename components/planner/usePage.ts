@@ -15,7 +15,6 @@ import { firstOf } from "@/lib/sure";
 export type PlannerTab = TripSection;
 export const goneMessage = "That trip was deleted or is no longer shared with you";
 
-/** Where the traveler is: the section, the day, the person whose plans show, and moving between them. */
 export function usePage({
   place: { section: tab, go },
   account,

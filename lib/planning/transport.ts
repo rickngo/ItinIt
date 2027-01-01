@@ -71,13 +71,23 @@ function legMode({ id, type }: Mode): LegMode {
   return { type: usual };
 }
 
+function bookingOf(plan: LegPlan, route: Leg["route"], time?: TimeRange, previous?: Leg) {
+  if (!plan.booked) return {};
+  const { booking, reservedRoute } = previous ?? {};
+  const kept = time && time === previous?.time;
+  return {
+    booking: {
+      reference: clean(plan.reference) || undefined,
+      ticketTime: booking ? (booking.ticketTime ?? (kept ? undefined : (previous?.time ?? time))) : time,
+    },
+    reservedRoute: reservedRoute ?? (booking && previous?.route) ?? route,
+  };
+}
+
 function legOf(plan: LegPlan, previous?: Leg): Leg {
   const { mode, date, arrivalDate, departureZone, arrivalZone } = plan;
   const route = { from: plan.route.from.trim(), to: plan.route.to.trim() };
-  const kept = plan.time && previous?.time && sameTime(previous.time, plan.time);
-  const time = kept ? previous.time : plan.time;
-  const reserved = previous?.booking;
-  const ticketTime = reserved ? (reserved.ticketTime ?? (kept ? undefined : (previous.time ?? time))) : time;
+  const time = plan.time && previous?.time && sameTime(previous.time, plan.time) ? previous.time : plan.time;
   return {
     id: plan.id,
     ...legMode(mode),
@@ -89,10 +99,7 @@ function legOf(plan: LegPlan, previous?: Leg): Leg {
     seat: clean(plan.seat) || undefined,
     duration: plan.duration,
     notes: clean(plan.notes) || undefined,
-    booking: plan.booked ? { reference: clean(plan.reference) || undefined, ticketTime } : undefined,
-    reservedRoute: plan.booked
-      ? (previous?.reservedRoute ?? (reserved && previous.route) ?? route)
-      : undefined,
+    ...bookingOf(plan, route, time, previous),
   };
 }
 

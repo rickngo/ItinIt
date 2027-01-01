@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { DetailWindow } from "../ui/windows/DetailLine";
+import { DetailWindow } from "../ui/windows/DetailWindow";
 import type { VisitFormProps, VisitFormState } from "./useVisitForm";
 import { addTo } from "./visitLabels";
 

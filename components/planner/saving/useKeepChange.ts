@@ -5,7 +5,6 @@ import type { Trip } from "@/lib/model";
 import type { Retry, useNotices } from "../header/useNotices";
 import type { TripSaves } from "./useTripSaves";
 
-/** Saves a change from an open window: shows it at once, and opens the window again when it fails. */
 export function useKeepChange({ commitEdit }: TripSaves, { report }: ReturnType<typeof useNotices>) {
   const [keeping, setKeeping] = useState(false);
   const keepChange = async (

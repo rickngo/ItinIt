@@ -32,7 +32,6 @@ export function PersonName({ trip, id }: { trip: Trip; id: TravelerId }) {
   );
 }
 
-/** Overlapping circles for a stay or transport, with the names as their hint. */
 export function PeopleTogether(people: People) {
   const names = travelerNames(people.trip, people.ids, undefined, useItineraryNames());
   return (

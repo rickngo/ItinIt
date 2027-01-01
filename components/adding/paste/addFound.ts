@@ -43,7 +43,6 @@ function addStay(trip: Trip, stay: StayFields, person: TravelerId) {
   );
 }
 
-/** The trip with everything that is ticked. */
 export function addFound(trip: Trip, found: Found[], person: TravelerId): Trip {
   let next = trip;
   for (const transport of transportIn(found)) {

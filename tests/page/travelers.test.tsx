@@ -35,7 +35,6 @@ import {
 import { idFor, me, traveler } from "../ids";
 import { createTrip, changeTraveler } from "../saving";
 
-// Everybody here signs in as Alex Morgan, so that is the name a free traveler is matched with.
 let owner: number;
 
 async function invited(

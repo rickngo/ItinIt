@@ -71,8 +71,8 @@ begin
     execute format($sql$update %s t set %I=n.new_id from new_ids n where n.trip_id='' and n.id=t.%2$I$sql$,
       c.owner,c.name);
   end loop;
-  update itinit_private.feedback f set trip_id=null
-    where trip_id is not null and not exists(select from itinit_private.trips t where t.id=f.trip_id);
+  update itinit_private.feedback set trip_id=null
+    where trip_id !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$';
 
   for c in select owner,string_agg(format('alter column %I type uuid using %1$I::uuid',name),',') changes
     from id_columns group by owner loop

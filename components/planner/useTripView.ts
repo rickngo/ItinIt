@@ -14,8 +14,6 @@ export function useTripView(trip: Trip, cloudTrip: CloudTrip, accountId: Account
   const defaultPerson = self ??
     trip.travelers[0] ?? { ...newRow(trip, identity ?? nobody), name: "Traveler" };
   const viewer = trip.travelers.find((t) => t.id === view.value) ?? defaultPerson;
-  const planningFor = trip.travelers.find((t) => t.id === viewer.id) ?? defaultPerson;
-  const travelerId = viewer.id;
 
-  return { identity, labels, viewer, planningFor, travelerId, select: view.save };
+  return { identity, labels, viewer, travelerId: viewer.id, select: view.save };
 }

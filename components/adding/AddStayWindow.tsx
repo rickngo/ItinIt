@@ -18,7 +18,7 @@ import { StayDates } from "../stays/StayDates";
 import type { StayPlan } from "../stays/stayPlan";
 import { useLongerStay } from "../stays/useLongerStay";
 import { useNewStay } from "../stays/useNewStay";
-import { useTyping } from "../ui/windows/DetailLine";
+import { useTyping } from "../ui/windows/typing";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 import type { Pasting, StartedStay } from "./adding";
 import { ChooseSaved } from "./ChooseSaved";

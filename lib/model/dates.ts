@@ -25,7 +25,7 @@ export function tripDays(trip: { startDate: string; endDate: string }): string[]
   return Array.from({ length }, (_, index) => addDays(trip.startDate, index));
 }
 
-// Building a formatter costs far more than using one, and every card shows a date.
+// Outside: Building an Intl formatter costs far more than using one.
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 export function formatDate(
   date: string,

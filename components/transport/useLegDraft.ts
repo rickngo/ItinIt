@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { type LegId, type TravelerId, type Mode, type SavedMode, type Trip } from "@/lib/model";
 import { FieldProblem } from "../ui/windows/EditWindow";
 import { inspectLegs, type LegCheck, type LegField } from "./inspectLegs";
 import { type LegDraft, routeName } from "./transportDraft";
-import { findZones } from "./useAirportZones";
+import { findZones, withZones } from "./useAirportZones";
 import { sure } from "@/lib/sure";
 
 export type TransportWindowName =
@@ -29,12 +29,18 @@ export function useLegDraft(props: TransportWindowProps, id: LegId, added?: LegD
   const [trip, setTrip] = useState(props.trip);
   const [original] = useState(props.legs);
   const [legs, setLegs] = useState(added ? [...props.legs, added] : props.legs);
+  const latest = useRef(legs);
   const [dirty, setDirty] = useState(!!props.unsaved);
   const leg = sure(legs.find((l) => l.id === id));
   const checks = inspectLegs(trip, legs, person);
+  function changeEach(update: (leg: LegDraft) => LegDraft) {
+    latest.current = latest.current.map(update);
+    setLegs(latest.current);
+    return latest.current;
+  }
   const change = (update: (leg: LegDraft) => LegDraft) => {
     setDirty(true);
-    setLegs((all) => all.map((l) => (l.id === id ? update(l) : l)));
+    changeEach((l) => (l.id === id ? update(l) : l));
   };
 
   function check(next: LegDraft[], fields: LegField[]) {
@@ -59,20 +65,19 @@ export function useLegDraft(props: TransportWindowProps, id: LegId, added?: LegD
     check: sure(checks.find((c) => c.plan.id === id)),
     dirty,
     change,
-    /** For what the app finds out by itself, such as a time zone. A message in the window stays. */
     recognize: change,
     changeAll: (patch: Partial<LegDraft>) => {
       setDirty(true);
-      setLegs((all) => all.map((l) => ({ ...l, ...patch })));
+      changeEach((l) => ({ ...l, ...patch }));
     },
     async saveMode(mode: SavedMode, remove: boolean, instead: Mode) {
       setTrip(await props.saveMode(mode, remove, trip));
       setDirty(true);
-      setLegs((all) => all.map((l) => (l.id === id || l.mode.id === mode.id ? { ...l, mode: instead } : l)));
+      changeEach((l) => (l.id === id || l.mode.id === mode.id ? { ...l, mode: instead } : l));
     },
     async keep(...fields: LegField[]) {
-      const next = await Promise.all(legs.map(findZones));
-      setLegs(next);
+      await Promise.all(legs.map(findZones));
+      const next = changeEach(withZones);
       check(next, fields);
       await props.save(next, trip);
     },

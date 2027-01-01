@@ -1,12 +1,12 @@
 import type { HTMLAttributes } from "react";
 import { type AgendaItem, clockFields, isTimed, type SelectedId, type Trip } from "@/lib/model";
 import type { Selection } from "../selection/selection";
+import type { AgendaState } from "./useAgenda";
 
-/** What a press on a plan does while plans are being selected. With Shift, it takes the others of its kind in between. */
 export function pickItem(
   { separatePlans }: Trip,
   items: AgendaItem[],
-  { active, handlers, ids }: Pick<Selection, "handlers"> & Partial<Selection>,
+  handlers: Selection["handlers"],
   id: SelectedId,
 ): HTMLAttributes<HTMLElement> {
   const alike = () => {
@@ -20,5 +20,10 @@ export function pickItem(
     alike()
       .sort((a, b) => (a.date + "T" + a.time).localeCompare(b.date + "T" + b.time))
       .map((i) => i.id);
-  return { "aria-pressed": active ? ids?.includes(id) : undefined, ...handlers(id, inOrder) };
+  return handlers(id, inOrder);
 }
+
+export const picking = (
+  { onPick, picked }: Pick<AgendaState, "onPick" | "picked">,
+  id: SelectedId,
+): HTMLAttributes<HTMLElement> => ({ "aria-pressed": picked?.includes(id), ...onPick(id) });

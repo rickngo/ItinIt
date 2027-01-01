@@ -16,7 +16,6 @@ export type PlannerProps = {
   appearance: ReturnType<typeof useAppearance>;
 };
 
-/** The trip on screen, with the edits that are still being saved, and who looks at it. */
 export function useOpenTrip({ store, account, cloud, appearance }: PlannerProps) {
   const opened = cloud.filter(isOpened);
   const place = usePlace(opened);

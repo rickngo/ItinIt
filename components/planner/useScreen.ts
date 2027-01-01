@@ -4,7 +4,6 @@ import { useVisitPanels } from "./panels/useVisitPanels";
 import type { OpenTrip, PlannerProps } from "./useOpenTrip";
 import { usePage } from "./usePage";
 
-/** What the traveler has in front of them: the page, the panel, a window and the messages. */
 export function useScreen({ store, account }: PlannerProps, opened: OpenTrip) {
   const { place, cloudTrip, trip, historyKey, names } = opened;
   const notices = useNotices(store.closed);

@@ -58,7 +58,7 @@ test("a parent activity and its selected child travel once, including untimed st
 });
 
 test("a move to a day without that hour is refused", () => {
-  // Lisbon skips the hour from 1 to 2 on March 28, 2027.
+  // Outside: Lisbon skips the hour from 1 to 2 on March 28, 2027.
   const dates = { startDate: "2027-03-26", endDate: "2027-03-29", timeZone: "Europe/Lisbon" };
   const trip = plan({ ...lisbon("Clock change"), ...dates }, "Night market", dates.startDate, "01:30");
   const { id } = trip.visits[0]!;

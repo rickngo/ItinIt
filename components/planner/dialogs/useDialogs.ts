@@ -5,7 +5,6 @@ import type { CloudTrip } from "@/lib/cloud";
 import type { TripsStore } from "../../trips/useTrips";
 import { useOverlay } from "./useOverlay";
 
-/** What lies over the planner: a window, the colors, or a trip that was closed to the traveler. */
 export function useDialogs(cloudTrip: CloudTrip, historyKey: string, store: TripsStore) {
   const [feedback] = useState(createMemory<Draft>);
   const [closed, showClosed] = useState<string>();
@@ -13,7 +12,6 @@ export function useDialogs(cloudTrip: CloudTrip, historyKey: string, store: Trip
   const { overlay, open, deferral } = useOverlay(cloudTrip, historyKey);
   return {
     deferral,
-    /** Closes what can be lost without asking. Answers whether anything was open. */
     leave() {
       if (!overlay && !editingColors) return false;
       if (overlay && ["trips", "legend", "share"].includes(overlay.kind) && !editingColors) open(null);

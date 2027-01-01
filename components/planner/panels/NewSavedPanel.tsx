@@ -3,7 +3,7 @@
 import { draftDetails } from "../../library/activityDetails";
 import { type ActivityWindow, PlaceToStayLines, IdeaLines } from "../../library/ActivityLines";
 import { NewNameHeading, NewStayHeading } from "../../library/NameHeading";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";

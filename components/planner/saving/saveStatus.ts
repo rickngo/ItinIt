@@ -1,4 +1,4 @@
-import type { useActivityInterest } from "../../library/ActivityInterest";
+import type { Interest } from "../../library/useActivityInterest";
 import type { ActivityEdits } from "../../library/useActivityEdits";
 import type { Selection } from "../../selection/selection";
 import type { Overlay } from "../dialogs/overlay";
@@ -15,7 +15,6 @@ function saveStatus(saving: boolean, problem: string | false | undefined, editin
   return { problem: shown, saving, words: saving ? "Saving…" : shown || (editing ? "Editing" : "Saved") };
 }
 
-/** What the page and the open panel say about saving. */
 export function plannerStatus({
   edits,
   group,
@@ -29,7 +28,7 @@ export function plannerStatus({
 }: {
   edits: ActivityEdits;
   group: Selection;
-  interest: ReturnType<typeof useActivityInterest>;
+  interest: Interest;
   notices: ReturnType<typeof useNotices>;
   overlay: Overlay | null;
   panels: ReturnType<typeof useVisitPanels>;

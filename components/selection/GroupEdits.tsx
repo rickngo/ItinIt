@@ -7,25 +7,25 @@ import { saveError } from "../ui/saveError";
 import { ActivityChangesForm, type EditProps } from "./ActivityChangesForm";
 import { PlanChanges } from "./PlanChanges";
 import type { Selection } from "./selection";
-import { sure } from "@/lib/sure";
 
 export function GroupEdits({
   selection,
+  review: { task, ids, base, error = "", conflict },
   busy,
   onSave,
 }: {
   selection: Selection;
+  review: NonNullable<Selection["review"]>;
   busy: boolean;
   onSave: (next: Trip, base: Trip, label: string, guard: string[]) => Promise<void>;
 }) {
-  const { task, ids, base, error = "", conflict } = sure(selection.review);
   const props: EditProps = {
     base,
     ids,
     busy: busy || !!conflict,
     close: () => {
       if (!busy) {
-        if (conflict) selection.cancel();
+        if (conflict) selection.finish();
         else selection.close();
       }
     },

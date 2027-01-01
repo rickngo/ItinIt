@@ -1,21 +1,23 @@
-import { type ReactNode, useRef } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 import { formatDate } from "@/lib/model";
 import { useColumns } from "../hooks/useColumns";
 
-/** As in day-table.css. */
-const headingWidth = (table: number) => Math.min(300, Math.max(210, table * 0.22));
+const firstColumn = { narrowest: 210, share: 0.22, widest: 300 };
+const headingWidth = (table: number) =>
+  Math.min(firstColumn.widest, Math.max(firstColumn.narrowest, table * firstColumn.share));
+const headingStyle = {
+  "--day-heading": `clamp(${firstColumn.narrowest}px, ${firstColumn.share * 100}cqi, ${firstColumn.widest}px)`,
+} as CSSProperties;
 
 export type DayTableRow = {
   id: string;
   stay?: string;
   selected?: boolean;
-  /** A row of what is still missing, without anything of its own to open. */
   gap?: boolean;
   heading: ReactNode;
   cell: (day: string) => ReactNode;
 };
 
-/** A row for each thing and a column for each day. Days that don’t fit go on in a table below. */
 export function DayTable({
   label,
   heading,
@@ -30,7 +32,7 @@ export function DayTable({
   const box = useRef<HTMLDivElement>(null);
   const columns = useColumns(box, { narrowest: 146, before: headingWidth });
   return (
-    <div ref={box} className="day-tables">
+    <div ref={box} className="day-tables" style={headingStyle}>
       {Array.from({ length: Math.ceil(days.length / columns) }, (_, part) => {
         const shown = days.slice(part * columns, (part + 1) * columns);
         const filled = rows

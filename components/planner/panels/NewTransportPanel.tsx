@@ -8,7 +8,7 @@ import { TransportLines } from "../../transport/TransportLines";
 import { transportName, type LegDraft, newLeg, routeName } from "../../transport/transportDraft";
 import { windowFor } from "../../transport/TransportWindows";
 import type { TransportWindowName } from "../../transport/useLegDraft";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, useDraftSave, useFirstField } from "./DraftPanel";

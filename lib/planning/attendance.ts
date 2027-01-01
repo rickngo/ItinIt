@@ -46,7 +46,6 @@ export function assignVisit(
   setAttendance(visit, { include, exclude, crossing: crossing || undefined });
 }
 
-/** Saved only when it says something. The database keeps no empty one, and saved plans are compared as text. */
 export function setAttendance(visit: TimedVisit, attendance: NonNullable<TimedVisit["attendance"]>) {
   const { include, exclude, crossing } = attendance;
   if (include.length || exclude.length || crossing) visit.attendance = attendance;

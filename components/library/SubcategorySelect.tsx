@@ -3,9 +3,12 @@ import type { Category, Trip } from "@/lib/model";
 import { ADD_OWN, OwnSubcategory } from "./OwnSubcategory";
 import { GENERAL, subcategoryChoices, typedSubcategory } from "./subcategoryChoices";
 
-// No name starts with a space.
-const KEEP = " keep";
-const OWN = " own";
+type Choice = { kind: "keep" } | { kind: "own" } | { kind: "named"; name: string };
+const keepIt: Choice = { kind: "keep" };
+const addOwn: Choice = { kind: "own" };
+const named = (name: string): Choice => ({ kind: "named", name });
+const written = (choice: Choice) => JSON.stringify(choice);
+const read = (value: string) => JSON.parse(value) as Choice;
 
 export function SubcategorySelect({
   trip,
@@ -20,7 +23,6 @@ export function SubcategorySelect({
   category?: Category;
   chosen?: string;
   keep?: string;
-  /** Tells the form about every key, so that its button is ready while somebody types. */
   live?: boolean;
   change: (subcategory?: string) => void;
 } & Omit<ComponentProps<"select">, "value" | "onChange" | "children">) {
@@ -48,20 +50,23 @@ export function SubcategorySelect({
     <select
       {...select}
       autoFocus={step === "named"}
-      value={chosen ?? KEEP}
+      value={written(chosen === undefined ? keepIt : named(chosen))}
       onChange={({ target: { value } }) => {
-        if (value === OWN) {
+        const choice = read(value);
+        if (choice.kind === "own") {
           setBefore(chosen);
           setStep("naming");
-        } else change(value === KEEP ? undefined : value);
+        } else change(choice.kind === "named" ? choice.name : undefined);
       }}
     >
-      {keep && <option value={KEEP}>{keep}</option>}
-      <option value="">{GENERAL}</option>
+      {keep && <option value={written(keepIt)}>{keep}</option>}
+      <option value={written(named(""))}>{GENERAL}</option>
       {choices.map((name) => (
-        <option key={name}>{name}</option>
+        <option key={name} value={written(named(name))}>
+          {name}
+        </option>
       ))}
-      {category && <option value={OWN}>{ADD_OWN}…</option>}
+      {category && <option value={written(addOwn)}>{ADD_OWN}…</option>}
     </select>
   );
 }

@@ -254,7 +254,6 @@ test("two people edit one trip at once, clash, and both keep their work", async 
   await expect(clash).toContainText("6:30");
   await clash.getByRole("button", { name: "Keep mine" }).click();
   await expect(clash).toHaveCount(0);
-  // The start and the end: 6:30–7:30 has a 7:30 in it too.
   await expect(visit(page, "Morning coffee")).toHaveAccessibleName(/7:30–8:30/);
   const notes = (await read(page)).visits.map((v) => v.notes);
   expect(notes).toEqual(expect.arrayContaining(["By the window", "From the owner"]));
@@ -275,10 +274,8 @@ test("a friend joins by link and plans, a visitor reads the view link, and both 
     return section.getByRole("textbox").inputValue();
   };
   const invitation = await link("Invite link");
-  // Google is out of reach here, so it "returns" to the plain address with a session.
   await friend.route(fixtureUrl + "/auth/v1/authorize**", (route) => route.abort());
   const answer = (await friend.goto(invitation))!;
-  // The address is the invitation, so no other site or search engine learns it.
   expect(answer.headers()).toMatchObject({
     "referrer-policy": "no-referrer",
     "x-robots-tag": "noindex, nofollow",
@@ -294,7 +291,6 @@ test("a friend joins by link and plans, a visitor reads the view link, and both 
   await button(friend, "Got it").click();
   const joined = share.getByRole("group").filter({ hasText: email(account(friend)) });
   await expect(joined).toBeVisible();
-  // The calendar takes no clicks until this is saved.
   await expect(friend.locator(".save-state")).toHaveText("Saved");
   await visit(friend, "Morning coffee").click();
   await change(friend, "Notes", { [visitNotes]: "From a friend" });
@@ -401,7 +397,7 @@ test("with more separate plans than fit, the names scroll inside the card", asyn
   await expect(last).not.toBeInViewport();
   await last.click();
   await expect(last).toHaveAttribute("aria-pressed", "true");
-  // The end of a scrolled row can fall between two pixels.
+  // Outside: A browser can end a scrolled row between two pixels.
   await expect(last).toBeInViewport({ ratio: 0.98 });
 });
 

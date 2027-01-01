@@ -4,7 +4,6 @@ import type { usePanelFocus } from "../panels/usePanelFocus";
 import type { PlannerTab } from "../usePage";
 import type { TripSaves } from "./useTripSaves";
 
-/** What it takes to save something new, show where it went and say so. */
 export type AfterSaving = {
   tab: PlannerTab;
   travelerId: TravelerId;

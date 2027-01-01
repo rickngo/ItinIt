@@ -12,10 +12,6 @@ function onClock(trip: Trip, clock: TravelClock) {
   return moved;
 }
 
-/**
- * New transport can change the time zone of every plan after it, at the same hours. Putting the
- * edits on the clock of the latest trip leaves only what somebody really changed.
- */
 export function onLatestClock(edits: Edits): Edits {
   const { base, next, latest } = edits;
   if (sameClock(base, next) && sameClock(base, latest)) return edits;

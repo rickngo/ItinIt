@@ -169,7 +169,6 @@ test("filters by interest and status, and columns can be shown and hidden", asyn
 
 test("chosen columns and their widths are remembered", async () => {
   await start();
-  // The narrowest that names can get. A simulated page has no widths of its own to start from.
   const wide = () => !!document.querySelector('[style*="160px"]');
   expect(wide()).toBe(false);
   (await button("Resize Activity")).focus();

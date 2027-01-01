@@ -8,7 +8,6 @@ const form = (page: Page) => page.getByRole("dialog", { name: "Send feedback" })
 const words = "What happened, or what’s your idea?";
 type Sent = { p_message: string; p_section: string; p_screenshot?: string; p_report: string };
 
-/** What the page sends, while the real rules still decide. */
 function outgoing(page: Page) {
   const sent: Sent[] = [];
   page.on("request", (request) => {
@@ -19,7 +18,6 @@ function outgoing(page: Page) {
 }
 
 type Box = { x: number; y: number; width: number; height: number };
-/** How much of the picture differs from what the browser itself shows, in one part of the page or all of it. */
 const difference = (page: Page, shown: Buffer, drawn: string, part?: Box) =>
   page.evaluate(
     async ({ shown, drawn, part }) => {

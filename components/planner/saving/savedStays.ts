@@ -14,7 +14,6 @@ import { saveTransport } from "@/lib/planning";
 import type { EditContext } from "./editContext";
 import { firstOf, sure } from "@/lib/sure";
 
-/** What the panels of a stay and of transport can do to the plan. */
 export function savedStays({
   trip,
   names: { travelerId },

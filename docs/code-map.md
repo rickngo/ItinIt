@@ -10,7 +10,7 @@ supabase/     database migrations
 tests/        automated tests, one folder per kind (see test-requirements.md)
 ```
 
-Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code and style files under 500 lines. It also limits the length, branches and inputs of a function, and refuses repeated code and the words that the [glossary](../GLOSSARY.md) retired.
+Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code and style files under 500 lines. It also limits the length, branches and inputs of a function, and refuses comments, repeated code and the words that the [glossary](../GLOSSARY.md) retired. Rules that no plugin offers are in [lint/rules.mjs](../lint/rules.mjs). One of them counts what a part takes out of the groups it is given.
 
 ## Trip rules
 
@@ -86,7 +86,7 @@ The larger forms keep their steps in a file without a screen, such as [visitDraf
 
 ## What redraws
 
-A click must redraw only what it changes, also in a trip of 60 days. Days and rows are memoized, so pass them nothing that is new each time. [dayMemo](../components/agenda/days/dayMemo.ts) compares what the calendar gives each day, [useSteady](../components/ui/hooks/useSteady.ts) keeps handlers for events, and [useFar](../components/ui/hooks/useFar.ts) lets the browser skip what is far off screen.
+A click must redraw only what it changes, also in a trip of 60 days. Days and rows are memoized, so pass them nothing that is new each time. React Compiler skips a hook that calls no other hook, so that one needs `"use memo"`. [dayMemo](../components/agenda/days/dayMemo.ts) compares what the calendar gives each day, [useSteady](../components/ui/hooks/useSteady.ts) keeps handlers for events, and [useFar](../components/ui/hooks/useFar.ts) lets the browser skip what is far off screen.
 
 ## How an edit is saved
 

@@ -14,7 +14,6 @@ export function RemoveTrip({
 }: {
   cloudTrip: CloudTrip;
   close: () => void;
-  /** Loads what is shown afterwards, before anything is lost. */
   prepare: () => Promise<TripId | undefined>;
   removed: (next?: TripId) => void;
 }) {

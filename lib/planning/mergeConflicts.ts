@@ -1,4 +1,5 @@
 import {
+  recordsOf,
   byId,
   agendaItems,
   type RecordKind,
@@ -31,7 +32,7 @@ export function reviewIsStale({ base, latest }: Edits, reviewed: string[]) {
     for (const visit of trip.visits) if (visit.parentId && ids.has(visit.parentId)) needed.add(visit.id);
     for (const { id, placement } of trip.dayIdeas)
       if (placement.kind === "parent" && ids.has(placement.parentId)) needed.add(id);
-    return recordKinds.map((key) => sortById((trip[key] as RecordRow[]).filter((row) => needed.has(row.id))));
+    return recordKinds.map((key) => sortById(recordsOf(trip, key).filter((row) => needed.has(row.id))));
   };
   return ids.size > 0 && stable(snapshot(base)) !== stable(snapshot(latest));
 }
@@ -82,7 +83,6 @@ export function clockConflict({ base, next, latest }: Edits) {
   );
 }
 
-/** Moving a parent activity moves the visits inside it, and removing it also concerns its possible stops. */
 function insideParent(trip: Trip, id: string, stops: boolean) {
   const visits: RecordRow[] = trip.visits.filter((visit) => visit.parentId === id);
   const ideas = trip.dayIdeas.filter(

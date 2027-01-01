@@ -9,7 +9,6 @@ test.use({ reducedMotion: "reduce" });
 const grid = (page: Page) => page.getByLabel("Scroll through trip days and hours");
 const column = (page: Page, day: string) => page.locator(`[data-ag-day="${day}"]`);
 
-/** Three days with something that starts before the calendar opens, at 7 AM. */
 function earlyStarts(): Trip {
   const { timeZone } = apart;
   const planned = plan(

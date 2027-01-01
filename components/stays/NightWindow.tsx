@@ -3,10 +3,17 @@
 import { useState } from "react";
 import { type nightInfo } from "@/lib/stays";
 import { formatDate, type NightOverride } from "@/lib/model";
-import { DetailWindow } from "../ui/windows/DetailLine";
+import { DetailWindow } from "../ui/windows/DetailWindow";
 import { message } from "../ui/message";
+import { chosen } from "../ui/fields/chosen";
 
-export type NightStatus = NightOverride["status"] | "";
+const nightStatuses = [
+  "No stay needed",
+  "No stay yet",
+  "In transit",
+] as const satisfies NightOverride["status"][];
+const statusChoices = ["", ...nightStatuses] as const;
+export type NightStatus = (typeof statusChoices)[number];
 
 export function NightWindow({
   day,
@@ -51,13 +58,13 @@ export function NightWindow({
           value={status}
           onChange={(event) => {
             setDirty(true);
-            setStatus(event.target.value as NightStatus);
+            setStatus(chosen(event, statusChoices));
           }}
         >
           <option value="">Automatic · {info.automatic}</option>
-          <option value="No stay needed">No stay needed</option>
-          <option value="No stay yet">No stay yet</option>
-          <option>In transit</option>
+          {nightStatuses.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
         </select>
       </label>
       <label>

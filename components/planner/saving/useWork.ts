@@ -8,7 +8,6 @@ import type { useVisitPanels } from "../panels/useVisitPanels";
 const holds = (overlay: Overlay | null, kinds: Overlay["kind"][]) =>
   !!overlay && kinds.includes(overlay.kind);
 
-/** Whether the traveler is in the middle of something that nothing may replace or lose. */
 export function useWork({
   panels,
   edits,

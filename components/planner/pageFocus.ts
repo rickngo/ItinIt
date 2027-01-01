@@ -41,14 +41,13 @@ export function stayTrigger(target: Element): StayTrigger | undefined {
 export function focusStay(trigger: StayTrigger | undefined) {
   const button = (place: string) => document.querySelector<HTMLButtonElement>(place + " button");
   const stay = trigger?.stay && named("stay", trigger.stay);
-  // Resizing around the form can draw the clicked date again.
   const date = trigger?.day && button((stay ? stay + " " : "") + named("night", trigger.day));
   const target = (trigger?.button?.isConnected && trigger.button) || date || (stay ? button(stay) : null);
   if (target?.isConnected && !target.disabled) target.focus();
   else find(".place-to-stay-library .search-input input")?.focus();
 }
 
-/** A browser only takes the focus from what is hidden or switched off when it draws the next frame. */
+// Outside: A browser takes the focus from what is hidden or switched off when it draws the next frame.
 export function focusIsLost() {
   const active = document.activeElement;
   return !active || active === document.body || active.matches(":disabled, [hidden] *, [inert] *");

@@ -4,12 +4,9 @@ import { createPause } from "../../ui/timers";
 import { message } from "../../ui/message";
 import type { TripsStateHolder } from "./tripsState";
 
-/** Milliseconds. A connected device can still have no route to the server. */
 const patience = 5000;
 
-/** Loads the account and its trips, and shows the copy on the device while that isn’t possible. */
 export function createOpening({ set }: TripsStateHolder) {
-  // Several tries can be on their way. Once one has settled what is shown, the others came too late.
   let settled = 0;
 
   async function open() {

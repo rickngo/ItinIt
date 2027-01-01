@@ -9,7 +9,7 @@ async function chromeTouch(page: Page): Promise<Send> {
   return (type, touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });
 }
 
-// Playwright can only tap in Safari's engine, so the page gets the events of a finger. They never scroll it.
+// Outside: Playwright can only tap in Safari's engine.
 async function pageTouch(page: Page): Promise<Send> {
   const held = await page.evaluateHandle(() => ({ target: document.body as Element, at: { x: 0, y: 0 } }));
   return (phase, points) =>

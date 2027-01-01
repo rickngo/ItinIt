@@ -31,7 +31,6 @@ export type VisitStart = {
   adding?: boolean;
 };
 
-/** What the form was opened with. */
 export type VisitBase = {
   initial: ItemDraft;
   trip: Trip;
@@ -47,7 +46,6 @@ export type VisitDraft = {
   end: string;
   endEdited: boolean;
   late: boolean;
-  /** The ticket's own date, time and zone are being entered. */
   ticketOpen: boolean;
   ticketStart: LocalTime;
   ticketEnd: LocalTime;
@@ -115,7 +113,6 @@ function readOpenTicket(start: LocalTime, end: LocalTime): { ticket?: TimeRange;
   }
 }
 
-/** On a date that comes twice, the zones of both, unless the time already says which one is meant. */
 function twoDaysOf({ travel, trip }: VisitBase, date: string, time: string, chosen?: string) {
   const [first, again] = calendarDays(travel, trip).filter((day) => day.date === date);
   if (!first?.zone || !again?.zone) return;
@@ -125,7 +122,6 @@ function twoDaysOf({ travel, trip }: VisitBase, date: string, time: string, chos
   return zones[0] === zones[1] ? undefined : { zones, chosen: zoneForClock(travel, date, time, chosen) };
 }
 
-/** What follows from the fields: whether it has a time, in which zone, and when it ends by itself. */
 export function readVisit(base: VisitBase, draft: VisitDraft) {
   const { initial, isNew, travel, trip } = base;
   const { item, late, start, ticketStart } = draft;
@@ -292,7 +288,6 @@ function visitTimes({ initial }: VisitBase, draft: VisitDraft, read: VisitReadin
     : readTimes(draft.start, end, draft.late);
 }
 
-/** The visit as the fields describe it, or the first field that needs another answer. */
 export function enteredVisit(base: VisitBase, draft: VisitDraft): ItemDraft | FieldProblem {
   const { trip } = base;
   const { item } = draft;

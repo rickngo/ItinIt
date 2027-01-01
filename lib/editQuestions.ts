@@ -50,7 +50,6 @@ type Edit = Context & {
   next: Trip;
   before: Map<string, AgendaItem>;
   planned: Map<string, AgendaItem>;
-  /** In the order of the itinerary. */
   timed: TimedItem[];
   moved: Map<string, TimedPlan>;
   regrouped: TimedItem[];

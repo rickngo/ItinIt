@@ -15,7 +15,6 @@ function clockOf({ first, legs }: TransportRow) {
   );
 }
 
-/** A row for each transport, with who is on it on the day it leaves. */
 export function TransportTable({
   trip,
   rows,

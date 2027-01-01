@@ -19,7 +19,6 @@ const maxLines = stylelint.createPlugin(name, (on) => (root, result) => {
 
 const isName = (node) => node.type === "id" || (node.type === "class" && !node.value.startsWith("lucide-"));
 
-/** The name a selector styles: the last one in it, without what it says about that element or its parents. */
 function styledName(selector) {
   const parts = [[]];
   for (const node of selectorParser().astSync(selector).first.nodes)
@@ -70,19 +69,34 @@ const oneHome = stylelint.createPlugin(homeName, (on) => (root, result) => {
   });
 });
 
+const commentName = "itinit/no-comments";
+const noComments = stylelint.createPlugin(commentName, (on) => (root, result) => {
+  if (!on) return;
+  root.walkComments((comment) => {
+    if (!/^(Outside: |stylelint-)/.test(comment.text))
+      stylelint.utils.report({
+        ruleName: commentName,
+        result,
+        node: comment,
+        message: "Only a cause outside our code may stand in a comment, as “Outside: …”.",
+      });
+  });
+});
+
 const plainColor = /#[\da-f]{3,8}\b|\b(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(/i;
 const otherTextSize = /(?<![\d.])(?!(0\.(6875|75|8125|875)|1|1\.25|1\.5|2)rem)[\d.]+(rem|px|em)/;
 
 /** @type {import("stylelint").Config} */
 const config = {
   extends: ["stylelint-config-recommended"],
-  plugins: [maxLines, oneHome],
+  plugins: [maxLines, oneHome, noComments],
   reportDescriptionlessDisables: true,
   reportNeedlessDisables: true,
   reportInvalidScopeDisables: true,
   rules: {
     [name]: true,
     [homeName]: true,
+    [commentName]: true,
     "color-named": "never",
     "no-duplicate-selectors": true,
     "selector-class-pattern": [

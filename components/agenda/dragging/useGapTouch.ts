@@ -23,12 +23,11 @@ export function useGapTouch({
 
   return {
     gap,
-    /** A tap leaves the browser's own hover behind, which then doesn't count. */
+    // Outside: A tap leaves the browser's hover behind.
     touch,
     shown: shown !== undefined,
     noteTouch: (event: PointerEvent) => setTouch(event.pointerType === "touch"),
     onClickCapture(event: MouseEvent<HTMLElement>) {
-      // The keyboard and screen readers press a control itself.
       if (!touch || opensChoices || !event.detail || pressAlreadyUsed()) return;
       const element = event.currentTarget;
       const at = event.clientY - element.getBoundingClientRect().top;

@@ -7,10 +7,8 @@ export type Placed = {
   id: PlanId;
   time: TimeRange;
   parentId?: VisitId;
-  /** Only for some travelers, so it can't stand in the way of plans of the others. */
   individual: boolean;
   people: ReadonlySet<TravelerId>;
-  /** The time on the clock of each traveler for whom it differs. */
   timeFor: ReadonlyMap<TravelerId, TimeRange>;
 };
 
@@ -41,7 +39,6 @@ function inTheWay(a: Sweeping, b: Sweeping) {
   return common.some((person) => overlap(a.spanFor.get(person) ?? a.span, b.spanFor.get(person) ?? b.span));
 }
 
-/** For each plan, the others at the same time. Only plans that are still going on are compared. */
 export function conflictsOf(placed: Placed[]): Map<PlanId, PlanId[]> {
   const plans = placed.map(sweeping);
   let going: Sweeping[] = [];

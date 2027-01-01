@@ -1,7 +1,5 @@
-/* global FILES, VERSION -- The build puts these two in front, see route.ts. */
 const CACHE = "itinit-" + VERSION;
 
-// The page comes along, so that it always fits the files. Until all of it is here, the version before stays.
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches

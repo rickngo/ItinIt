@@ -73,12 +73,11 @@ export function placeLeg(l: LegDraft, day: string, time: string) {
   };
 }
 
-export function savedLegs(trip: Trip, transport: Transport, travelerId?: TravelerId): LegDraft[] {
+export function savedLegs(trip: Trip, transport: Transport): LegDraft[] {
   return transport.legs.map((link) => {
     const l = transportLeg(trip, link);
-    const zone = zoneForClock(travelClock(trip, travelerId), l.date, "09:00");
     return {
-      ...blankLeg(l.mode, l.date, zone, l.route),
+      ...blankLeg(l.mode, l.date, l.departureZone, l.route),
       id: l.id,
       passengers: l.travelerIds ?? null,
       startChosen: !l.zoneAssumed,

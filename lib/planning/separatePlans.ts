@@ -1,4 +1,5 @@
 import {
+  nameKey,
   type TravelerId,
   type SeparatePlansId,
   type PathId,
@@ -41,7 +42,7 @@ export type SeparatePlan = {
 };
 
 function newPath(separatePlans: SeparatePlans, travelerIds: TravelerId[]): Path {
-  const names = separatePlans.paths.map((p) => p.name.toLowerCase());
+  const names = separatePlans.paths.map((p) => nameKey(p.name));
   let number = separatePlans.paths.length + 1;
   while (names.includes("plan " + number)) number++;
   return { id: newId(), name: "Plan " + number, travelerIds };
@@ -164,7 +165,6 @@ export function arrangePlans(
   return t;
 }
 
-/** Moves one person to the chosen plan of each period, by the period's ID. */
 export function joinPlans(trip: Trip, travelerId: TravelerId, chosen: Record<string, string>) {
   return trip.separatePlans.reduce((next, { id, paths, time }) => {
     const to = paths.find((path) => path.id === chosen[id]);

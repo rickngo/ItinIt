@@ -1,6 +1,7 @@
 import { Component, type RefObject } from "react";
 import type { TravelerId, AgendaItem, Trip } from "@/lib/model";
 import { changedPlans, movedPlans, type OwnEdit } from "./changedPlans";
+import { lessMotion } from "../../ui/motion";
 
 type Props = {
   trip: Trip;
@@ -55,7 +56,7 @@ export class PlanMotion extends Component<Props> {
   private change(before: Props) {
     const { trip, items, travelerId, ownEdit } = this.props;
     if (before.trip === trip || before.travelerId !== travelerId) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (lessMotion()) return;
     const own = ownEdit?.trip === trip ? ownEdit.kind : undefined;
     const find = own === "edited" ? movedPlans : changedPlans;
     const ids = find(
@@ -65,7 +66,7 @@ export class PlanMotion extends Component<Props> {
     return { own, ids };
   }
 
-  // Only a class can read the page just before it changes, which a glide needs.
+  // Outside: React lets only a class read the page just before it changes.
   override getSnapshotBeforeUpdate(before: Props): Places | null {
     const change = this.change(before);
     if (change?.own !== "returned") return null;

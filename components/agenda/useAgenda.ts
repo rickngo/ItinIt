@@ -2,7 +2,7 @@ import { type RefObject, useRef, useState } from "react";
 import { useFar } from "../ui/hooks/useFar";
 import { useSteady } from "../ui/hooks/useSteady";
 import type { AgendaOptions, AgendaView } from "./agendaProps";
-import { type Moving, still, useMovingDays } from "./dragging/movingDays";
+import { type Moving, movingDays, pickedOn, still } from "./dragging/movingDays";
 import { useAgendaDrag } from "./dragging/useAgendaDrag";
 import { type AgendaPlan, useAgendaPlan } from "./useAgendaPlan";
 import { useItineraryMenu } from "./menu/useItineraryMenu";
@@ -15,7 +15,6 @@ import { useTripListScroll } from "./scrolling/useTripListScroll";
 
 type ScrollRef = RefObject<HTMLDivElement | null>;
 
-/** Days get `calm` until something moves on them, so that a drag or an open list redraws only its own days. */
 function useAgendaState(
   plan: AgendaPlan,
   view: AgendaView,
@@ -44,8 +43,18 @@ function useAgendaState(
   const handlers = useSteady({ notePress, closeStops, onMenu, onEdit: scroll.onEdit ?? plan.onEdit });
   const calm = { ...plan, ...resize, ...drag, ...stops, ...handlers, ...still, proposal };
   const live = { ...calm, ...moving };
-  const moves = useMovingDays(plan, moving);
-  return { ...live, ...touch, menu, scrollRef, onDay: (day: string) => (moves(day) ? live : calm) };
+  const { selection } = view;
+  const picked = selection?.active ? selection.ids : undefined;
+  const moves = movingDays(plan, moving);
+  const pickedThere = pickedOn(plan, picked);
+  return {
+    ...live,
+    ...touch,
+    picked,
+    menu,
+    scrollRef,
+    onDay: (day: string) => ({ ...(moves(day) ? live : calm), picked: pickedThere(day) }),
+  };
 }
 
 export function useCalendar(options: AgendaOptions, view: AgendaView) {

@@ -76,7 +76,6 @@ export function stable(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** In the order of the database, which goes by character and not by language. */
 export const sortById = <T extends { id: string }>(rows: T[]) =>
   rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
@@ -96,7 +95,6 @@ export function changedRecords<T extends { id: string }>(before: T[], after: T[]
   return ids;
 }
 
-/** Transport is saved with its legs, never as an activity. */
 export function savedKind(category: Category): SavedActivity["kind"] {
   if (category === "transport") throw Error("Transport has legs and can’t be saved as an activity.");
   return category;

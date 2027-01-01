@@ -5,7 +5,7 @@ import { BedDouble } from "lucide-react";
 import type { ItemDraft } from "@/lib/model";
 import { suggestedStay } from "@/lib/suggestedType";
 import { TypePicker } from "../library/TypePicker";
-import { useTyping } from "../ui/windows/DetailLine";
+import { useTyping } from "../ui/windows/typing";
 import type { Adding } from "./adding";
 import { NameField } from "./NameField";
 import { useAddWindow } from "./useAddWindow";

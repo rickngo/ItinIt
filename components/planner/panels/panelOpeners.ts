@@ -28,7 +28,6 @@ export function panelOpeners({
   items,
   tab,
   travelerId,
-  planningFor,
   workingDay,
   group,
   panels,
@@ -41,7 +40,6 @@ export function panelOpeners({
   items: AgendaItem[];
   tab: PlannerTab;
   travelerId: TravelerId;
-  planningFor: { id: TravelerId };
   workingDay: string;
   group: Selection;
   panels: ReturnType<typeof useVisitPanels>;
@@ -63,9 +61,9 @@ export function panelOpeners({
     ready();
     addWindows.open(editor);
   }
-  const editorOf = (initial: ItemDraft): VisitEditor => ({
+  const editorOf = (initial: ItemDraft, base = trip): VisitEditor => ({
     kind: "item",
-    base: trip,
+    base,
     fresh: true,
     initial,
     travelerId,
@@ -105,17 +103,14 @@ export function panelOpeners({
       clicked: day ? { day } : undefined,
     };
     if (!drop) return panels.switchTo(target);
-    const legs = savedLegs(trip, transport, travelerId).map((leg) =>
+    const legs = savedLegs(trip, transport).map((leg) =>
       leg.id === legId ? placeLeg(leg, dateOf(drop.day), drop.time) : leg,
     );
     panels.switchTo({ ...target, open: "when", unsaved: legs, base: trip });
   }
   function addTransport(day = workingDay, time?: string, route?: Route) {
     setResult("");
-    openWindow({
-      ...editorOf({ ...blankItem(day, time ?? null, "transport"), route }),
-      travelerId: planningFor.id,
-    });
+    openWindow(editorOf({ ...blankItem(day, time ?? null, "transport"), route }));
   }
   const edit = (id: ItemId, day?: string) => {
     for (const transport of trip.transport) {
@@ -152,6 +147,7 @@ export function panelOpeners({
   };
 
   return {
+    editorOf,
     addStay,
     compareStays,
     show,

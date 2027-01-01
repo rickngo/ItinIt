@@ -87,7 +87,6 @@ function StaysPage({
   );
 }
 
-/** Activities, Stays or Transport, across the whole page. */
 export function SectionPage(props: Props) {
   const { view, page, agenda, panels, openers, saving, library, interest } = props;
   const { colors, items, travelerId, trip } = view;

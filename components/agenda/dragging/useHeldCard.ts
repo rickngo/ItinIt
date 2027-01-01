@@ -1,7 +1,6 @@
 import { type MouseEvent, useRef, useState } from "react";
 import { useOutsidePress } from "../../ui/hooks/useListener";
 
-/** The card that was lifted and let go, which shows its edges to drag until a tap elsewhere. That tap does nothing else. */
 export function useHeldCard() {
   const [held, hold] = useState<string>();
   const swallow = useRef(false);

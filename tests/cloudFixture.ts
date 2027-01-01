@@ -1,5 +1,3 @@
-// Loopback only. The auth shim supplies fictional users. All grants, validation,
-// invitation acceptance, reads and writes run through the actual migrations.
 import { PGlite } from "@electric-sql/pglite";
 import { createServer } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -13,7 +11,6 @@ import type { DatabaseFunctions } from "../lib/cloud/functions";
 import type { changedTrip } from "../lib/cloud/trips";
 import { databaseStatus } from "./databaseStatus";
 
-// Vitest and Playwright each have their own, so both can run at once.
 const port = Number(process.env.FIXTURE_PORT ?? 3165);
 export const fixtureUrl = "http://127.0.0.1:" + port;
 export const uid = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
@@ -24,7 +21,6 @@ export function session(n: number) {
     access_token: "fictional-" + n,
     refresh_token: "fake",
     token_type: "bearer",
-    // Tests move the clock around the trip.
     expires_at: Date.UTC(2100, 0) / 1000,
     user: {
       id: uid(n),
@@ -51,7 +47,6 @@ export async function invite(owner: number, id: string, friend: number, ask: typ
 export async function row(n: number, id: string) {
   return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;
 }
-/** Breaks the trip’s own dates, or puts one visit on a day outside the trip. */
 export async function damage(id: string, visit?: string) {
   const response = await fetch(fixtureUrl + "/damage", {
     method: "POST",
@@ -82,7 +77,6 @@ type Answers = {
   save_photo: void;
   delete_account: void;
   create_trip: CloudTrip;
-  /** Only in a database from before trips had real IDs. */
   save_trip: CloudTrip;
   save_change: News & { saved: boolean };
   change_traveler: News;
@@ -149,7 +143,6 @@ const migrate = async (db: PGlite, files: string[]) => {
   for (const file of files) await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
 };
 
-// Starting Postgres takes over a second and copying it a fraction of that, so tests get copies.
 const templates = new Map<string, Promise<PGlite>>();
 async function startDatabase(files: string[]) {
   const db = new PGlite();
@@ -175,7 +168,6 @@ export async function database(before?: string) {
         Object.values(args),
       );
       if (!keep) {
-        // Links between records are checked when a transaction ends.
         await tx.exec("reset role; set constraints all immediate");
         await tx.rollback();
       }
@@ -184,7 +176,6 @@ export async function database(before?: string) {
   }
   const rpc = <M extends Method>(n: number, method: M, ...args: unknown[]) =>
     ask(true, n, method, named(method, args));
-  /** Answers like the real call and leaves nothing behind. */
   const trial = <M extends Method>(n: number, method: M, ...args: unknown[]) =>
     ask(false, n, method, named(method, args));
   async function register(n: number) {
@@ -279,6 +270,22 @@ export async function database(before?: string) {
                 =(select array_agg(key order by key) from unnest(c.conkey) key))`,
       )
     ).rows.map((row) => row.link);
+  const brokenPromises = async () =>
+    (
+      await db.query<{ name: string }>(
+        `with changing as (
+          select proname from pg_proc where pronamespace in ('pg_catalog'::regnamespace,'itinit_private'::regnamespace)
+            group by proname having bool_and(provolatile<>'i'))
+        select p.oid::regprocedure::text as name from pg_proc p
+          where pronamespace='itinit_private'::regnamespace and provolatile='i' and (
+            prosrc ~ '::timestamptz|interval ''' or exists(
+              select from changing where prosrc ~ ('\\m' || proname || '\\(')))`,
+      )
+    ).rows.map((row) => row.name);
+  const fingerprint = async () =>
+    (await db.query<{ hash: string }>(readFileSync(".github/scripts/database-fingerprint.sql", "utf8")))
+      .rows[0].hash;
+  const change = (sql: string) => db.exec(sql);
   const feedback = async () =>
     (
       await db.query<{
@@ -382,6 +389,9 @@ export async function database(before?: string) {
     functionTexts,
     rulesAndTriggers,
     linksWithoutIndex,
+    brokenPromises,
+    fingerprint,
+    change,
     feedback,
     settleFeedback,
     steps: migrations.slice(start).map((file) => ({ file, apply: () => migrate(db, [file]) })),

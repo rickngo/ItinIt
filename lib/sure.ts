@@ -1,4 +1,3 @@
-/** For what the code itself makes sure of. Stops at once when it's wrong, instead of somewhere later. */
 export function sure<T>(value: T): NonNullable<T> {
   if (value === undefined || value === null)
     throw Error("Something is missing here. Reload the page and try again.");

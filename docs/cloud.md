@@ -60,6 +60,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 43 | `202612300004_anytime_for_some` | Keeps who an Anytime item is for, and trip format 5 |
 | 44 | `202612300005_stay_estimates` | Keeps a nightly price and cancellation policy on saved places to stay, and trip format 6 |
 | 45 | `202701010001_real_ids` | Makes every ID a real UUID and keeps every link, indexes the links, gives each kind of record its own functions, and trip format 7. Apply it right before the app that reads it goes live |
+| 46 | `202701010002_honest_promises` | Stops telling Postgres that the answers of five functions never change |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

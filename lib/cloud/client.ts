@@ -6,7 +6,6 @@ import { cloudConfigured, supabaseKey, supabaseUrl } from "./config";
 import { limitedFetch } from "./limitedFetch";
 import { ConnectionError, databaseMessage, SignInError, TripAccessError } from "./errors";
 
-/** Milliseconds that the server may take before the traveler can try again. */
 export const answerLimit = 30_000;
 
 let client: SupabaseClient | undefined;
@@ -20,7 +19,7 @@ export function browserClient() {
 
 type Failure = { code?: string; message: string };
 
-/** The client reports a request that got no answer with status 0. */
+// Outside: Supabase reports a request that got no answer with status 0.
 export function failure(error: Failure, status?: number) {
   noteProblem("Database", error);
   return status === 0
@@ -28,7 +27,7 @@ export function failure(error: Failure, status?: number) {
     : new Error(databaseMessage(error), { cause: error });
 }
 
-/** A device whose clock is wrong keeps using a sign-in that has ended, so a refused one is renewed once. */
+// Outside: Supabase keeps using a sign-in that has ended on a device whose clock is wrong.
 export async function signedInCall<T extends { status: number }>(ask: () => PromiseLike<T>): Promise<T> {
   const answer = await ask();
   if (answer.status !== 401) return answer;

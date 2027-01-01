@@ -44,7 +44,6 @@ test("a drop leaves the calendar where it is, also while it is being saved", asy
   const feedback = page.locator(".saved-feedback");
   await expect(feedback).toContainText(/Kyoto Railway Museum.*Apr 6/);
 
-  // Hold the save so the pending layout is visible even on fast devices.
   const addButton = page.locator('[data-ag-header="2027-04-08"] .ag-add');
   const banner = () => page.locator(".trip-art").boundingBox();
   const initialBanner = await banner();
@@ -246,7 +245,6 @@ test("a place to stay is dropped on its first night, and both of its ends can be
     .dragTo(night(0));
   await edit.getByLabel("Checkout").fill("2027-04-07");
   await edit.getByRole("button", { name: "Add stay" }).click();
-  // A stay can't be dragged while an earlier change is still saving.
   await saved(page);
   await night(0).getByRole("button").dragTo(night(2));
   const planned = async () => (await read(page)).stays.map((stay) => [stay.checkIn, stay.checkOut]);
@@ -371,3 +369,18 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
     if (up < 30) await expect(page.locator(".ag-resize:hover")).toHaveAccessibleName(name);
   }
 });
+
+for (const name of ["Add transport", "Plan separately"])
+  test(`dragging ${name} near an edge scrolls the calendar too`, async ({ page }) => {
+    await open(page, { ...sampleTrip, endDate: "2027-04-14" });
+    const board = grid(page);
+    const right = await board.evaluate((el) => el.getBoundingClientRect().left + el.clientWidth);
+    const y = (await tick(page, "7 AM").boundingBox())!.y + 25;
+    await button(page, name).first().hover();
+    await page.mouse.down();
+    await page.mouse.move(right - 200, y, { steps: 4 });
+    await page.mouse.move(right - 20, y, { steps: 4 });
+    await expect.poll(() => board.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+  });

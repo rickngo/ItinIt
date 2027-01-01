@@ -5,20 +5,17 @@ import { rpc } from "./cloudFixture";
 
 test.use({ reducedMotion: "reduce" });
 
-/** Smaller on purpose, or larger than axe can see. */
 const small = {
   ".ag-resize": "Times can also be typed, and a larger handle would cover short cards.",
   ".ag-add-gap": "A time slot can also be chosen behind the day’s plus.",
   ".inline-value": "An invisible edge makes it 24 pixels high.",
 };
 
-/** The rules of WCAG 2.2, levels A and AA, and axe’s own advice. */
 async function check(page: Page, where: string) {
   await expect(page.locator("h1").first()).toBeAttached();
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    // Still a trial in axe. Spoken names say what the shown words mean, such as “Edit region for Gion”.
-    // Small windows are forms with a spoken name, which screen readers announce as a group.
+    // Outside: This rule is still a trial in axe.
     .disableRules(["label-content-name-mismatch", "aria-allowed-role"])
     .analyze();
   const found: string[] = [];

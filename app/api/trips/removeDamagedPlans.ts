@@ -9,7 +9,6 @@ const damagedPlans = z.object({ id: idKinds.trip, revision: z.int(), plans: z.ar
 const refusedChange = z.object({ saved: z.literal(false) });
 const savedDocument = z.object({ trip: z.unknown(), revision: z.int() }).nullable();
 
-/** Deletes only the damaged plans that the traveler has seen, never the trip. */
 export async function DELETE(request: Request) {
   const db = open(request);
   if (db instanceof Response) return db;

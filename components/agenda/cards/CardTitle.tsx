@@ -1,9 +1,10 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import type { TimedItem } from "@/lib/model";
 import type { AgendaState } from "../useAgenda";
+import { picking } from "../pickItem";
 
 export function CardTitle({
-  agenda: { canEdit, onEdit, pick },
+  agenda,
   item,
   label,
   reading,
@@ -15,12 +16,13 @@ export function CardTitle({
   reading?: HTMLAttributes<HTMLDivElement>;
   children: ReactNode;
 }) {
+  const { canEdit, onEdit } = agenda;
   return canEdit ? (
     <button
       type="button"
       className="ag-event-title"
       aria-label={label}
-      {...pick(item.id)}
+      {...picking(agenda, item.id)}
       onClick={() => onEdit?.(item.id)}
     >
       {children}

@@ -13,7 +13,6 @@ export function OwnSubcategory({
   const [typed, setTyped] = useState("");
   const finished = useRef(false);
   function finish(name: string, byKey: boolean) {
-    // Taking the field away also makes it lose the focus.
     if (finished.current) return;
     finished.current = true;
     done(name.trim(), byKey);

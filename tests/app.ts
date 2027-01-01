@@ -104,7 +104,6 @@ export function loseSignals(page: Page) {
   return page.routeWebSocket(/\/realtime\//, () => {});
 }
 
-/** Click a day's area name where it stands. Its hover window opens over it, so a plain click can miss. */
 export async function clickDay(page: Page, day: string) {
   await page.locator(`[data-ag-header="${day}"] button.ag-place`).hover();
   await page.mouse.down();
@@ -113,7 +112,6 @@ export async function clickDay(page: Page, day: string) {
 
 export const tick = (page: Page, hour: string) => page.locator(".ag-tick").getByText(hour, { exact: true });
 
-/** How far an hour is from the top of its day. */
 export const hourTop = (page: Page, hour: string) =>
   tick(page, hour).evaluate((el: HTMLElement) => el.offsetTop);
 

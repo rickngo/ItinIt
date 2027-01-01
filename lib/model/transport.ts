@@ -43,7 +43,6 @@ export type TimedPlan = Pick<TimedVisit, "time" | "parentId"> &
     bookings: (Omit<TimedVisit["bookings"][number], "activityId"> & { activityId?: ActivityId })[];
   };
 
-/** Everything with a time of its own on the calendar: visits and transport. */
 export const timedPlans = (t: Trip): TimedPlan[] => [
   ...t.visits,
   ...timedLegs(t).map(({ id, time, route, booking }) => ({
@@ -57,13 +56,11 @@ export const timedPlans = (t: Trip): TimedPlan[] => [
 export const modeOf = (t: Trip, { type, modeId }: Pick<Leg, "type" | "modeId">): Mode =>
   sure(modeId ? t.modes.find((m) => m.id === modeId) : usualModes.find((m) => m.type === type));
 
-/** Over the date line, a flight home can leave the day after it lands. */
 export function leavesDuring({ startDate, endDate }: Trip, date: string, arrivalDate: string) {
   const landsFirst = date === addDays(endDate, 1) && arrivalDate <= endDate;
   return date >= startDate && (date <= endDate || landsFirst);
 }
 
-/** The days it leaves and arrives, whether or not its times are known. */
 export function legDays({ time, pending }: LegTime): UntimedRide {
   if (pending) return pending;
   const { date, zone } = localEndpoint(time.start);

@@ -21,7 +21,6 @@ export type SeparatePlansDraft = {
   mode: PlanMode;
   start: Clock;
   end: Clock;
-  /** How long the plans last, so that their end can follow their start. */
   length: number;
   carry: boolean;
   groups: TravelerId[][];

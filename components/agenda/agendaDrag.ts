@@ -18,8 +18,7 @@ export function dragGrabOffset(event: DragEvent, card: Element = event.currentTa
   return event.clientY - card.getBoundingClientRect().top;
 }
 
-// The browser hides what is dragged until it is dropped. This is only for showing where it would
-// land. The drop still reads and checks what the event carries.
+// Outside: A browser hides what is dragged until it is dropped.
 let dragged: { id: DraggedId; grabOffset: number } | undefined;
 
 export const draggedActivity = () => dragged;

@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { createPause } from "../timers";
 
-/** Milliseconds. The click that ends a gesture comes first, and no event tells when none will come. */
+// Outside: The click that ends a gesture comes late, and no browser event tells when none will come.
 const clickGap = 100;
 
 function watchGestures() {

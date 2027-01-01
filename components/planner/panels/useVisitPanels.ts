@@ -23,7 +23,6 @@ export type VisitEditor = {
   fresh: boolean;
   base: Trip;
   travelerId?: TravelerId;
-  /** Who a new stay is for, when it fills a night on which only they have none. */
   guests?: TravelerId[];
   fromAgenda?: boolean;
   stayCandidates?: ActivityId[];

@@ -27,7 +27,6 @@ const initial: LibraryMemory = {
   sortOrder: "az",
 };
 
-/** The sidebar and the page of a section share what was searched, filtered and sorted. */
 export function useLibraryView(memory: Memory<LibraryMemory>, tripId: TripId, section: SavedSection | "all") {
   const [view, remember] = useMemory(memory, tripId + "/" + section, initial);
   const { activities, placesToStay, query } = view;

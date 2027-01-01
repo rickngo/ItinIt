@@ -1,4 +1,3 @@
-/** What pop-ups and dialogs do here. It runs in a real browser and in the simulated page, which must agree. */
 export async function popUpBehavior() {
   const host = document.createElement("div");
   host.innerHTML = `
@@ -15,7 +14,7 @@ export async function popUpBehavior() {
     find(id).addEventListener("toggle", (event) => events.push(`${id} ${(event as ToggleEvent).newState}`));
   find("dialog").addEventListener("close", () => events.push("dialog closed"));
   const told: string[] = [];
-  // A browser tells about a change only after the script that made it.
+  // Outside: A browser tells about a change only after the script that made it.
   async function after(step: string, act: () => void) {
     act();
     await new Promise((done) => setTimeout(done, 60));
@@ -43,7 +42,6 @@ export async function popUpBehavior() {
   return told;
 }
 
-/** What a real browser does, which tests/stand-ins.spec.ts keeps true. */
 export const realPopUps = [
   "focus: nothing open, opener focused, ",
   "press its button: first open, field focused, first open",

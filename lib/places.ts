@@ -5,7 +5,6 @@ import { sure } from "./sure";
 
 const LIMIT = 8;
 
-/** What is typed, in the form in which the list holds its names. */
 export function fold(text: string) {
   return text
     .normalize("NFD")

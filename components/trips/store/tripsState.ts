@@ -3,13 +3,11 @@ import type { OfflineCopy } from "@/lib/offline";
 
 export type TripsState = {
   account: Account | null;
-  /** Unknown until the first answer. */
   trips?: ListedTrip[];
   closed: ClosedTrip[];
   offline: OfflineCopy | null;
   error: string;
   loadedAt: number;
-  /** News that waits until the traveler is done with what they are doing. */
   incoming?: ListedTrip[];
   photoSignal: number;
 };

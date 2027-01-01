@@ -17,7 +17,6 @@ function PartProblem({ name, error, retry }: { name: string; error: unknown; ret
   );
 }
 
-/** Keeps a crash to one part of the page. */
 export const Part = catchError(({ name }: { name: string }, { error, reset }: ErrorInfo) => (
   <PartProblem name={name} error={error} retry={reset} />
 ));

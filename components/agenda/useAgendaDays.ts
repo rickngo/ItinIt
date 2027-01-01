@@ -15,7 +15,6 @@ import { resolveAgendaSpans, separatePlansBounds, shiftedNow } from "./agendaSpa
 import { type EarlierPlan, earlierPlans } from "./days/earlierPlans";
 import { withNewZone, zoneLines } from "./zoneLines";
 
-/** The clock that the calendar shows, where a day is cut, and which day and minute each plan is at. */
 export function useAgendaDays(options: AgendaOptions, items: AgendaItem[]) {
   const { now, ownClock, settings, travelerId, trip } = options;
   const { follows, list } = settings;

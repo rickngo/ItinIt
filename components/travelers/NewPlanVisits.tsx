@@ -3,6 +3,8 @@ import type { VisitAction } from "@/lib/planning";
 import type { VisitsInside } from "./planChoices";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 import { sure } from "@/lib/sure";
+import { keysOf } from "@/lib/keysOf";
+import { chosen } from "../ui/fields/chosen";
 
 const actions = {
   fresh: "Start fresh",
@@ -33,7 +35,7 @@ export function VisitsTogether({ form: { draft, fill, label }, visits: { booked,
         <select
           aria-label="Existing activities"
           value={action}
-          onChange={(e) => fill({ action: e.target.value as VisitAction })}
+          onChange={(e) => fill({ action: chosen(e, together) })}
         >
           {together.map((a) => (
             <option key={a} value={a}>
@@ -97,7 +99,7 @@ export function VisitsOneByOne({ form: { change, draft, fill, label }, visits }:
                 <select
                   value={actionFor(v)}
                   onChange={(e) =>
-                    change({ type: "choose", visit: v.id, action: e.target.value as VisitAction })
+                    change({ type: "choose", visit: v.id, action: chosen(e, keysOf(actions)) })
                   }
                 >
                   {Object.entries(actions).map(([value, title]) => (

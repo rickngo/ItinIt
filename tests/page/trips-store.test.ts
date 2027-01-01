@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
+import { createTrip } from "../saving";
+import { lisbon } from "../trips";
 import { createTripsStore } from "../../components/trips/store/tripsStore";
 import { cleanup, intercept, open, person, read, waitFor, write } from "./app";
 
-/** Holds back every answer with trips, to let them arrive in any order. */
 function holdAnswers() {
   const held: (() => void)[] = [];
   intercept((path, ask) =>
@@ -83,5 +84,24 @@ test("a list that raced a save is asked for again", async () => {
   await waitFor(() => expect(held).toHaveLength(2), { timeout: 3000 });
   held[1]!();
   await waitFor(() => expect(store.read().incoming?.[0]?.trip.title).toBe("From a friend"));
+  stop();
+});
+
+test("a saved trip keeps its place in the list", async () => {
+  await open();
+  const other = lisbon("Lisbon");
+  await createTrip(person.n, other);
+  cleanup();
+  const store = createTripsStore();
+  const stop = store.connect();
+  await waitFor(() => expect(store.read().trips).toHaveLength(2));
+  const order = store.read().trips!.map((row) => row.trip.id);
+  for (const id of order) {
+    await store.actions.openTrip(id);
+    store.actions.wrote({ ...store.actions.openedTrip(id)!, revision: 9 });
+    expect(store.read().trips!.map((row) => row.trip.id)).toEqual(order);
+    expect(store.actions.openedTrip(id)!.revision).toBe(9);
+  }
+  expect(order).toContain(other.id);
   stop();
 });

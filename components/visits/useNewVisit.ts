@@ -1,6 +1,14 @@
-import { type ItemDraft, libraryItem, savedActivities, type SavedActivity, type Trip } from "@/lib/model";
+import {
+  type ItemDraft,
+  libraryItem,
+  nameKey,
+  sameName,
+  savedActivities,
+  type SavedActivity,
+  type Trip,
+} from "@/lib/model";
 import { draftDetails } from "../library/activityDetails";
-import { itemValues, valuesToItem } from "../library/useActivityEdits";
+import { itemValues, valuesToItem } from "../library/activityValues";
 import { blankItem } from "../ui/items";
 import { named, usualQuickItems } from "./quickItems";
 import { firstOf, sure } from "@/lib/sure";
@@ -10,8 +18,8 @@ type Revise = (change: (draft: ItemDraft) => ItemDraft) => void;
 export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
   const saved = savedActivities(trip).filter((a) => a.kind === "activity" || a.kind === "food");
   const quick = !!draft.itineraryOnly;
-  const query = draft.title.trim().toLowerCase();
-  const called = quick ? [] : saved.filter((a) => a.name.toLowerCase() === query);
+  const query = nameKey(draft.title);
+  const called = quick ? [] : saved.filter((a) => sameName(a.name, query));
   const placed = new Set([
     ...trip.dayIdeas.map((idea) => idea.activityId),
     ...trip.visits.flatMap((visit) =>
@@ -37,7 +45,7 @@ export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
   if (quick)
     return {
       matches: usualQuickItems
-        .filter(({ name }) => name.toLowerCase().includes(query) && name.toLowerCase() !== query)
+        .filter(({ name }) => name.toLowerCase().includes(query) && !sameName(name, query))
         .map(({ name, minutes }) => ({ id: name, text: name, note: minutes + " min" })),
       unclear: false,
       settle,

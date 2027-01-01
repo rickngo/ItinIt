@@ -1,4 +1,3 @@
-/** What to load: everything, or only what has these IDs. */
 export type Scope<Id extends string> = "all" | ReadonlySet<Id>;
 
 export const only = <Id extends string>(id: Id): Scope<Id> => new Set([id]);

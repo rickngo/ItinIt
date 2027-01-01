@@ -12,7 +12,6 @@ const trip = tripDays(empty).reduce(
 );
 const days = tripDays(trip);
 
-/** Remembers what React last drew into each element of the calendar. */
 const remember = (page: Page) =>
   page.evaluate(() => {
     const drawn = (element: Element) => {
@@ -70,6 +69,15 @@ for (const [size, width] of [
     await expect(stop(page, 1)).toBeVisible();
     expect(await redrawn(page)).toEqual([]);
   });
+
+test("choosing a plan redraws only its day", async ({ page }) => {
+  await button(page, "Select").click();
+  await stop(page, 1).getByRole("button").first().click();
+  await remember(page);
+  await stop(page, 8).getByRole("button").first().click();
+  await expect(page.getByText("2 selected")).toBeVisible();
+  expect(await redrawn(page)).toEqual([days[1]]);
+});
 
 test("dragging redraws only the days it touches", async ({ page }) => {
   await remember(page);

@@ -10,7 +10,6 @@ import { useHourPosition } from "./useHourPosition";
 import { usePager } from "./usePager";
 import { usePanelRoom } from "./usePanelRoom";
 
-/** Measures the calendar and keeps its place. What it measures first decides where the rest scrolls to. */
 export function useAgendaScroll(
   plan: AgendaPlan,
   { editingDay, focusDay, onVisibleDay, panelOpen, reveal }: AgendaView,

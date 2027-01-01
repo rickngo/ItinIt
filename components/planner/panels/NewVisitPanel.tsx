@@ -5,7 +5,7 @@ import type { ItemDraft } from "@/lib/model";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewNameHeading } from "../../library/NameHeading";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import { lookOf } from "../../ui/items";
 import { SuggestField } from "../../ui/fields/SuggestField";
 import { useNewVisit } from "../../visits/useNewVisit";

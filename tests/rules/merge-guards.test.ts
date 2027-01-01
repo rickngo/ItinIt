@@ -1,12 +1,14 @@
 import { expect, test } from "vitest";
-import { newRow, type Trip, asId } from "../../lib/model";
+import { asId, makeRange, newRow, type Trip } from "../../lib/model";
 import {
   afterOwnEdits,
   applyItem,
+  changeNight,
   foreseeEdit,
   keepMine,
   mergeEdit,
   moveItem,
+  planSeparately,
   sameTrip,
   sentVersions,
 } from "../../lib/planning";
@@ -186,4 +188,34 @@ test("a review is out of date once what it showed changed, and only then", () =>
   expect(() => mergeEdit(base, titled, inside, [old.id])).toThrow(asks);
   const outside = plan(base, "Dinner", day, "20:00", { endTime: "21:00" });
   expect(() => mergeEdit(base, titled, outside, [old.id])).not.toThrow();
+});
+
+test("two people who mark the same night get the question, and keeping one version keeps one mark", () => {
+  const night = base.startDate;
+  const mine = changeNight(base, night, undefined, "In transit", "Night bus");
+  const theirs = changeNight(base, night, undefined, "No stay needed");
+  expect(() => mergeEdit(base, mine, theirs)).toThrow(asks);
+  expect(keepMine(base, mine, theirs).nightOverrides).toEqual(mine.nightOverrides);
+  const nextNight = changeNight(base, "2027-05-06", undefined, "No stay needed");
+  expect(keepMine(base, mine, nextNight).nightOverrides).toHaveLength(2);
+});
+
+test("two people who plan separately at the same time get the question", () => {
+  const separately = () =>
+    planSeparately(apart, {
+      time: makeRange("2027-04-08", "10:00", "11:00", apart.timeZone),
+      forId: idFor("Maya"),
+      joining: [idFor("Maya")],
+      guests: [],
+      action: "fresh",
+      choices: {},
+      keepBookings: true,
+    });
+  expect(() => mergeEdit(apart, separately(), separately())).toThrow(asks);
+});
+
+test("an edit that breaks a rule by itself says which", () => {
+  const wrong = edited(base, (next) => (next.visits[0]!.parentId = next.visits[0]!.id));
+  expect(() => mergeEdit(base, wrong, base)).not.toThrow(asks);
+  expect(() => mergeEdit(base, wrong, base)).toThrow();
 });

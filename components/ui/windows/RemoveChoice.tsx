@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RemoveLine } from "./DetailLine";
+import { RemoveLine } from "./DetailAction";
 import { RemoveDialog } from "./RemoveDialog";
 
 export function RemoveChoice({

@@ -2,10 +2,30 @@ import { type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNod
 import type { LucideIcon } from "lucide-react";
 import type { Peek } from "./usePeek";
 
+export type ParentLabel = { title: string; icon: LucideIcon; hint: string };
+
+function CollapsedParent({ id, label, peek }: { id: string; label: ParentLabel; peek: Peek }) {
+  const { button, lifted, preview } = peek;
+  const { title, icon: Icon, hint } = label;
+  return (
+    <button
+      ref={button}
+      type="button"
+      aria-label={"Details for " + title}
+      data-hint={hint}
+      aria-expanded={lifted}
+      aria-controls={id}
+      onFocus={(event) => {
+        if (event.target.matches(":focus-visible")) preview();
+      }}
+    >
+      <Icon size={14} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function ParentHeader({
-  title,
-  icon: Icon,
-  iconLabel,
+  label,
   height,
   space,
   peek,
@@ -13,11 +33,8 @@ export function ParentHeader({
   press,
   children,
 }: {
-  title: string;
-  icon: LucideIcon;
-  iconLabel: string;
+  label: ParentLabel;
   height: number;
-  /** What there is above the first visit inside. */
   space: number;
   peek: Peek;
   drag: HTMLAttributes<HTMLElement>;
@@ -25,7 +42,7 @@ export function ParentHeader({
   children: ReactNode;
 }) {
   const id = useId();
-  const { empty, measured, collapsed, lifted, button, edge, heading, pin, preview, toggle } = peek;
+  const { empty, measured, collapsed, lifted, edge, heading, pin, toggle } = peek;
   return (
     <>
       {lifted && (
@@ -38,21 +55,7 @@ export function ParentHeader({
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- The button inside does the same. */}
       <div className="ag-parent-edge" {...edge} onClick={press ?? toggle}>
         <div className="ag-parent-grip" {...drag} />
-        {collapsed && (
-          <button
-            ref={button}
-            type="button"
-            aria-label={"Details for " + title}
-            data-hint={iconLabel}
-            aria-expanded={lifted}
-            aria-controls={id}
-            onFocus={(event) => {
-              if (event.target.matches(":focus-visible")) preview();
-            }}
-          >
-            <Icon size={14} aria-hidden="true" />
-          </button>
-        )}
+        {collapsed && <CollapsedParent id={id} label={label} peek={peek} />}
       </div>
       <div className="ag-parent-top" style={{ height: empty ? "100%" : space }}>
         <div

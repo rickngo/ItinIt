@@ -1,4 +1,5 @@
-import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, useEffect, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, useState } from "react";
+import { flushSync } from "react-dom";
 import type { SelectedId, Trip } from "@/lib/model";
 import type { GroupAction } from "@/lib/planning";
 import { useEscape } from "../ui/hooks/useListener";
@@ -7,19 +8,7 @@ import { useSteady } from "../ui/hooks/useSteady";
 export type Task = GroupAction["kind"] | "edit";
 export type Selection = ReturnType<typeof useSelection>;
 
-function useFocusAfter(active: boolean) {
-  useEffect(() => {
-    if (!active) return;
-    return () => {
-      if (document.activeElement !== document.body) return;
-      document
-        .querySelector<HTMLButtonElement>(
-          ".section-view .select-plans, .itinerary:not([hidden]) .select-plans",
-        )
-        ?.focus();
-    };
-  }, [active]);
-}
+const selectButton = ".section-view .select-plans, .itinerary:not([hidden]) .select-plans";
 
 export function useSelection(trip: Trip, start: () => void) {
   const [chosen, setChosen] = useState<SelectedId[]>();
@@ -33,14 +22,18 @@ export function useSelection(trip: Trip, start: () => void) {
   }>();
   const active = !!chosen;
   const ids = chosen ?? [];
-  useFocusAfter(active);
 
   function cancel() {
     setChosen(undefined);
     setAnchor(undefined);
     setReview(undefined);
   }
-  useEscape(cancel, active && !review, "window");
+  function finish() {
+    flushSync(cancel);
+    if (document.activeElement === document.body)
+      document.querySelector<HTMLButtonElement>(selectButton)?.focus();
+  }
+  useEscape(finish, active && !review, "window");
   function begin() {
     start();
     setAnchor(undefined);
@@ -68,8 +61,7 @@ export function useSelection(trip: Trip, start: () => void) {
     const click = (event: MouseEvent) => picked(id, event, event.shiftKey ? order() : []);
     return {
       onClickCapture: click,
-      // On macOS Ctrl-click emits contextmenu with the primary button
-      // in place of click. Leave ordinary secondary clicks alone.
+      // Outside: On a Mac, Ctrl-click opens the context menu instead of clicking.
       onContextMenuCapture: (event: MouseEvent) => {
         if (event.ctrlKey && event.button === 0) click(event);
       },
@@ -82,6 +74,7 @@ export function useSelection(trip: Trip, start: () => void) {
     begin,
     pick,
     cancel,
+    finish,
     review,
     close: () => setReview(undefined),
     failure: (error?: string, conflict?: boolean) =>

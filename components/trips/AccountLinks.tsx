@@ -1,45 +1,9 @@
 "use client";
 
 import type { TravelerId, AccountId } from "@/lib/model";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CloudTrip } from "@/lib/cloud";
-import { travelerPlans } from "@/lib/planning";
-import { useItineraryNames } from "../travelers/ItineraryNames";
 import { Dialog } from "../ui/windows/Dialog";
-
-export function JoinedTrip({
-  cloudTrip,
-  busy,
-  help,
-  dismiss,
-}: {
-  cloudTrip: CloudTrip;
-  busy: boolean;
-  help: () => void;
-  dismiss: () => void;
-}) {
-  const labels = useItineraryNames();
-  const person = cloudTrip.trip.travelers.find((t) => t.id === cloudTrip.access.selfId);
-  const booked = useMemo(
-    () => person && travelerPlans(cloudTrip.trip, person.id).some((p) => p.bookings.length),
-    [cloudTrip.trip, person],
-  );
-  if (!person) return null;
-  return (
-    <div className="joined-trip">
-      <div role="status">
-        You joined as <strong>{labels.get(person.id) ?? person.name}</strong>.
-        {booked && " Check group sizes for confirmed bookings."}
-      </div>
-      <button className="activity-link" disabled={busy} onClick={help}>
-        I’m just helping plan
-      </button>
-      <button className="outline-new" disabled={busy} onClick={dismiss}>
-        Got it
-      </button>
-    </div>
-  );
-}
 
 function useRetryFocus(failed: boolean) {
   const button = useRef<HTMLButtonElement>(null);

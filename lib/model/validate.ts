@@ -1,5 +1,6 @@
 import { addDays, formatDate } from "./dates";
 import { legDays, leavesDuring, modeOf, pendingArrival } from "./transport";
+import { nameKey } from "./names";
 import { attendees, ideaPeople } from "./people";
 import {
   type RecordKind,
@@ -12,8 +13,8 @@ import {
 import { clockFields, localEndpoint, staysInSeparatePlans, timeOverlaps } from "./time";
 
 export type RecordRow = Trip[RecordKind][number];
+export const recordsOf = (trip: Trip, kind: RecordKind): RecordRow[] => trip[kind];
 
-/** A rule that one record of the trip breaks. */
 export class RecordError extends Error {
   constructor(
     readonly record: RecordRow,
@@ -51,7 +52,7 @@ function validateSeparatePlans(t: Trip, recordIds: Set<string>) {
     const people = new Set<string>();
     const names = new Set<string>();
     for (const path of separatePlans.paths) {
-      const name = path.name.trim().toLowerCase();
+      const name = nameKey(path.name);
       if (names.has(name) || recordIds.has(path.id))
         throw new RecordError(separatePlans, "Give each path a distinct name and identity.");
       names.add(name);
@@ -99,7 +100,7 @@ function arrivalOf(transport: Transport, earliest: number, pending: UntimedRide)
   try {
     return pendingArrival(earliest, pending);
   } catch (e) {
-    throw new RecordError(transport, (e as Error).message);
+    throw new RecordError(transport, e instanceof Error ? e.message : String(e));
   }
 }
 
@@ -107,7 +108,6 @@ const during = (t: Trip) => (day: string) => day >= t.startDate && day <= t.endD
 const idsOf = (records: { id: string }[]) => new Set(records.map((record) => record.id));
 const repeats = (ids: string[]) => new Set(ids).size !== ids.length;
 
-/** Checks what the schema can’t: the links and times between records. */
 export function checkRecords(t: Trip) {
   const seen = new Set<string>();
   for (const k of recordKinds)

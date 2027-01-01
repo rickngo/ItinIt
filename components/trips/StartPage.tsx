@@ -35,7 +35,6 @@ export type StartProps = {
   created?: () => void;
 };
 
-/** What somebody can do without an open trip. */
 function StartPage({
   account,
   store,
@@ -208,7 +207,6 @@ const CrashedTripPage = ({ other, error, ...start }: StartProps & { other?: Trip
   );
 };
 
-/** Keeps a crash caused by one trip away from the others. */
 export const TripPart = catchError(
   ({ other, ...start }: StartProps & { other?: TripToOpen }, { error, reset }: ErrorInfo) => (
     <CrashedTripPage

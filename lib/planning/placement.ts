@@ -29,7 +29,6 @@ import { sure } from "../sure";
 
 export type Placement = {
   date: string;
-  /** Which of the two, on a date that comes twice. */
   zone?: string;
   time?: string;
   parentId?: VisitId;

@@ -15,10 +15,7 @@ const opens = (target: Element, menu: HTMLElement) =>
 const behindDialog = (menu: HTMLElement) =>
   [...document.querySelectorAll("dialog[open]")].some((dialog) => !dialog.contains(menu));
 
-/**
- * Closes a `manual` pop-up as the browser closes an `auto` one: on a press elsewhere, on Escape, on the
- * phone's back gesture and when another one opens. A browser also closes every `auto` one behind a dialog.
- */
+// Outside: A browser closes every `auto` pop-up behind a dialog, also behind Send feedback.
 export function connectMenu(menu: HTMLElement) {
   let opener: HTMLElement | null = null;
   let back: CloseWatcher | undefined;
@@ -73,5 +70,4 @@ export function connectMenu(menu: HTMLElement) {
   };
 }
 
-/** For the `ref` of a `manual` pop-up. */
 export const menuRef = (menu: HTMLElement | null) => (menu ? connectMenu(menu) : undefined);

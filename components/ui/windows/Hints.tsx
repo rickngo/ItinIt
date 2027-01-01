@@ -18,7 +18,6 @@ function findHint(target: EventTarget | null) {
   return null;
 }
 
-/** Shows the hint of what the pointer rests on or the keyboard reaches. Returns how to stop. */
 function watchHints(hint: HTMLElement) {
   let current: Element | null = null;
   const pause = createPause();
@@ -68,7 +67,7 @@ function watchHints(hint: HTMLElement) {
   };
   const press = (event: MouseEvent) => {
     if (!(event.target instanceof Element) || !event.target.closest(".help-mark")) return;
-    // A label would pass the press on to its field.
+    // Outside: A browser passes a press inside a label on to its field.
     event.preventDefault();
     show(findHint(event.target), 0);
   };

@@ -29,7 +29,6 @@ export function TaskRows({
   ));
 }
 
-/** What can be done with something planned, on the calendar and in the lists. */
 export function ItemRows({
   id,
   together = [id],
@@ -50,10 +49,8 @@ export function ItemRows({
   | "onRemove"
 > & {
   id: ItemId;
-  /** Every leg, when the row stands for all of them. */
   together?: SelectedId[];
   choose: Choose;
-  /** Only where the itinerary isn’t on the screen. */
   onView?: () => void;
 }) {
   const { items, onAddOptions, onEdit, onKeepQuick, onPlanSeparately, onRemove } = plan;

@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { database } from "../cloudFixture";
 
-// The Database workflow asks beta's real database the same after every migration.
 const { REAL_DATABASE: real, REAL_DATABASE_KEY: key = "" } = process.env;
 const port = 3168;
 const url = real ?? "http://127.0.0.1:" + port;

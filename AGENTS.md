@@ -41,7 +41,7 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 - **One job per file.** Split a file or function when it starts doing a second thing.
 - **Reuse before writing.** Look for a component, hook or rule that already does it, and extend that.
 - **Remove what you replace.** Old code, styles and tests go in the same change.
-- **No comments by default.** Use clear names, and a test where one can catch the mistake. Comment only to warn about something the code can’t show.
+- **No comments.** Use clear names, types and tests instead, and never use a comment to excuse a problem or workaround: fix its cause. The only exception is a cause outside our code, such as a browser bug, written as `// Outside: …`. The linter refuses the rest. Tell Rick about each new one.
 - **Fix causes,** and ask Rick before any workaround.
 - **Tell Rick about each new exception to a lint rule,** with its reason in one plain sentence. If the same reason keeps coming up, suggest changing the rule.
 

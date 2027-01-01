@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { currencyCode, priceAmount } from "../price";
 import {
   tripId,
   travelerId,
@@ -52,7 +53,6 @@ interface Untimed {
   endTime: null;
 }
 
-/** Destination-local day and clock times. Hours 24–47 belong to the following morning. */
 interface OnTheClock {
   date: string;
   time: string;
@@ -95,7 +95,6 @@ export interface StayItem extends Described, FromActivity, Untimed {
   attendeeIds?: TravelerId[];
 }
 
-/** What visits and legs of transport have in common: both stand on the calendar at a time of their own. */
 interface Scheduled extends OnTheClock {
   day?: string;
   agendaZone: string;
@@ -126,7 +125,6 @@ export interface LegItem extends Omit<Described, "location" | "region">, Schedul
   kind: "leg";
   id: LegId;
   category: "transport";
-  /** Of its mode, such as Train. */
   subcategory?: string;
   activityNotes: string;
   route: Route;
@@ -175,16 +173,16 @@ export type ItemDraft = Omit<Described, "region"> &
 
 export type ActivityDraft = ItemDraft & { id: ActivityId };
 
-/** Postgres keeps neither half an emoji nor this one character. */
+// Outside: Postgres keeps neither half an emoji nor this one character.
 const text = z.string().refine((s) => s.isWellFormed() && !s.includes("\0"), "Unreadable character");
 
 export type Place = { name: string; area: string; zones: string[] };
 
-/** Postgres has no year 0. */
+// Outside: Postgres has no year 0.
 const yearOne = (s: string) => s >= "0001";
 const date = z.iso.date().refine(yearOne);
 
-// Creating a formatter is slow, and a trip repeats the same few zones.
+// Outside: Building an Intl formatter costs far more than using one.
 const knownZones = new Set<string>();
 
 const unknownZone = "Unknown time zone";
@@ -212,10 +210,13 @@ export const range = z
 export const DEFAULT_VISIT_DURATION = 60;
 
 export const MAX_SUGGESTED_DURATION = 1439;
+export const suggestedDurations = `1 to ${MAX_SUGGESTED_DURATION.toLocaleString("en")} whole minutes`;
+const suggestedDuration = z.number().int().min(1).max(MAX_SUGGESTED_DURATION);
+export const isSuggestedDuration = (minutes: number) => suggestedDuration.safeParse(minutes).success;
 
 const nightlyPrice = z.object({
-  amount: z.number().nonnegative().lt(1e12),
-  currency: text.regex(/^[A-Z]{3}$/),
+  amount: priceAmount,
+  currency: currencyCode,
   fees: z.enum(["included", "extra", "unknown"]),
 });
 
@@ -228,7 +229,7 @@ const activity = row
     kind: z.enum(["activity", "food", "stay"]),
     subcategory: text.trim().min(1).optional(),
     subRegion: text.trim().min(1).optional(),
-    suggestedDuration: z.number().int().min(1).max(MAX_SUGGESTED_DURATION).optional(),
+    suggestedDuration: suggestedDuration.optional(),
     itineraryOnly: z.literal(true).optional(),
     region: text.trim().min(1).optional(),
     address: text.optional(),
@@ -277,7 +278,6 @@ const booking = z.object({
   zoneChosen: z.literal(true).optional(),
 });
 
-/** Modes that every trip has. A trip saves only the ones its travelers add. */
 export const rideTypes = ["Train", "Flight", "Bus", "Car", "Ferry", "Taxi", "Walking"] as const;
 
 const mode = row.extend({
@@ -319,11 +319,9 @@ const legFields = z.object({
 
 type LegFields = z.infer<typeof legFields>;
 
-/** A usual type, or a mode that this trip added. */
 export type LegMode =
   { type: (typeof rideTypes)[number]; modeId?: undefined } | { type?: undefined; modeId: ModeId };
 
-/** Exact times, or only the days while the times aren’t known. */
 export type LegTime = { time: TimeRange; pending?: undefined } | { time?: undefined; pending: UntimedRide };
 
 export type Leg = Omit<LegFields, "type" | "modeId" | "time" | "pending"> & LegMode & LegTime;
@@ -417,7 +415,6 @@ export type Path = SeparatePlans["paths"][number];
 
 export type Traveler = Trip["travelers"][number];
 
-/** Goes up with every change to what a saved trip looks like. Migrations that convert trips use it too. */
 export const TRIP_FORMAT = 7;
 
 export const tripSchema = z.object({
@@ -439,7 +436,6 @@ export const tripSchema = z.object({
   separatePlans: z.array(separatePlans),
 });
 
-/** The database refuses a time zone that doesn’t exist, so this device is behind and the trip is fine. */
 export const hasUnknownZone = (trip: unknown) =>
   !!tripSchema.safeParse(trip).error?.issues.some((issue) => issue.message === unknownZone);
 

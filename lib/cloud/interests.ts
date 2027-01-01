@@ -14,7 +14,6 @@ export const loadActivityInterests = (tripId: TripId, activities: Scope<Activity
     p_activities: idsOf(activities) ?? null,
   });
 
-/** Answers with everybody’s interest in that activity. */
 export const setActivityInterest = (tripId: TripId, activityId: ActivityId, interested: boolean) =>
   rpc("itinit_set_activity_interest", interests, {
     p_id: tripId,

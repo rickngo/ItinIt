@@ -8,7 +8,7 @@ import { changeDay, type LegDraft, newLeg } from "../transport/transportDraft";
 import { windowFor } from "../transport/TransportWindows";
 import { findZones } from "../transport/useAirportZones";
 import { type TransportWindowName, useLegDraft } from "../transport/useLegDraft";
-import { useTyping } from "../ui/windows/DetailLine";
+import { useTyping } from "../ui/windows/typing";
 import type { Pasting, StartedTransport } from "./adding";
 import { PasteRow } from "./PasteRow";
 import { TransportKinds } from "./TransportKinds";

@@ -1,5 +1,6 @@
 import { usePreference } from "../ui/hooks/usePreference";
 import { type ActivityGroup, type Column, columns, columnSettings, initialColumns } from "./activityRows";
+import { keysOf } from "@/lib/keysOf";
 
 const sizes = {
   name: "minmax(165px,1.7fr)",
@@ -9,7 +10,7 @@ const sizes = {
   interest: "var(--interest-width, 108px)",
   status: "minmax(140px,1.1fr)",
 };
-const keys = Object.keys(columns) as Column[];
+const keys = keysOf(columns);
 
 export function useActivityColumns(viewer: string, field: ActivityGroup) {
   const { value, save, error } = usePreference(

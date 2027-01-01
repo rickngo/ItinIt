@@ -216,7 +216,6 @@ test("a custom mode is used again by other routes, and can be canceled and delet
   expect(await listed()).not.toContain("Regional train");
   await make("Save transport mode");
   expect((await modes()).selectedOptions[0].text).toBe("Regional train");
-  // Made-up places, because the time zone of a real one would arrive while the form is filled in.
   await done();
   await noWindow();
   await route("North gate", "Garden gate", "08:30", "09:15");

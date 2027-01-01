@@ -35,7 +35,6 @@ afterEach(() => {
   vi.doUnmock("../../components/planner/dialogs/OverlayDialog");
 });
 
-/** The device gets this answer in place of the trips as they are saved. */
 function loadAs(change: (text: string) => string) {
   intercept((path, ask) =>
     path.endsWith("itinit_load_trips")

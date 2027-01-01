@@ -26,7 +26,7 @@ import { menuRef } from "../ui/windows/menu";
 import type { Palette } from "../ui/marks/CategoryColors";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
-import type { Interest } from "./ActivityInterest";
+import type { Interest } from "./useActivityInterest";
 import { activityRows, matches, sortChoices } from "./activityRows";
 import { placeToStayFacets, placeToStayFits } from "./placeToStayFilters";
 import { type LibraryMemory, type SavedSection, useLibraryView } from "./libraryMemory";

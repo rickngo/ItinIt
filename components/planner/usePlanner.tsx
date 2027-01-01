@@ -1,7 +1,8 @@
 "use client";
 
 import type { ActivityId } from "@/lib/model";
-import { InterestGroup, useActivityInterest } from "../library/ActivityInterest";
+import { InterestGroup } from "../library/InterestGroup";
+import { useActivityInterest } from "../library/useActivityInterest";
 import { usePageTitle } from "../ui/hooks/usePageTitle";
 import { usePanels } from "./panels/usePanels";
 import { plannerStatus } from "./saving/saveStatus";
@@ -15,7 +16,6 @@ export type { PlannerProps };
 
 const sectionNames = { agenda: "", activity: "Activities", stay: "Stays", transport: "Transport" };
 
-/** Puts the planner together. Each part of it comes back on its own, so that a component takes only what it needs. */
 export function usePlanner(props: PlannerProps) {
   const { store, account, cloud, appearance } = props;
   const opened = useOpenTrip(props);

@@ -4,11 +4,11 @@ import {
   arrivesEarlier,
   daysBetween,
   formatDate,
+  groupAt,
   guests,
   instantAt,
   localEndpoint,
   passengers,
-  pathFor,
   staysFor,
   stayStatus,
   timedLegs,
@@ -31,13 +31,11 @@ export const nightCount = (s: Dates) => daysBetween(s.checkIn, s.checkOut);
 export const nightsLabel = (s: Dates) => nightCount(s) + (nightCount(s) === 1 ? " night" : " nights");
 
 export function defaultGuests(trip: Trip, person: TravelerId | undefined, day: string, arrival = "15:00") {
-  if (!person || !trip.separatePlans.length) return;
-  const at = Date.parse(instantAt(day, arrival, zoneForClock(travelClock(trip, person), day, arrival)));
-  const separatePlans = trip.separatePlans.find(
-    (s) => Date.parse(s.time.start.instant) <= at && at < Date.parse(s.time.end.instant),
+  return groupAt(
+    trip,
+    person,
+    instantAt(day, arrival, zoneForClock(travelClock(trip, person), day, arrival)),
   );
-  const group = separatePlans && pathFor(separatePlans, person);
-  return group?.travelerIds;
 }
 
 function overnightLeg(trip: Trip, day: string, person?: TravelerId) {
@@ -79,9 +77,19 @@ export function coverage(trip: Trip, person?: TravelerId) {
   });
 }
 
+export function changedNights(before: Trip, after: Trip) {
+  const people = before.travelers.length ? before.travelers : [undefined];
+  return people.flatMap((person) => {
+    const then = new Map(coverage(after, person?.id).map(({ day, status }) => [day, status]));
+    return coverage(before, person?.id).flatMap(({ day, status: from }) => {
+      const to = then.get(day);
+      return to && to !== from ? [{ person, day, from, to }] : [];
+    });
+  });
+}
+
 const covers = (day: string) => (stay: Stay) => stay.checkIn <= day && day < stay.checkOut;
 
-/** The travelers who have no stay on a night, together when it is for the same reason. */
 export function withoutStay(trip: Trip, day: string) {
   const housed = new Set(trip.stays.filter(covers(day)).flatMap((stay) => guests(trip, stay)));
   const groups = new Map<string, ReturnType<typeof nightInfo> & { ids: TravelerId[] }>();
@@ -98,7 +106,6 @@ export function withoutStay(trip: Trip, day: string) {
 
 const leastSettled = ["No stay yet", "Comparing", "Planned", "Booked", "In transit", "No stay needed"];
 
-/** Every night of the whole group. Its status is that of whoever still has the most to arrange. */
 export function everyonesNights(trip: Trip) {
   return tripDays(trip).flatMap((day) => {
     const stays = trip.stays.filter(covers(day));

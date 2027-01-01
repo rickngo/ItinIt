@@ -10,7 +10,6 @@ export type Feedback = {
   screenshot?: string;
 };
 
-/** The database adds who sent it and when. */
 export async function sendFeedback({ id, message, trip, section, screenshot }: Feedback): Promise<void> {
   await rpc("itinit_send_feedback", z.unknown(), {
     p_report: id,

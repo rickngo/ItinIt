@@ -8,7 +8,7 @@ import { inspectLegs } from "../../transport/inspectLegs";
 import { TransportLines } from "../../transport/TransportLines";
 import { transportName, type LegDraft, savedLegs } from "../../transport/transportDraft";
 import { transportOf, type TransportWindowName } from "../../transport/useLegDraft";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import { ItemPanel } from "./ItemPanel";
 import { RemoveTransport } from "../removals/RemoveTransport";
 import type { Planner } from "../usePlanner";
@@ -29,11 +29,10 @@ export function TransportPanel({
   target: TransportTarget;
   transport: Transport;
 }) {
-  const { colors, planningFor } = view;
   const { panelFocus } = panels;
   const { busy } = saving;
   const { changeTransport, keepMode } = changes;
-  const { travelerId, trip } = view;
+  const { colors, travelerId, trip } = view;
   const { tab } = page;
   const { removeTransport } = changes;
   const { report } = notices;
@@ -41,12 +40,11 @@ export function TransportPanel({
   const [legId, openLeg] = useState(target.legId);
   const [removing, setRemoving] = useState<{ legId?: LegId }>();
   const window = useOpenWindow<TransportWindowName>(target.open, panels.settled);
-  const legs = savedLegs(trip, transport, travelerId);
+  const legs = savedLegs(trip, transport);
   const one = legs.length > 1 ? legs.find((l) => l.id === legId) : firstOf(legs);
   const link = transport.legs.find((l) => l.id === one?.id);
   const name = link ? transportLeg(trip, link).label : transportName(legs);
-  const person = planningFor.id;
-  const plansOf = (base: Trip, next: LegDraft[]) => inspectLegs(base, next, person).map((c) => c.plan);
+  const plansOf = (base: Trip, next: LegDraft[]) => inspectLegs(base, next, travelerId).map((c) => c.plan);
 
   const save = (next: LegDraft[], base: Trip) => {
     const added = next.find((l) => !legs.some((old) => old.id === l.id));
@@ -104,7 +102,7 @@ export function TransportPanel({
         trip={trip}
         legs={legs}
         legId={one?.id}
-        person={person}
+        person={travelerId}
         placed
         window={window}
         unsaved={target.unsaved && target.base && { legs: target.unsaved, base: target.base }}

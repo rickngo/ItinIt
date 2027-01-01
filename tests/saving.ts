@@ -8,11 +8,9 @@ type Ask = typeof rpc;
 const find = async (n: number, id: TripId, ask: Ask) =>
   (await ask(n, "load_trips")).find(({ trip }) => trip.id === id)!;
 
-/** Whoever creates the trip is its traveler `me`, or somebody new when the trip has none. */
 export const createTrip = (n: number, trip: Trip, ask = rpc) =>
   ask(n, "create_trip", trip, trip.travelers.some(({ id }) => id === me) ? me : null);
 
-/** Saves everything that differs from the trip as it is now, and refuses when the trip has moved on. */
 export async function saveTrip(n: number, next: Trip, revision: number, ask = rpc) {
   const base = (await find(n, next.id, ask)).trip;
   const answer = await ask(n, "save_change", next.id, revision, changeOf({ base, next }), true);

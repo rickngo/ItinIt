@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  recordsOf,
   applyTravelClock,
   checkRecords,
   clockFields,
@@ -20,7 +21,6 @@ import { range, tripSchema } from "../model/schema";
 import { shareVisit } from "./attendance";
 import { dropQuickItems } from "./records";
 
-/** What can still be read of a plan that breaks a rule. */
 export type DamagedPlan = {
   id: string;
   title: string;
@@ -112,9 +112,8 @@ function describe(kind: RecordKind, row: unknown, activities: Readable[]): Damag
 }
 
 const kindOf = (trip: Trip, record: RecordRow) =>
-  recordKinds.find((kind) => (trip[kind] as RecordRow[]).includes(record));
+  recordKinds.find((kind) => recordsOf(trip, kind).includes(record));
 
-/** What belonged to a plan that is left out stays on the itinerary by itself. */
 function detach(trip: Trip) {
   const paths = new Set(trip.separatePlans.flatMap((s) => s.paths.map((p) => p.id)));
   const visits = new Set(trip.visits.map((v) => v.id));
@@ -127,7 +126,6 @@ function detach(trip: Trip) {
       idea.placement = { kind: "day", date: trip.startDate };
 }
 
-/** The trip itself, when no record is to blame. */
 function brokenRecord(trip: Trip): RecordRow | Trip | undefined {
   try {
     checkRecords(trip);
@@ -142,7 +140,6 @@ const document = z
   .looseObject(Object.fromEntries(recordKinds.map((kind) => [kind, z.array(z.unknown())])))
   .transform((value) => value as Record<string, unknown> & Record<RecordKind, unknown[]>);
 
-/** Without damaged transport, the plans around it can be on another clock. They keep their hours. */
 function onItsClock(trip: Trip): Trip {
   const clock = travelClock(trip);
   const current = [...trip.visits, ...trip.separatePlans].every(({ time }) => {
@@ -155,15 +152,10 @@ function onItsClock(trip: Trip): Trip {
     applyTravelClock(next);
     return validateTrip(next);
   } catch {
-    // An hour that a clock change skips in the other zone. The trip still opens as it was saved.
     return trip;
   }
 }
 
-/**
- * The trip without the plans that break a rule. Nothing comes back when the trip itself is damaged,
- * which is also likely when most of its plans break one: then its dates are wrong, and not the plans.
- */
 export function salvageTrip(value: unknown): Salvaged | undefined {
   const saved = document.safeParse(value).data;
   if (!saved) return;
@@ -186,10 +178,11 @@ export function salvageTrip(value: unknown): Salvaged | undefined {
   if (!trip) return;
   detach(trip);
   for (let record = brokenRecord(trip); record; record = brokenRecord(trip)) {
-    const kind = record === trip ? undefined : kindOf(trip, record as RecordRow);
+    if ("schemaVersion" in record) return;
+    const kind = kindOf(trip, record);
     if (!kind || !leaveOut(kind, record)) return;
-    const rows = trip[kind] as RecordRow[];
-    rows.splice(rows.indexOf(record as RecordRow), 1);
+    const rows = recordsOf(trip, kind);
+    rows.splice(rows.indexOf(record), 1);
     detach(trip);
   }
   const left = plans.reduce((sum, kind) => sum + trip[kind].length, 0);

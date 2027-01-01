@@ -13,7 +13,24 @@ import { useAddWindows } from "./useAddWindows";
 import { usePanelClose } from "./usePanelClose";
 import { usePanelFocus } from "./usePanelFocus";
 
-/** Opening and closing what shows one item, what can be done from there, and where the focus goes after. */
+function usePanelDrafts(
+  { trip, names }: OpenTrip,
+  { panels, page, agenda }: Screen,
+  panelFocus: ReturnType<typeof usePanelFocus>,
+) {
+  return useDrafts({
+    tab: page.tab,
+    travelerId: names.travelerId,
+    travelers: trip.travelers,
+    labels: names.labels,
+    panels,
+    agenda,
+    navigate: page.navigate,
+    switchProfile: page.switchProfile,
+    resumed: () => panelFocus.focusNext("visit"),
+  });
+}
+
 export function usePanels(opened: OpenTrip, screen: Screen, { saves, saving, edits }: Saving) {
   const { trip, items, names } = opened;
   const { notices, dialogs, panels, page, agenda, group } = screen;
@@ -27,7 +44,6 @@ export function usePanels(opened: OpenTrip, screen: Screen, { saves, saving, edi
     items,
     tab,
     travelerId,
-    planningFor: names.planningFor,
     workingDay,
     group,
     panels,
@@ -64,17 +80,7 @@ export function usePanels(opened: OpenTrip, screen: Screen, { saves, saving, edi
   });
   const panelFocus = usePanelFocus({ tab, busy, asking: !!saving.asking, panels, sideOpen });
   const { addRecent, ...remembered } = useRecent(trip.id);
-  const drafts = useDrafts({
-    tab,
-    travelerId,
-    travelers: trip.travelers,
-    labels: names.labels,
-    panels,
-    agenda,
-    navigate: page.navigate,
-    switchProfile: page.switchProfile,
-    resumed: () => panelFocus.focusNext("visit"),
-  });
+  const drafts = usePanelDrafts(opened, screen, panelFocus);
   const closing = usePanelClose({
     panels,
     panelFocus,

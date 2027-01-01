@@ -7,7 +7,6 @@ import { RemoveStay } from "./RemoveStay";
 import { RemoveTransport } from "./RemoveTransport";
 import { RemoveVisit } from "./RemoveVisit";
 
-/** Asks before something is removed from the calendar or a list, with the same question as its panel. */
 export function RemoveItem({
   view,
   saving,

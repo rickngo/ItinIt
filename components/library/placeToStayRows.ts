@@ -1,7 +1,7 @@
 import { nightCount, sameDates } from "@/lib/stays";
 import { type ActivityId, type Stay, type SavedActivity } from "@/lib/model";
 import { compare } from "./activityRows";
-import { sure } from "@/lib/sure";
+import { optionOf } from "@/lib/planning";
 
 export const placeToStayOrders = [
   { value: "name", label: "Name" },
@@ -23,7 +23,7 @@ function roleOf(stay: Stay, placeToStay: ActivityId) {
 export function reservations({ a, stays }: PlaceToStayRow) {
   return stays
     .map((stay) => {
-      const { quote, deadline } = sure(stay.options.find((o) => o.activityId === a.id));
+      const { quote, deadline } = optionOf(stay, a.id);
       const booked = stay.bookings.some((b) => b.activityId === a.id);
       const status = [roleOf(stay, a.id), booked && "Booked"].filter(Boolean).join(" · ") || "Planned";
       return { stay, booked, status, deadline, quote };

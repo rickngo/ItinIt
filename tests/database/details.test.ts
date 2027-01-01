@@ -17,7 +17,6 @@ afterAll(() => db.close());
 
 type Shape = { properties?: Record<string, Shape>; items?: Shape; anyOf?: Shape[]; oneOf?: Shape[] };
 
-/** The names of all details a trip can have, such as "stays.options.quote.amount". */
 function known(shape: Shape, name = ""): string[] {
   const own = Object.entries(shape.properties ?? {}).flatMap(([key, value]) => [
     name + key,

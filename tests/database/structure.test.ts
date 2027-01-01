@@ -42,3 +42,22 @@ test("every private function is used", async () => {
   });
   expect(unused.map(({ name }) => name)).toEqual([]);
 });
+
+test("a function only promises a fixed answer when nothing it uses can change", async () => {
+  expect(await db.brokenPromises()).toEqual([]);
+});
+
+test("comparing two databases notices a change to anything that matters", async () => {
+  const changes = [
+    "grant select on itinit_private.trips to anon",
+    "alter type itinit_private.period add attribute note text",
+    "alter domain itinit_private.version drop constraint version_check",
+  ];
+  let before = await db.fingerprint();
+  for (const sql of changes) {
+    await db.change(sql);
+    const after = await db.fingerprint();
+    expect(after, sql).not.toBe(before);
+    before = after;
+  }
+});

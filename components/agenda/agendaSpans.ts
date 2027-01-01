@@ -1,12 +1,5 @@
-import {
-  type CalendarDay,
-  type calendarDays,
-  clockFields,
-  dayAt,
-  type TimedItem,
-  timeMinutes,
-} from "@/lib/model";
-import { daySpans, eveningBefore } from "./agendaLayout";
+import { type CalendarDay, type calendarDays, type TimedItem, timeMinutes } from "@/lib/model";
+import { daySpans, eveningBefore, separatePlansHours } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 
 export function separatePlansBounds(
@@ -18,13 +11,9 @@ export function separatePlansBounds(
   let earliest = Infinity;
   let latest = -Infinity;
   for (const period of periods) {
-    const clock = clockFields(period.time);
-    const found = dayAt(dates, clock.date, period.time.start.instant);
-    const rawStart = timeMinutes(clock.time) + found.shift;
-    const rawEnd = timeMinutes(clock.endTime) + found.shift;
-    const nightShift = cut > 0 && rawStart < cut && eveningBefore(dates, found.day) ? 1440 : 0;
-    const start = rawStart + nightShift;
-    const end = rawEnd + nightShift;
+    const hours = separatePlansHours(period, dates, cut);
+    const start = hours.start + hours.shift;
+    const end = hours.end + hours.shift;
     earliest = Math.min(earliest, start);
     latest = Math.max(latest, end > dayEnd ? Math.max(dayEnd, start + 60, end % 1440) : end);
   }

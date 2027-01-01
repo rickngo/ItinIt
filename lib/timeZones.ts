@@ -2,8 +2,8 @@ import ianaZones from "./data/iana-zones.json";
 import { lastOf } from "./sure";
 
 export function timeZoneNames(): string[] {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- An older browser has no list of time zones.
-  const known = Intl.supportedValuesOf?.("timeZone") ?? [];
+  const browser: Partial<Pick<typeof Intl, "supportedValuesOf">> = Intl;
+  const known = browser.supportedValuesOf?.("timeZone") ?? [];
   return [
     "UTC",
     ...Array.from(new Set([...ianaZones, ...known]))

@@ -30,7 +30,6 @@ const sameTrip = (a: ListedTrip, b: ListedTrip) =>
   JSON.stringify([a.access, a.labels, a.members, a.trouble]) ===
     JSON.stringify([b.access, b.labels, b.members, b.trouble]);
 
-// Keep the object of an unchanged trip.
 function adopt(current: ListedTrip[], rows: ListedTrip[]) {
   return rows.map((row) => {
     const known = current.find((c) => c.trip.id === row.trip.id);
@@ -38,7 +37,6 @@ function adopt(current: ListedTrip[], rows: ListedTrip[]) {
   });
 }
 
-/** The account and its trips, and everything that keeps them up to date. The page only shows what is in here. */
 export function createTripsStore() {
   const holder = createTripsState();
   const { read, set } = holder;
@@ -114,7 +112,6 @@ export function createTripsStore() {
       void opening.open();
       return onSignedOut(opening.signedOut);
     },
-    /** Listens to what friends do, for as long as somebody is signed in. */
     watch: (accountId: AccountId) => {
       const stop = watchTrips(
         accountId,
@@ -160,7 +157,6 @@ export function createTripsStore() {
       wrote,
       begin: refreshing.begin,
       settle: refreshing.settle,
-      /** Shows these trips. News that came in after them keeps waiting. */
       apply: (rows: ListedTrip[]) => {
         set({ trips: adopt(shown(), rows), loadedAt: Date.now() });
         if (!replaced.has(rows)) hold(undefined);

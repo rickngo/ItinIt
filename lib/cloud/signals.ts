@@ -1,5 +1,6 @@
 import { type AccountId, idKinds } from "../model";
 import { z } from "zod";
+import { noteProblem } from "../problems";
 import { browserClient } from "./client";
 
 const signal = z.discriminatedUnion("event", [
@@ -13,7 +14,9 @@ export function watchTrips(accountId: AccountId, receive: (signal: TripSignal) =
   const db = browserClient();
   let stopped = false;
   let channel: ReturnType<typeof db.channel> | undefined;
-  void db.realtime.setAuth().then(() => {
+  async function connect() {
+    // Outside: Supabase refuses a channel without its own sign-in, and tries again.
+    await db.realtime.setAuth().catch((e: unknown) => noteProblem("Live changes", e));
     if (stopped) return;
     channel = db.channel("itinit:" + accountId, { config: { private: true } });
     for (const event of ["trip", "interest", "photo"] as const)
@@ -25,7 +28,8 @@ export function watchTrips(accountId: AccountId, receive: (signal: TripSignal) =
     channel.subscribe((status) => {
       if (status === "SUBSCRIBED") missed();
     });
-  });
+  }
+  void connect();
   return () => {
     stopped = true;
     if (channel) void db.removeChannel(channel);

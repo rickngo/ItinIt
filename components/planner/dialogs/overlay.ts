@@ -15,5 +15,6 @@ export type Overlay =
   | { kind: "travelers"; first?: Extract<TravelerView, "join" | "help" | "company"> }
   | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" | "feedback" };
 
-// One object, because a failed save is matched to the window it came from.
 export const chooseCompany: Overlay = { kind: "travelers", first: "company" };
+export const asksCompany = (overlay: Overlay | null) =>
+  overlay?.kind === "travelers" && overlay.first === "company";

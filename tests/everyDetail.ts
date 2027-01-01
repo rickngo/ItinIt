@@ -11,7 +11,6 @@ const range = (day: string, start: string, end: string, endZone = zone) => ({
   end: { instant: `2027-04-${day}T${end}:00Z`, zone: endZone },
 });
 
-/** What the trip and its records are called here. */
 export const names = [
   "every-detail",
   "ann",
@@ -28,7 +27,6 @@ export const names = [
   "i2",
 ].concat(["v1", "v2", "v3", "v4", "s1", "p1", "p2", "st1", "st2", "j1", "j2", "l1", "l2", "l3", "n1", "n2"]);
 
-/** A trip that uses every detail there is, in the order in which the database returns it. */
 export const everyDetail = (): Trip => {
   const trip = written();
   for (const kind of orderedById) sortById<RecordRow>(trip[kind]);

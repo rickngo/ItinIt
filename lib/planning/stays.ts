@@ -32,7 +32,6 @@ export function saveStay(trip: Trip, stay: Stay, additions: ActivityDraft[] = []
   return next;
 }
 
-/** Without people, the change is for everyone. */
 export const changeNights = (
   trip: Trip,
   day: string,

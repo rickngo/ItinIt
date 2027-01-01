@@ -1,4 +1,5 @@
 import {
+  sameName,
   type AnyId,
   asId,
   decodeTrip,
@@ -218,7 +219,7 @@ sampleTrip.dayIdeas.push({
 function withCompany(trip: Trip, you: string) {
   const added = (name: string) => ({ ...newRow(trip), name });
   const self = added(you);
-  const friend = added(you.toLowerCase() === "maya" ? "Alex" : "Maya");
+  const friend = added(sameName(you, "Maya") ? "Alex" : "Maya");
   const time = (start: string, end: string) => makeRange("2027-04-08", start, end, trip.timeZone);
   const next = planSeparately(addTravelers(trip, [self, friend]), {
     time: time("09:00", "13:00"),
@@ -260,7 +261,6 @@ function withCompany(trip: Trip, you: string) {
   return { trip: next, self: self.id };
 }
 
-/** A trip for somebody with this name, and which of its travelers that is. */
 export function newSampleTrip(you: string) {
   const copy = decodeTrip(JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId())));
   return withCompany(copy, you);

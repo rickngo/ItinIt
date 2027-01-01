@@ -2,7 +2,6 @@ import type { PersonalEdit } from "@/lib/planning";
 import { lastOf } from "@/lib/sure";
 
 export type Direction = "Undo" | "Redo";
-/** With what could be redone before it, which comes back when the edit isn't saved after all. */
 type Step = PersonalEdit & { id: number; redo: Step[] };
 export type History = Record<Direction, Step[]>;
 type Changed = { history: History; revert: (now: History) => History };
@@ -28,7 +27,6 @@ export function recorded(history: History, edit: PersonalEdit): Changed {
   };
 }
 
-/** Moves the last step to the other side, turned around. */
 export function taken(history: History, direction: Direction): Changed {
   const step = lastOf(history[direction]);
   const other = opposite[direction];

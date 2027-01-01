@@ -1,7 +1,6 @@
 import { type MouseEvent, useRef } from "react";
 import { dayHeaders, nearestDay } from "./agendaViewport";
 
-/** Which day is first on screen, kept when the calendar changes width or shows other days. */
 export function useDayPosition(focusDay: string | undefined, onVisibleDay?: (day: string) => void) {
   const left = useRef(0);
   const firstDay = useRef<string>(undefined);

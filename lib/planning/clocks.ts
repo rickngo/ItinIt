@@ -62,7 +62,6 @@ export function finishTravelEdit(before: Trip, next: Trip) {
   if (stable(old) !== stable(clock)) applyTravelClock(next, clock, old);
 }
 
-/** What moves along with a plan keeps its distance to it, on the clock of the day it lands on. */
 export function moveAlong(
   range: TimeRange,
   { before, after, clock }: { before: TimeRange; after: TimeRange; clock: TravelClock },

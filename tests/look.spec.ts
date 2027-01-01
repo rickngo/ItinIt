@@ -33,7 +33,6 @@ const faint = (page: Page, least: number) =>
     for (const [element, content] of texts) {
       const text = content.trim();
       if (!text || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      // What can't be used may be faint. A picture behind the text has no single color.
       if (element.closest(":disabled, option, .ag-sr, .trip-art, [aria-disabled=true]")) continue;
       const layers = [];
       let picture = false;
@@ -65,7 +64,6 @@ test("text is readable in every theme, light and dark", async ({ page }) => {
   const look = async (screen: string) => {
     for (const design of ["daybreak", "explorer", "rosewood", "calm"])
       for (const theme of ["light", "dark"]) {
-        // The colors come from the styles alone, so there is no need to go through Profile each time.
         await page.evaluate((look) => Object.assign(document.documentElement.dataset, look), {
           design,
           theme,

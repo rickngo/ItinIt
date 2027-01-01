@@ -12,7 +12,6 @@ import {
 import { dayName } from "../../ui/dayName";
 import type { useTripView } from "../useTripView";
 
-/** Says where an item is now, and who and which bookings that touches. */
 export function placementNotice(trip: Trip, { identity, labels }: ReturnType<typeof useTripView>) {
   function bookingNotice(item: AgendaItem) {
     if (item.kind === "stay" && item.reservedStay) return " · Reserved for " + dateRange(item.reservedStay);

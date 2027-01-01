@@ -40,7 +40,7 @@ function period(trip: Trip, { start, end }: SeparatePlansDraft) {
     };
     if (Date.parse(time.start.instant) < Date.parse(time.end.instant)) return time;
   } catch {
-    /* Incomplete inputs and skipped hours have no preview. */
+    return undefined;
   }
 }
 

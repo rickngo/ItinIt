@@ -1,11 +1,10 @@
-import { dayOf, duringTrip } from "@/lib/model";
+import { dayOf, duringTrip, type SelectedId } from "@/lib/model";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { OpenSeparatePlans } from "../separatePlans/useSeparatePlans";
-import type { DropTarget } from "./useAgendaDrag";
+import type { DropTarget } from "./landing";
 import type { AgendaResize } from "./useAgendaResize";
 import type { usePlacementFeedback } from "./usePlacementFeedback";
 
-/** What changes while something is dragged, resized, held or open. */
 export type Moving = {
   dropTarget: DropTarget | null;
   preview: AgendaResize["preview"];
@@ -32,11 +31,8 @@ export const still: Moving = {
   today: undefined,
 };
 
-/** Says whether a day shows something that moves, is held or is open, or the current time. */
-export function useMovingDays({ dayAgenda, items }: AgendaPlan, moving: Moving) {
-  const { dropTarget, held, lifted, now, nowPlace, openRegion, opened, preview } = moving;
-  const ids = new Set([dropTarget?.sourceId, preview?.id, openRegion, lifted, held, opened?.id]);
-  const days = new Set([dropTarget?.day, now?.day, nowPlace?.day]);
+function daysShowing({ dayAgenda, items }: AgendaPlan, ids: ReadonlySet<string | null | undefined>) {
+  const days = new Set<string>();
   for (const item of items) {
     if (!ids.has(item.id)) continue;
     days.add(dayOf(item));
@@ -44,15 +40,34 @@ export function useMovingDays({ dayAgenda, items }: AgendaPlan, moving: Moving) 
       for (const { day } of dayAgenda)
         if (duringTrip({ startDate: item.date, endDate: item.endDate }, day)) days.add(day);
   }
-  for (const { day, regions, visible, windows } of dayAgenda) {
-    const parents = [...regions.values()];
+  for (const { day, regions, visible, windows } of dayAgenda)
     if (
-      (dropTarget && parents.length) ||
       visible.some((span) => ids.has(span.item.id)) ||
       windows.some((period) => ids.has(period.separatePlans.id)) ||
-      parents.some((parent) => parent.visits.some((span) => ids.has(span.item.id)))
+      [...regions.values()].some((parent) => parent.visits.some((span) => ids.has(span.item.id)))
     )
       days.add(day);
-  }
-  return (day: string) => days.has(day);
+  return days;
+}
+
+export function movingDays(plan: AgendaPlan, moving: Moving) {
+  const { dropTarget, held, lifted, now, nowPlace, openRegion, opened, preview } = moving;
+  const days = daysShowing(
+    plan,
+    new Set([dropTarget?.sourceId, preview?.id, openRegion, lifted, held, opened?.id]),
+  );
+  const shown = new Set([dropTarget?.day, now?.day, nowPlace?.day]);
+  const receiving = new Set(
+    dropTarget ? plan.dayAgenda.filter(({ regions }) => regions.size).map(({ day }) => day) : [],
+  );
+  return (day: string) => days.has(day) || shown.has(day) || receiving.has(day);
+}
+
+const none: SelectedId[] = [];
+
+export function pickedOn(plan: AgendaPlan, ids: SelectedId[] | undefined) {
+  const picked = new Map<string, SelectedId[]>();
+  for (const id of ids ?? none)
+    for (const day of daysShowing(plan, new Set([id]))) picked.set(day, [...(picked.get(day) ?? none), id]);
+  return (day: string) => ids && (picked.get(day) ?? none);
 }

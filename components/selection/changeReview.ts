@@ -27,11 +27,15 @@ function when(item: AgendaItem) {
 const people = (item: AgendaItem) => item.attendeeIds ?? [];
 const pathOf = (item: AgendaItem) => (item.kind === "visit" ? item.pathId : undefined);
 
+type TimedPlan = ReturnType<typeof timedPlans>[number];
+
 type Review = {
   base: Trip;
   next: Trip;
   before: Map<string, AgendaItem>;
   after: Map<string, AgendaItem>;
+  plansBefore: Map<string, TimedPlan>;
+  plansAfter: Map<string, TimedPlan>;
   changed: Set<ItemId>;
   labels?: Map<string, string>;
 };
@@ -39,8 +43,9 @@ type Review = {
 function reviewOf(base: Trip, next: Trip, labels?: Map<string, string>): Review {
   const before = byId(agendaItems(base));
   const after = byId(agendaItems(next));
+  const [plansBefore, plansAfter] = [timedPlans(base), timedPlans(next)];
   const changed = new Set<ItemId>([
-    ...changedRecords(timedPlans(base), timedPlans(next)),
+    ...changedRecords(plansBefore, plansAfter),
     ...changedRecords(base.dayIdeas, next.dayIdeas),
     ...changedRecords(base.stays, next.stays),
   ]);
@@ -55,7 +60,16 @@ function reviewOf(base: Trip, next: Trip, labels?: Map<string, string>): Review 
     )
       changed.add(id);
   }
-  return { base, next, before, after, changed, labels };
+  return {
+    base,
+    next,
+    before,
+    after,
+    plansBefore: byId(plansBefore),
+    plansAfter: byId(plansAfter),
+    changed,
+    labels,
+  };
 }
 
 function separatePlansRows({ base, next }: Review) {
@@ -104,12 +118,12 @@ function overlapRows({ after, changed }: Review) {
   return [...pairs.values()];
 }
 
-function bookingRows({ base, next, before, after }: Review, id: SelectedId) {
+function bookingRows({ base, next, before, after, plansBefore, plansAfter }: Review, id: SelectedId) {
   const old = before.get(id);
   const planned = after.get(id);
-  const plan = timedPlans(base).find((v) => v.id === id);
+  const plan = plansBefore.get(id);
   const stay = base.stays.find((s) => s.id === id);
-  const target = timedPlans(next).find((v) => v.id === id) ?? next.stays.find((s) => s.id === id);
+  const target = plansAfter.get(id) ?? next.stays.find((s) => s.id === id);
   const reserved = (activityId: ActivityId | undefined, ticket = plan?.time) =>
     ticket
       ? periodLabel(ticket, true)
@@ -129,7 +143,6 @@ function bookingRows({ base, next, before, after }: Review, id: SelectedId) {
   });
 }
 
-/** Booked transport without times is not among the timed plans. */
 function untimedBookingRows({ base, next }: Review) {
   return [...changedRecords(base.transport, next.transport)].flatMap((id) => {
     const legsIn = (trip: Trip) => trip.transport.find((j) => j.id === id)?.legs ?? [];

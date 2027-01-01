@@ -16,7 +16,6 @@ import type { DraftKind } from "./agendaDrag";
 import type { WayThereOrBack } from "./days/suggestedTransport";
 import type { OwnEdit } from "./motion/changedPlans";
 
-/** What the board shows or scrolls to. The days themselves don’t depend on it. */
 export type AgendaView = {
   ownEdit?: OwnEdit;
   selection?: Selection;

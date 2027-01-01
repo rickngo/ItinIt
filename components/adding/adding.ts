@@ -7,7 +7,6 @@ import type { TransportWindowName } from "../transport/useLegDraft";
 export type StartedStay = { entered: boolean; name: string; plan: StayPlan; window?: StayWindowName };
 export type StartedTransport = { entered: boolean; legs: LegDraft[]; window?: TransportWindowName };
 
-/** Pasting takes the place of a window, which keeps what was entered in it. */
 export type Pasting = { shown: boolean; start: () => void; show: (leave: () => void) => ReactNode };
 
 export type Adding = {

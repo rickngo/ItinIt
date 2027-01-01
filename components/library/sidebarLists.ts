@@ -3,7 +3,6 @@ import { compare } from "./activityRows";
 import { staysAt } from "./placeToStayRows";
 import type { LibraryRow } from "./SidebarRow";
 
-/** Saved activities and places to stay by what is planned with them. */
 export function sidebarLists({
   trip,
   items,

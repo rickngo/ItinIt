@@ -16,7 +16,7 @@ import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryCol
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { iconLabel } from "../ui/items";
 import type { ActivityInterest } from "@/lib/cloud";
-import { InterestButton } from "./ActivityInterest";
+import { InterestButton } from "./InterestButton";
 
 export type LibraryRow = {
   a: SavedActivity;
@@ -53,7 +53,6 @@ export const SidebarRow = memo(function SidebarRow({
   disabled: boolean;
   people?: ActivityInterest[];
   viewer: string;
-  /** An interest is being saved. */
   waiting: boolean;
 }) {
   const sidebarDrag = useSidebarDrag("activity");
@@ -111,7 +110,6 @@ export const SidebarRow = memo(function SidebarRow({
         className="interest-row"
         onPointerLeave={() => setPressed(false)}
         onBlur={(event) => {
-          // Saving disables the heart, which also takes the focus from it.
           if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPressed(false);
         }}
       >

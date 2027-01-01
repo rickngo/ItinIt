@@ -7,7 +7,8 @@ import {
   instantAt,
   leavesSubRegion,
   localEndpoint,
-  MAX_SUGGESTED_DURATION,
+  isSuggestedDuration,
+  suggestedDurations,
   newId,
   newRow,
   shiftRange,
@@ -61,8 +62,7 @@ export function editActivities(trip: Trip, ids: string[], changes: ActivityChang
     if (changes.subRegion !== undefined) a.subRegion = clean(changes.subRegion) || undefined;
     if (changes.duration !== undefined) {
       const value = changes.duration;
-      if (value !== null && (!Number.isInteger(value) || value < 1 || value > MAX_SUGGESTED_DURATION))
-        throw Error("Use 1 to 1,439 whole minutes.");
+      if (value !== null && !isSuggestedDuration(value)) throw Error("Use " + suggestedDurations + ".");
       a.suggestedDuration = value ?? undefined;
     }
   }

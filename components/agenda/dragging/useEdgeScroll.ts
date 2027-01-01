@@ -1,5 +1,5 @@
 import { type DragEvent, useRef } from "react";
-import { ACTIVITY_DRAG_TYPE, ITEM_DRAG_TYPE } from "../agendaDrag";
+import { ACTIVITY_DRAG_TYPE, DRAFT_DRAG_TYPE, ITEM_DRAG_TYPE } from "../agendaDrag";
 import { eachFrame } from "../../ui/timers";
 import { panelCover } from "../scrolling/agendaViewport";
 import { nextStep, type ScrollPace, startPace } from "./scrollPace";
@@ -18,8 +18,9 @@ export function useEdgeScroll(canMove: boolean) {
   }
 
   function scrollWhileDragging(event: DragEvent<HTMLDivElement>) {
-    const types = event.dataTransfer.types;
-    if (!canMove || !(types.includes(ACTIVITY_DRAG_TYPE) || types.includes(ITEM_DRAG_TYPE))) return;
+    const { types } = event.dataTransfer;
+    const moving = types.includes(ACTIVITY_DRAG_TYPE) || types.includes(ITEM_DRAG_TYPE);
+    if (!types.includes(DRAFT_DRAG_TYPE) && !(canMove && moving)) return;
     const box = event.currentTarget;
     const bounds = box.getBoundingClientRect();
     const left = bounds.left + box.clientLeft + (box.querySelector(".ag-pager")?.clientWidth ?? 0);

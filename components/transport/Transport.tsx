@@ -41,7 +41,6 @@ const noSearch = { query: "" };
 
 type Props = {
   trip: Trip;
-  /** Without one, everyone’s. */
   person?: TravelerId;
   colors: Palette;
   disabled: boolean;

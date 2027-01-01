@@ -3,6 +3,7 @@ import { addDays, newRow, type Trip, validateTrip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { manyRegions } from "../trips";
 import {
+  act,
   button,
   change,
   choose,
@@ -339,4 +340,18 @@ test("a failed save while editing a saved place's price keeps what was typed and
       fees: "unknown",
     }),
   );
+});
+
+test("a cancellation deadline moves on at midnight while the page stays open", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-25T14:00:00Z") });
+  const stays = sampleTrip.stays.slice(0, 1).map((stay) => ({
+    ...stay,
+    bookings: [],
+    options: stay.options.slice(0, 1).map((option) => ({ ...option, deadline: "2027-03-25" })),
+  }));
+  await start({ ...bare, stays });
+  await says(() => document.querySelector(".deadlines"), /\(today\)/);
+  vi.setSystemTime(new Date("2027-03-25T15:01:00Z"));
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  await waitFor(() => expect(document.querySelector(".deadlines")).toBeNull());
 });

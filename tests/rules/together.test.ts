@@ -138,7 +138,7 @@ test("a booking with its own time zone keeps its moment while two edits are comb
 });
 
 test("an hour that a clock change skips in the other time zone asks instead of moving a friend's plan", () => {
-  // Lisbon skips the hour from 1 to 2 on March 28, 2027.
+  // Outside: Lisbon skips the hour from 1 to 2 on March 28, 2027.
   const dates = { startDate: "2027-03-26", endDate: "2027-03-29", timeZone: tokyo! };
   const base = plan({ ...lisbon("Clock change"), ...dates }, "Museum", "2027-03-27", "10:00");
   const flown = ride(base, "Flight", "2027-03-26", "Europe/Lisbon");

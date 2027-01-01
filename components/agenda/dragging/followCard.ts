@@ -30,8 +30,6 @@ type Screen = {
   page?: (direction: number) => void;
 };
 
-/** One frame of a lifted card: scrolls and turns days near the edges, and says where the card would land.
- * Nothing is said, with undefined, until the finger has moved. */
 export function followCard(
   state: Grab,
   { box, now, page }: Screen,

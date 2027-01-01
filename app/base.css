@@ -48,7 +48,6 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* Skips drawing what useFar marks as more than a screen away. */
 [data-ag-section] {
   contain-intrinsic-size: auto 600px;
 }

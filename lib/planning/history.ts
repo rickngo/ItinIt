@@ -7,7 +7,6 @@ import { sure } from "../sure";
 
 export type PersonalEdit = { before: Trip; after: Trip; label: string };
 
-/** The name of what changed, for Undo. */
 function editLabel(before: Trip, after: Trip, keys: RecordKind[]) {
   if (keys.includes("separatePlans")) return "Separate plans";
   if (keys.includes("transport")) return "Transport";

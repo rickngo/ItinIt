@@ -4,7 +4,7 @@ import { type ReactNode, type RefObject } from "react";
 import { CalendarPlus } from "lucide-react";
 import type { AgendaItem, SavedActivity, Trip } from "@/lib/model";
 import type { Palette } from "../ui/marks/CategoryColors";
-import { RemoveLine } from "../ui/windows/DetailLine";
+import { RemoveLine } from "../ui/windows/DetailAction";
 import type { ActivityActions } from "./activityActions";
 import type { PlaceFillTarget } from "./areaPrompt";
 import type { ActivityDetails } from "./activityDetails";
@@ -29,7 +29,6 @@ export type SavedPanelProps = {
   status: ReactNode;
 };
 
-/** The field whose value couldn't be saved, when the panel opened because of it. */
 export const invalidField = ({ actions, activity, focusField }: SavedPanelProps) =>
   focusField === "error" ? actions.edits.draft(activity.id)?.invalid : undefined;
 

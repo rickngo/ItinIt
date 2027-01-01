@@ -20,14 +20,10 @@ import {
 import { isTimeZone, zoneName } from "@/lib/timeZones";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
-import {
-  BackLine,
-  DetailAction,
-  DetailLine,
-  ListHeading,
-  type OpenWindow,
-  RemoveLine,
-} from "../ui/windows/DetailLine";
+import { BackLine, DetailLine } from "../ui/windows/DetailLine";
+import { DetailAction, RemoveLine } from "../ui/windows/DetailAction";
+import { LineHeading } from "../ui/windows/LineHeading";
+import type { OpenWindow } from "../ui/windows/useOpenWindow";
 import { NotesLine } from "../ui/windows/NotesLine";
 import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -103,7 +99,7 @@ export function TransportLines(props: TransportLinesProps) {
     return (
       <div className="detail-lines">
         <Total legs={legs} checks={checks} />
-        <ListHeading
+        <LineHeading
           words="Legs"
           add={{
             label: "Add connection",
@@ -113,7 +109,7 @@ export function TransportLines(props: TransportLinesProps) {
           }}
         >
           {connection}
-        </ListHeading>
+        </LineHeading>
         <LegList legs={legs} checks={checks} open={openLeg} />
         <TravelersLine {...props} form={form} checks={checks} />
         {props.remove && (

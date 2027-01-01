@@ -37,10 +37,11 @@ export function PlannerDialogs({
       {group.review && (
         <GroupEdits
           selection={group}
+          review={group.review}
           busy={busy}
           onSave={async (next, base, label, reviewed) => {
             await persist(next, base, { label, reviewed });
-            group.cancel();
+            group.finish();
             setResult(label + " · Saved");
           }}
         />

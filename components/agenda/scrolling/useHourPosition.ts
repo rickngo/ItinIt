@@ -1,6 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
-/** Which hour is at the top, kept when the hours get another height. The list has its own position. */
 export function useHourPosition(
   {
     firstHour,

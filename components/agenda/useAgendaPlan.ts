@@ -14,7 +14,7 @@ import { useDayLayout } from "./useDayLayout";
 export function useAgendaPlan(options: AgendaOptions, selection: Selection | undefined, available: number) {
   const { onAddStay, onEdit, onMove, onResize, ownClock, readOnly, settings, travelerId, trip } = options;
   const { follows, list } = settings;
-  const { active: selecting, handlers, ids } = selection ?? {};
+  const { active: selecting, handlers } = selection ?? {};
   const labels = useItineraryNames();
   const own = useMemo(
     () => agendaItems(trip, travelerId, follows, ownClock),
@@ -33,10 +33,8 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
     const nights = tripDays(trip).slice(0, -1);
     return new Map(nights.map((day) => [day, nightInfo(trip, day, travelerId)]));
   }, [trip, travelerId]);
-  // On their own, because a day redraws when it gets a new one of these.
   const stays = items.filter((item) => item.kind === "stay");
-  const pick = (id: SelectedId) =>
-    handlers && !readOnly ? pickItem(trip, items, { active: selecting, handlers, ids }, id) : {};
+  const onPick = (id: SelectedId) => (handlers && !readOnly ? pickItem(trip, items, handlers, id) : {});
   const showAdd = !readOnly && Boolean(onAddStay);
   return {
     ...options,
@@ -53,7 +51,7 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
     hasFlexible: items.some((item) => item.kind === "idea" && !item.parentId),
     selecting,
     severalMonths: trip.startDate.slice(0, 7) !== trip.endDate.slice(0, 7),
-    pick,
+    onPick,
     showAdd,
     canAdd: showAdd && !selecting,
     canEdit: !readOnly && Boolean(onEdit),

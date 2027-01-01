@@ -4,14 +4,13 @@ import { airportCode, type LegDraft } from "./transportDraft";
 
 const code = (location: string) => location.trim().toUpperCase();
 
-/** Without the list, the form asks for the time zone. */
 export function airportZone(location: string) {
   const zones = airportZones.now();
   return (zones && Object.hasOwn(zones, code(location)) && zones[code(location)]) || "";
 }
 export const unknownAirport = (location: string) => !airportZones.now() && airportCode(location);
 
-function withZones(l: LegDraft): LegDraft {
+export function withZones(l: LegDraft): LegDraft {
   if (l.mode.type !== "Flight") return l;
   const start = l.start.zone || airportZone(l.from);
   const end = l.end.zone || airportZone(l.to);

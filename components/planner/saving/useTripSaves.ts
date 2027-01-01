@@ -15,7 +15,6 @@ import type { useSaveQueue } from "./useSaveQueue";
 import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
 
 export type SaveOptions = {
-  /** Undo and Redo move a step themselves. Returns how to move it back. */
   remember?: () => () => void;
   label?: string;
   reviewed?: string[];
@@ -36,7 +35,6 @@ function foreseen({ base, next }: Edit, shown: Trip, reviewed?: string[]) {
   try {
     return foreseeEdit(base, next, shown, reviewed);
   } catch {
-    // The server decides, and the edit shows once it has.
     return;
   }
 }

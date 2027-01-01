@@ -35,7 +35,6 @@ function stay(trip: Trip, region: string | undefined, checkIn: string, checkOut:
 const zones = { calgary: "America/Edmonton", vancouver: "America/Vancouver", china: "Asia/Shanghai" };
 const hanoi = "Asia/Bangkok";
 
-/** Calgary, an evening in Vancouver, a night and a day in the air, then Hanoi by way of Guangzhou. */
 const there = (trip: Trip) =>
   saveTransport(trip, undefined, [
     flight("YYC", "YVR", ["2027-03-03", "13:00", zones.calgary], ["2027-03-03", "13:47", zones.vancouver]),

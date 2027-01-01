@@ -39,7 +39,6 @@ export function inTrip(trip: Trip, found: Found) {
   );
 }
 
-/** Legs that connect are saved together, unless the leg before was left out. */
 export function transportIn(found: Found[]) {
   const transport: FoundTransport[][] = [];
   let before: FoundTransport | undefined;

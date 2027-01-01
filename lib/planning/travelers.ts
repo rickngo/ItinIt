@@ -1,5 +1,6 @@
 import { dateRange } from "../stays";
 import {
+  sameName,
   type TravelerId,
   byId,
   agendaItems,
@@ -24,10 +25,7 @@ import { firstOf, sure } from "../sure";
 export function addTravelers(trip: Trip, people: Traveler[]) {
   const t = structuredClone(trip);
   for (const person of people) {
-    if (
-      !person.name.trim() ||
-      t.travelers.some((row) => row.name.toLowerCase() === person.name.trim().toLowerCase())
-    )
+    if (!person.name.trim() || t.travelers.some((row) => sameName(row.name, person.name)))
       throw Error("Give each traveler a distinct name.");
     t.travelers.push({ ...person, name: person.name.trim() });
     for (const separatePlans of t.separatePlans) firstOf(separatePlans.paths).travelerIds.push(person.id);

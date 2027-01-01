@@ -33,7 +33,6 @@ const same = (wanted: string[], { name, area }: Place) =>
   [wanted[0], wanted[0] + " city"].includes(fold(name)) &&
   (wanted.length < 2 || countryOf(parts(area || name)) === countryOf(wanted));
 
-/** The city named in a booking, or nothing when it is unknown or there are several. */
 export async function findCity(text: string): Promise<Place | undefined> {
   const wanted = parts(text);
   const [city, ...area] = wanted;

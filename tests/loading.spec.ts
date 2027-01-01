@@ -5,7 +5,6 @@ import { rpc } from "./cloudFixture";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const isCode = (url: string) => /\/_next\/static\/.*\.js$/.test(url);
 
-/** Kilobytes of code that the browser must have before a page works, as sent. */
 const codeWithPage = async (page: Page) => {
   await page.waitForLoadState("load");
   return page.evaluate(async () => {

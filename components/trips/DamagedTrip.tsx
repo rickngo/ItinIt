@@ -51,7 +51,6 @@ function RemovePlans({
       async () => {
         const saved = await removeDamagedPlans(cloudTrip, plans);
         store.wrote(saved);
-        store.setTrips((trips) => trips.map((t) => (t.trip.id === saved.trip.id ? saved : t)));
       },
       {
         failed: async (e) => {

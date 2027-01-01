@@ -1,4 +1,5 @@
 import {
+  recordsOf,
   byId,
   type RecordKind,
   recordKinds,
@@ -30,9 +31,9 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
   const result = { ...structuredClone(latest) };
   for (const key of tripDetailKeys) if (base[key] !== next[key]) result[key] = next[key];
   for (const key of recordKinds) {
-    const rows = result[key] as RecordRow[];
+    const rows = recordsOf(result, key);
     for (const id of changedRecords<RecordRow>(base[key], next[key])) {
-      const mine = (next[key] as RecordRow[]).find((row) => row.id === id);
+      const mine = recordsOf(next, key).find((row) => row.id === id);
       const index = rows.findIndex((row) => row.id === id);
       if (index < 0) {
         if (mine) rows.push(structuredClone(mine));
@@ -40,6 +41,14 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
       else rows.splice(index, 1);
     }
   }
+  const nights = changedRecords<RecordRow>(base.nightOverrides, next.nightOverrides);
+  result.nightOverrides = result.nightOverrides.filter(
+    (night) =>
+      nights.has(night.id) ||
+      !next.nightOverrides.some(
+        (mine) => nights.has(mine.id) && mine.day === night.day && mine.travelerId === night.travelerId,
+      ),
+  );
   for (const visit of result.visits) if (visit.pathId && !visitPath(result, visit)) shareVisit(visit);
   settleClock(result, latest);
   validateTrip(result);
@@ -48,7 +57,6 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
 
 export function foreseeEdit(base: Trip, next: Trip, latest: Trip, reviewed?: string[]): Trip {
   const result = mergeEdit(base, next, latest, reviewed);
-  // The database returns these by ID. Use its order now, so that nothing moves when the reply arrives.
   for (const key of orderedById) sortById<RecordRow>(result[key]);
   return result;
 }
@@ -79,12 +87,20 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
   const joined = { base: edits.base, next: joinModes(edits) };
   for (const key of recordKinds) mergeRows(joined, key, result[key]);
   keepHours(result, latest);
-  validateTrip(result);
+  validateTogether(result, next);
   if (newOverlap(edits, result)) throw new EditConflict();
   return result;
 }
 
-/** An hour that a clock change skips in the other time zone can't be kept, so the traveler decides. */
+function validateTogether(merged: Trip, next: Trip) {
+  try {
+    validateTrip(merged);
+  } catch {
+    validateTrip(next);
+    throw new EditConflict();
+  }
+}
+
 function orConflict<T>(settle: () => T): T {
   try {
     return settle();

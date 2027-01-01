@@ -78,7 +78,7 @@ export function TripHeader({
   const dates = dateLabel + " · " + days + (days === 1 ? " day" : " days");
   const openTrips = () => show({ kind: "trips" });
   const brand = (
-    // eslint-disable-next-line @next/next/no-html-link-for-pages -- Starts the planner again, which a link within the page would not.
+    // eslint-disable-next-line @next/next/no-html-link-for-pages -- The planner keeps its own addresses, which Next.js would not follow.
     <a className="wordmark" href="/" aria-label="ItinIt home">
       <Swallow />
     </a>

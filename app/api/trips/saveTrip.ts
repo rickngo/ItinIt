@@ -27,7 +27,6 @@ export const saveChange = (
   exact = false,
 ) => call(db, "itinit_save_change", { p_id: id, p_revision: revision, p_change: change, p_exact: exact });
 
-/** The trip is there when an earlier answer got lost. The traveler may have changed the form since. */
 async function finishCreating(db: SupabaseClient, trip: Trip, refused: Refused) {
   const found = await call(db, "itinit_load_trip", { p_id: trip.id });
   const made = read(savedTrip, found.data);

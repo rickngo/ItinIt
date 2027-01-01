@@ -7,7 +7,6 @@ import { usePhotos } from "./usePhotos";
 
 export type TripsStore = ReturnType<typeof useTrips>;
 
-/** Connects the page to the store behind it. */
 export function useTrips() {
   const [store] = useState(createTripsStore);
   const state = useSyncExternalStore(store.subscribe, store.read, store.read);
@@ -30,7 +29,7 @@ export function useTrips() {
   useListener("window", ["focus", "online"], returned, { active: !!accountId });
   useListener("document", "visibilitychange", returned, { active: !!accountId });
 
-  // The server can come back without the browser noticing.
+  // Outside: A browser doesn't notice that a server came back.
   const waiting = !!offline;
   useEffect(() => {
     if (!waiting) return;

@@ -1,6 +1,4 @@
 name: Planted mistakes
-
-# Changes the trip rules in small ways, one at a time, and fails when the tests notice too few of them.
 on:
   schedule:
     - cron: "0 9 * * 1"

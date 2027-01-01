@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-/** Made once, at the end of the build, when every file that the browser can ask for is there. */
 export const dynamic = "force-static";
 
 export async function GET() {

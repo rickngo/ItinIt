@@ -15,11 +15,9 @@ type Sending = {
   edit: Edit;
   cloudTrip: CloudTrip;
   store: TripsStore;
-  /** Every version this page has sent, to tell own edits from those of friends. */
   sent: Set<string>;
   traveler?: TravelerAction;
   reviewed?: string[];
-  /** What the screen shows already. */
   plan?: Trip;
 };
 
@@ -27,7 +25,6 @@ function unlessConflict(e: unknown) {
   if (!(e instanceof CloudConflictError)) throw e;
 }
 
-/** Sends one edit. When a friend was faster, it loads their version and tries once more if both can stay. */
 export async function sendEdit(sending: Sending): Promise<CloudTrip> {
   const { edit, cloudTrip, store, sent, traveler, reviewed, plan } = sending;
   const { id } = cloudTrip.trip;
@@ -39,7 +36,6 @@ export async function sendEdit(sending: Sending): Promise<CloudTrip> {
   function keep(saved: CloudTrip) {
     if (plan && sameTrip(plan, saved.trip)) saved.trip = plan;
     store.wrote(saved);
-    store.setTrips((prev) => [saved, ...prev.filter((c) => c.trip.id !== edit.next.id)]);
     return saved;
   }
   async function catchUp(e: unknown) {

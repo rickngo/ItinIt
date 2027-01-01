@@ -39,7 +39,6 @@ function blocksOf(trip: Trip, week: Night[]): Block[] {
   return [...stays, ...gaps];
 }
 
-/** Puts blocks on the first lane that is free, and stretches each down over the lanes that stay empty. */
 function inLanes(blocks: Block[]) {
   const lanes: Set<number>[] = [];
   const columnsOf = ({ column, nights }: Block) => nights.map((_, i) => column + i);
@@ -57,7 +56,6 @@ function inLanes(blocks: Block[]) {
   });
 }
 
-/** Every stay of the group, with those of the same night below each other. */
 export function EveryonesNights({ onDeparture, ...props }: NightsProps) {
   const { trip, nights, disabled, selected, onEdit, onDates, onAdd } = props;
   const strip = useRef<HTMLDivElement>(null);

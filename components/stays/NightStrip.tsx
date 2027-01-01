@@ -28,7 +28,6 @@ export type NightsProps = {
   onDeparture: () => void;
 };
 
-/** What each night cell needs to drag a stay to other nights. */
 export function useNightDrag() {
   const [target, setTarget] = useState("");
   const dragRef = useRef<NightDrag | null>(null);
@@ -85,7 +84,6 @@ export const checkOutsOn = (trip: Trip, day: string, person?: TravelerId) =>
     .filter((s) => !!s.primaryActivityId && s.checkOut === day)
     .map((s) => stayTitle(trip, s).title ?? "");
 
-/** The nights of one traveler, a week in a row. */
 export function NightStrip({ person, onDeparture, ...props }: NightsProps & { person: TravelerId }) {
   const { trip, nights, disabled, selected, onEdit, onDates, onAdd } = props;
   const strip = useRef<HTMLDivElement>(null);

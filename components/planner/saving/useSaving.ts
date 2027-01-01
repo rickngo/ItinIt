@@ -6,7 +6,6 @@ import type { Screen } from "../useScreen";
 import { useRecall } from "./Recovery";
 import { useTripSaves } from "./useTripSaves";
 
-/** Everything that changes the trip, and how far its saving is. */
 export function useSaving({ store }: PlannerProps, opened: OpenTrip, screen: Screen) {
   const { queue, cloudTrip, trip, historyKey, names } = opened;
   const { notices, dialogs, deferral, panels, page } = screen;
