@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CloudConflictError, type CloudTrip } from "@/lib/cloud";
 import type { Traveler, TravelerAction, Trip } from "@/lib/model";
 import { EditConflict } from "@/lib/planning";
-import { AccountLinks } from "../trips/Account";
+import { AccountLinks } from "../trips/AccountLinks";
 import { useTask } from "../ui/hooks/useTask";
 import { ChooseCompany } from "./ChooseCompany";
 import { DeleteTraveler } from "./DeleteTraveler";

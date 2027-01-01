@@ -1,16 +1,19 @@
 "use client";
 
 import { CalendarPlus } from "lucide-react";
-import { type SavedActivity } from "@/lib/model";
+import { type ActivityId, type SavedActivity } from "@/lib/model";
 import { changePlaceToStay, compareWith } from "@/lib/planning";
 import { quoteFromPlace } from "@/lib/stays";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
 import { usePlacePick } from "../library/usePlacePick";
-import { DetailAction } from "../ui/windows/DetailLine";
+import { DetailAction } from "../ui/windows/DetailAction";
 import { EditWindow } from "../ui/windows/EditWindow";
 import { blankItem } from "../ui/items";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
+import { sure } from "@/lib/sure";
+
+type Schedule = (kind: "check-in" | "check-out", time?: string) => void;
 
 export function TimesWindow({
   details,
@@ -18,7 +21,7 @@ export function TimesWindow({
   ...props
 }: StayWindowProps & {
   details: ActivityDetails;
-  schedule?: (kind: "check-in" | "check-out", time?: string) => void;
+  schedule?: Schedule;
 }) {
   const draft = useStayDraft(props);
   const shared = useDetailsDraft(details);
@@ -27,11 +30,11 @@ export function TimesWindow({
   const field = (name: "policyIn" | "policyOut") => (
     <ActivityField trip={details.trip} activity={details.activity} edits={shared.source} field={name} />
   );
-  async function plan(kind: "check-in" | "check-out") {
+  async function plan(schedule: Schedule, kind: "check-in" | "check-out") {
     const time = kind === "check-in" ? stay.arrival || hours.policyIn : stay.departure || hours.policyOut;
     if (draft.dirty) await draft.keep();
     shared.commit(true);
-    schedule!(kind, time);
+    schedule(kind, time);
   }
   return (
     <EditWindow
@@ -68,13 +71,13 @@ export function TimesWindow({
           <DetailAction
             icon={CalendarPlus}
             words="Add check-in to the itinerary"
-            onClick={() => void plan("check-in")}
+            onClick={() => void plan(schedule, "check-in")}
           />
           {stay.checkOut <= trip.endDate && (
             <DetailAction
               icon={CalendarPlus}
               words="Add checkout to the itinerary"
-              onClick={() => void plan("check-out")}
+              onClick={() => void plan(schedule, "check-out")}
             />
           )}
         </div>
@@ -90,7 +93,7 @@ export function StayNotesWindow({
   ...props
 }: StayWindowProps & {
   details?: ActivityDetails;
-  placeToStay?: string;
+  placeToStay?: ActivityId;
   whole: boolean;
 }) {
   const draft = useStayDraft(props);
@@ -99,7 +102,7 @@ export function StayNotesWindow({
   const notes = (from: typeof stay) => from.options.find((o) => o.activityId === placeToStay)?.notes;
   return (
     <EditWindow label="Notes" dirty={draft.dirty} shared={shared} close={props.close} keep={draft.keep}>
-      {details && (
+      {details && shared.source && (
         <ActivityField
           trip={details.trip}
           activity={details.activity}
@@ -156,7 +159,7 @@ export function CompareWindow({
     const added = saved ? undefined : { ...blankItem(null, null, "stay"), title: name };
     return props.save(
       {
-        stay: compareWith(plan.stay, (saved ?? added)!.id, quoteFromPlace(saved, plan.stay)),
+        stay: compareWith(plan.stay, sure(saved ?? added).id, quoteFromPlace(saved, plan.stay)),
         added: added ? [...plan.added, added] : plan.added,
       },
       trip,

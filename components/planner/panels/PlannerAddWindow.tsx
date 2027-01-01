@@ -36,7 +36,6 @@ function OpenWindow({
   const [isPasting, setPasting] = useState(!!shown.pasting);
   const window = { anchor, onClose: addWindows.close };
   const transport = initial.category === "transport";
-  // A window gives focus back to what had it before, and the row that was pressed is gone by then.
   const swap = (pasting: boolean) => {
     shown.button?.focus({ preventScroll: true });
     setPasting(pasting);
@@ -48,7 +47,7 @@ function OpenWindow({
       <PasteWindow
         {...window}
         trip={base}
-        person={view.planningFor.id}
+        person={view.travelerId}
         paste={paste}
         setPaste={setPaste}
         from={transport ? "Add transport" : "Add stay"}

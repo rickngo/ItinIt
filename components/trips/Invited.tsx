@@ -1,5 +1,6 @@
 "use client";
 
+import { type TripId } from "@/lib/model";
 import { type ReactNode, useState } from "react";
 import { askedInvite, leaveAddress, setAddress } from "@/lib/address";
 import { joinTrip, readInvitation } from "@/lib/cloud";
@@ -19,7 +20,7 @@ export function Invited({ store, children }: { store: TripsStore; children: Reac
 function Invitation({ token, store, leave }: { token: string; store: TripsStore; leave: () => void }) {
   const { account } = store;
   const { busy, error, run } = useTask();
-  async function enter(trip: string) {
+  async function enter(trip: TripId) {
     const rows = await store.reload({ open: [trip] });
     setAddress({ trip, section: "agenda" }, true);
     store.apply(rows);

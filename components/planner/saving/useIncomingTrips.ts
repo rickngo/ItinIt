@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, useRef } from "react";
-import { useWaitingTrips } from "../../trips/useWaitingTrips";
+import { useEffect, useRef } from "react";
+import { useWhenReady } from "../../ui/hooks/useWhenReady";
 import { type Account, type CloudTrip, isOpened, type ListedTrip } from "@/lib/cloud";
-import type { Trip } from "@/lib/model";
+import type { TripId, ItemId, Trip } from "@/lib/model";
 import { eraseOffline, keepOffline } from "@/lib/offline";
 import { hasRecord, sameRecord } from "../../trips/liveChanges";
 import type { ActivityEdits } from "../../library/useActivityEdits";
@@ -11,14 +11,12 @@ import { useVisitPanels } from "../panels/useVisitPanels";
 
 function useTripChange(trip: Trip, saving: boolean, changed: (before: Trip) => void) {
   const shown = useRef(trip);
-  const tell = useEffectEvent(changed);
-  useEffect(() => {
+  useWhenReady(!saving && trip, (now) => {
     const before = shown.current;
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- The trip can also change on the server.
-    if (saving || before === trip) return;
-    shown.current = trip;
-    tell(before);
-  }, [trip, saving]);
+    if (before === now) return;
+    shown.current = now;
+    changed(before);
+  });
 }
 
 export function useIncomingTrips({
@@ -48,8 +46,8 @@ export function useIncomingTrips({
   panels: ReturnType<typeof useVisitPanels>;
   edits: ActivityEdits;
   open: (overlay: null) => void;
-  openTrip: (id: string) => void;
-  reopen: (id: string) => void;
+  openTrip: (id: TripId) => void;
+  reopen: (id: ItemId) => void;
   setResult: (text: string) => void;
 }) {
   const { incoming, loadedAt } = store;
@@ -57,7 +55,7 @@ export function useIncomingTrips({
   const gone = !!incoming && !incoming.some((c) => c.trip.id === trip.id);
   const damaged = !!(incoming?.find((c) => c.trip.id === trip.id) ?? cloudTrip).trouble;
   const waits = inUse || ((gone || damaged) && unsaved) || !quiet;
-  useWaitingTrips(incoming, waits, (rows) => {
+  useWhenReady(!waits && incoming, (rows) => {
     if (gone) {
       const title = trip.title;
       edits.forget(trip.id);

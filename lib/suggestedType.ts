@@ -1,4 +1,5 @@
 import type { Category } from "./model";
+import { sure, lastOf } from "./sure";
 
 export type ActivityType = { category: Category; subcategory: string };
 
@@ -74,7 +75,7 @@ const beforePlace = /^(at|in|on|near|by|with|through|to|from|around|along|before
 
 function lastMatch(name: string[], types: Map<string, ActivityType>) {
   for (let at = name.length - 1; at >= 0; at--) {
-    const type = types.get(name.slice(Math.max(0, at - 1), at + 1).join(" ")) ?? types.get(name[at]!);
+    const type = types.get(name.slice(Math.max(0, at - 1), at + 1).join(" ")) ?? types.get(sure(name[at]));
     if (type) return type;
   }
 }
@@ -88,7 +89,7 @@ function suggested(name: string, types: Map<string, ActivityType>) {
   const parts: string[][] = [[]];
   for (const word of spoken) {
     if (beforePlace.test(word)) parts.push([]);
-    else parts.at(-1)!.push(word);
+    else lastOf(parts).push(word);
   }
   for (const part of parts) {
     const type = lastMatch(part, types);

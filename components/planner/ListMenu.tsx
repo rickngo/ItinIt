@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { itemTitle } from "@/lib/model";
+import { asId, type AnyId, type ItemId, itemTitle } from "@/lib/model";
 import { type Choose, ItemRows } from "../agenda/menu/ItemRows";
 import { SavedMenuRows } from "../library/SavedMenuRows";
 import { useContextMenu } from "../ui/hooks/useContextMenu";
@@ -10,25 +10,25 @@ import { ContextMenu, MenuPoint } from "../ui/windows/ContextMenu";
 import { useRemoving } from "./removals/useRemoving";
 import type { Planner } from "./usePlanner";
 
-type Target = { kind: "saved" | "planned" | "transport"; id: string };
+type Target = { kind: "saved" | "planned" | "transport"; id: AnyId };
 
 function targetOf(pressed: Element): Target | undefined {
   if (pressed.closest("a, input, select, textarea")) return;
   const row = pressed.closest<HTMLElement>("[data-activity], [data-stay], [data-transport]");
   const { activity, occurrence, stay, transport } = row?.dataset ?? {};
-  if (transport) return { kind: "transport", id: transport };
+  if (transport) return { kind: "transport", id: asId(transport) };
   const planned = occurrence ?? stay;
-  if (planned) return { kind: "planned", id: planned };
-  return activity ? { kind: "saved", id: activity } : undefined;
+  if (planned) return { kind: "planned", id: asId(planned) };
+  return activity ? { kind: "saved", id: asId(activity) } : undefined;
 }
 
-type Props = Pick<Planner, "view" | "page" | "group" | "openers" | "saves" | "changes" | "library">;
+type Props = Pick<Planner, "view" | "page" | "group" | "openers" | "saving" | "changes" | "library">;
 
 function rowsOf(
   { view, page, group, openers, library }: Props,
   { kind, id }: Target,
   choose: Choose,
-  remove: (id: string) => void,
+  remove: (id: ItemId) => void,
 ): [string, ReactNode] | undefined {
   const { items, travelerId, trip } = view;
   if (kind === "saved") {
@@ -62,11 +62,10 @@ function rowsOf(
   ];
 }
 
-/** Opens the right-click menu on whatever row of the lists inside it was pressed. */
 export function ListMenu({ children, ...props }: Props & { children: ReactNode }) {
-  const { view, group, saves, changes, library } = props;
+  const { view, group, saving, changes, library } = props;
   const { anchor, close, open, shown } = useContextMenu<Target>();
-  const { remove, question } = useRemoving({ view, saves, changes, library });
+  const { remove, question } = useRemoving({ view, saving, changes, library });
   useListener("window", ["scroll", "resize"], close, { active: !!shown, capture: true });
   const choose: Choose = (act) => () => {
     close();
@@ -78,7 +77,7 @@ export function ListMenu({ children, ...props }: Props & { children: ReactNode }
       className="list-menu"
       onContextMenu={(event) => {
         const target = targetOf(event.target as Element);
-        if (target && !saves.busy && !group.active) open(event, target);
+        if (target && !saving.busy && !group.active) open(event, target);
       }}
     >
       {children}

@@ -1,5 +1,13 @@
 import { expect, test, vi } from "vitest";
-import { agendaItems, emptyTrip, makeRange, newRow, ticketEndpoint, type Trip } from "../../lib/model";
+import {
+  agendaItems,
+  emptyTrip,
+  makeRange,
+  newRow,
+  ticketEndpoint,
+  type Trip,
+  type PathId,
+} from "../../lib/model";
 import { type LegPlan, saveTransport } from "../../lib/planning";
 import { row, rpc } from "../cloudFixture";
 import { plan } from "../trips";
@@ -32,6 +40,7 @@ import {
   within,
   pickType,
 } from "./app";
+import { idFor, traveler } from "../ids";
 
 const value = (label: string, text: string | RegExp) =>
   waitFor(async () => expect((await field(label)).value).toMatch(text));
@@ -213,7 +222,7 @@ const [tokyo, taipei, bangkok] = ["Asia/Tokyo", "Asia/Taipei", "Asia/Bangkok"] a
 type Stop = [date: string, time: string | undefined, zone: string];
 function leg(t: Trip, mode: string, [date, time, from]: Stop, [arrivalDate, until, to]: Stop): LegPlan {
   return {
-    id: `${mode}-${date}-${from}`,
+    id: idFor(`${mode}-${date}-${from}`),
     mode: { name: mode, type: mode },
     route: { from, to },
     date,
@@ -230,30 +239,33 @@ const ride = (t: Trip, ...legs: LegPlan[]) => saveTransport(t, undefined, legs);
 const dates = { startDate: "2027-06-10", endDate: "2027-06-20" };
 
 function sideTrip() {
-  let t = emptyTrip({ id: "fictional", title: "Clocks", destination: "Japan", ...dates, timeZone: tokyo });
-  t.travelers = [
-    { ...newRow(t, me), name: "Alex" },
-    { ...newRow(t, "maya"), name: "Maya" },
-  ];
+  let t = emptyTrip({
+    id: idFor("fictional"),
+    title: "Clocks",
+    destination: "Japan",
+    ...dates,
+    timeZone: tokyo,
+  });
+  t.travelers = [traveler(t, "Alex", me), { ...newRow(t, idFor("maya")), name: "Maya" }];
   const side = (from: Stop, to: Stop) => ({ ...leg(t, "Flight", from, to), travelerIds: [me] });
   t = ride(t, side(["2027-06-11", "09:00", tokyo], ["2027-06-11", "12:00", taipei]));
   t = ride(t, side(["2027-06-12", "18:00", taipei], ["2027-06-12", "22:00", tokyo]));
   t = plan(t, "Hike", "2027-06-12", "09:00");
   t = plan(t, "Museum", "2027-06-12", "10:00");
   const items = agendaItems(t);
-  const assign = (title: string, pathId: string) => {
+  const assign = (title: string, pathId: PathId) => {
     const { id } = items.find((item) => item.title === title)!;
     t.visits.find((v) => v.id === id)!.pathId = pathId;
   };
-  assign("Hike", "path-alex");
-  assign("Museum", "path-maya");
+  assign("Hike", idFor("path-alex"));
+  assign("Museum", idFor("path-maya"));
   t.separatePlans.push({
-    ...newRow(t, "apart"),
+    ...newRow(t, idFor("apart")),
     title: "Apart",
     time: makeRange("2027-06-12", "08:00", "17:00", tokyo),
     paths: [
-      { id: "path-alex", name: "Alex", travelerIds: [me] },
-      { id: "path-maya", name: "Maya", travelerIds: ["maya"] },
+      { id: idFor("path-alex"), name: "Alex", travelerIds: [me] },
+      { id: idFor("path-maya"), name: "Maya", travelerIds: [idFor("maya")] },
     ],
   });
   return t;
@@ -271,7 +283,7 @@ test("everyone's calendar follows the owner until someone else is chosen", async
 
   await click("View settings");
   const follows = await field("Itinerary time");
-  expect(follows.value).toMatch(/^member-/);
+  expect(follows.value).toBe(person.self);
   await select("Itinerary time", "Maya");
   await says("Hike", /9:00–10:00 AM · Taipei time/);
   expect(card("Museum")!.getAttribute("aria-label")).not.toMatch(/· Tokyo time/);
@@ -286,12 +298,13 @@ test("a view link shows the owner's clock without saying whose it is", async () 
   t = ride(t, leg(t, "Train", ["2027-06-14", undefined, tokyo], ["2027-06-15", undefined, bangkok]));
   t = ride(t, {
     ...leg(t, "Flight", ["2027-06-14", "09:00", tokyo], ["2027-06-14", "12:00", "Asia/Manila"]),
-    travelerIds: ["maya"],
+    travelerIds: [idFor("maya")],
   });
   await open(t);
-  expect((await row(person.n, person.id)).clockTraveler).toMatch(/^member-/);
+  expect((await row(person.n, person.id)).clockTraveler).toBe(me);
   const token = (await rpc(person.n, "change_view_link", person.id, "create"))!;
-  expect(JSON.stringify(await rpc(0, "read_link", token))).not.toMatch(/maya|member-/i);
+  const link = JSON.stringify(await rpc(0, "read_link", token));
+  for (const secret of ["Maya", me, idFor("maya")]) expect(link).not.toContain(secret);
   await visitLink(token);
   const lines = (await screen.findAllByRole("separator")).map((line) => line.getAttribute("aria-label"));
   expect(lines).toEqual(["Taipei time", "Tokyo time", "Bangkok time"]);
@@ -299,13 +312,13 @@ test("a view link shows the owner's clock without saying whose it is", async () 
 
 test("picked places set the time zones of a train", async () => {
   let t = emptyTrip({
-    id: "fictional",
+    id: idFor("fictional"),
     title: "Rails",
     destination: "x",
     ...dates,
     timeZone: "Europe/London",
   });
-  t.travelers = [{ ...newRow(t, me), name: "Alex" }];
+  t.travelers = [traveler(t, "Alex", me)];
   t = plan(t, "Louvre", "2027-06-13", "10:00");
   await open(t);
   await click("Add transport");
@@ -332,8 +345,14 @@ test("picked places set the time zones of a train", async () => {
 });
 
 test("removing a flight keeps later transport and the plans around it in one time zone", async () => {
-  let t = emptyTrip({ id: "fictional", title: "Clocks", destination: "Asia", ...dates, timeZone: tokyo });
-  t.travelers = [{ ...newRow(t, me), name: "Alex" }];
+  let t = emptyTrip({
+    id: idFor("fictional"),
+    title: "Clocks",
+    destination: "Asia",
+    ...dates,
+    timeZone: tokyo,
+  });
+  t.travelers = [traveler(t, "Alex", me)];
   t = ride(t, leg(t, "Flight", ["2027-06-11", "09:00", tokyo], ["2027-06-11", "14:00", bangkok]));
   t = plan(t, "Lunch", "2027-06-12", "12:00");
   t = ride(t, leg(t, "Train", ["2027-06-12", "10:00", bangkok], ["2027-06-12", "11:30", bangkok]));

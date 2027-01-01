@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { contentSecurityPolicy } from "./lib/contentSecurityPolicy";
 
-/** Next.js reads the nonce from the request's own policy and puts it on every script it writes. */
+// Outside: Next.js reads the nonce from the request's own policy and puts it on every script it writes.
 export function proxy(request: NextRequest) {
   const policy = contentSecurityPolicy(crypto.randomUUID());
   const headers = new Headers(request.headers);

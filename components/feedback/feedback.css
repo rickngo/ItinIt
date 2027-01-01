@@ -1,6 +1,7 @@
 .form textarea.feedback-message {
   min-height: 112px;
 }
+
 .page-screenshot {
   display: flex;
   align-items: center;
@@ -14,12 +15,10 @@
   gap: 4px;
   min-width: 0;
 }
-.page-screenshot > div > .activity-link {
-  padding-inline: 0;
-}
 .page-screenshot [role="alert"] {
   color: var(--alert);
 }
+
 .screenshot-picture {
   flex: none;
   width: 122px;
@@ -37,6 +36,7 @@
   object-fit: cover;
   object-position: top;
 }
+
 .feedback-note {
   display: grid;
   align-content: center;
@@ -44,8 +44,4 @@
 }
 .form .feedback-note > p {
   font-size: 0.75rem;
-}
-.form .feedback-note > .error {
-  color: var(--alert);
-  font-size: 0.8125rem;
 }

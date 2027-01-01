@@ -2,12 +2,15 @@
 
 import { type ReactNode, useState } from "react";
 import { CalendarX2, Clock3, ExternalLink, Globe, MapPin, Wallet } from "lucide-react";
-import { areaLabel, type Category, formatTime } from "@/lib/model";
+import { areaLabel, formatTime } from "@/lib/model";
 import { defaultCurrency, formatCurrency } from "@/lib/stays";
 import type { ActivityType } from "@/lib/suggestedType";
+import { priceProblem } from "@/lib/price";
 import { isWebsite } from "@/lib/website";
 import { PriceFields, taxesLabel } from "../stays/PriceFields";
-import { DetailLine, DetailWindow, type OpenWindow } from "../ui/windows/DetailLine";
+import { DetailLine } from "../ui/windows/DetailLine";
+import { DetailWindow } from "../ui/windows/DetailWindow";
+import type { OpenWindow } from "../ui/windows/useOpenWindow";
 import { NotesLine } from "../ui/windows/NotesLine";
 import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -16,7 +19,7 @@ import { type ActivityDetails, useDetailsDraft } from "./activityDetails";
 import { ActivityField } from "./ActivityFields";
 import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
 import { TypePicker } from "./TypePicker";
-import { feeKind, type Field, type Values } from "./useActivityEdits";
+import { feeKind, kindOf, type Field, type Values } from "./activityValues";
 import { focusNewName } from "../planner/pageFocus";
 
 export type ActivityWindow = "address" | "website" | "type";
@@ -41,13 +44,17 @@ export const policyLabel = ({ policyIn, policyOut }: { policyIn?: string; policy
     .filter(Boolean)
     .join(", ");
 
+export function policySentence(policy: Parameters<typeof policyLabel>[0]) {
+  const label = policyLabel(policy);
+  return label.slice(0, 1).toUpperCase() + label.slice(1);
+}
+
 export function PolicyLine({ details, window, disabled }: LineProps<"times">) {
-  const hours = policyLabel(details.values);
   return (
     <DetailLine
       label="Check-in and checkout"
       icon={<Clock3 size={16} />}
-      text={hours && hours[0]!.toUpperCase() + hours.slice(1)}
+      text={policySentence(details.values)}
       expanded={window.name === "times"}
       disabled={disabled}
       onOpen={() => window.open("times")}
@@ -200,7 +207,7 @@ function TypeWindow({ details, close }: WindowFormProps) {
       <TypePicker
         trip={trip}
         among={placeToStay ? ["stay"] : ["activity", "food"]}
-        chosen={{ category: category as Category, subcategory }}
+        chosen={{ category: kindOf(category), subcategory }}
         change={
           placeToStay ? undefined : (type) => draft.source.change(activity, "category", type.category, false)
         }
@@ -218,9 +225,9 @@ export function TypeLine({ details, window, disabled }: LineProps<"type">) {
   return (
     <DetailLine
       label="Type"
-      icon={<ItemIcon kind={category as Category} subcategory={subcategory} size={16} />}
+      icon={<ItemIcon kind={kindOf(category)} subcategory={subcategory} size={16} />}
       title={subcategory || "General"}
-      text={categoryNames[category as Category]}
+      text={categoryNames[kindOf(category)]}
       expanded={window.name === "type"}
       disabled={disabled}
       onOpen={() => window.open("type")}
@@ -307,7 +314,7 @@ function PlacePriceLine({ details, window, disabled }: LineProps<"price">) {
   const amount = details.values.nightlyAmount.trim();
   const currency = details.values.nightlyCurrency.trim();
   const fees = feeKind(details.values.nightlyFees);
-  const valid = !!amount && Number(amount) >= 0 && Number(amount) < 1e12 && /^[A-Z]{3}$/.test(currency);
+  const valid = !!amount && !priceProblem(amount, currency);
   return (
     <DetailLine
       label="Price per night"

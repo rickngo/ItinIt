@@ -101,7 +101,7 @@ The person chooses who takes over each trip that a friend has joined. That frien
 ## Saving together
 
 - A save sends what changed and the version it started from. The database writes only that, also when others saved different things in between. If they changed something it depends on, such as the same item, a visit at the same time or the travelers, the app sends the whole edit and the server merges the two or asks. Edits to different items both survive.
-- Each device sends one save at a time, in order ([useSaveQueue](../components/planner/saving/useSaveQueue.ts)). The planner shows the plan it expects back, worked out with the server's own merge. If a save fails, the edits waiting behind it aren't sent.
+- Each device sends one save at a time, in order ([saveQueue](../components/planner/saving/saveQueue.ts)). The planner shows the plan it expects back, worked out with the same merge. If a save fails, the edits behind it that depend on it wait for **Retry**, and the others are still sent.
 - If two people change the same item, the second save is stopped for review. Neither edit is lost silently.
 - Undo covers only your own changes in the open page. There is no trip history or restore after a reload.
 
@@ -122,7 +122,7 @@ Each trip has at most one working link, with no end date. The owner can copy it 
 - The device keeps one read-only copy of the last trip opened, including booking details. It shows the agenda and the details of each item. Unscheduled ideas are not shown.
 - The copy opens when the device is offline or the server does not answer. It says when it was saved. The planner returns by itself once there is a connection.
 - Signing out erases the copy. So does the next successful load after a person loses access to their trips.
-- The page itself is kept by [a service worker](../public/sw.js), in production builds only. It never stores trips.
+- The page and all its files, also the fonts and the airport names, are kept by [a service worker](../app/sw.js/worker.js), in production builds only. [Each build](../app/sw.js/route.ts) lists its own files, and replaces those of the build before once it has them all. It never stores trips.
 
 ## Deleting and leaving
 

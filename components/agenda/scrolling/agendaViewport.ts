@@ -1,8 +1,9 @@
+import { firstOf } from "@/lib/sure";
 export const dayHeaders = (box: Element) => Array.from(box.querySelectorAll<HTMLElement>("[data-ag-header]"));
 
 export function nearestDay(box: HTMLElement) {
   const headers = dayHeaders(box);
-  const distance = (h: HTMLElement) => Math.abs(h.offsetLeft - headers[0]!.offsetLeft - box.scrollLeft);
+  const distance = (h: HTMLElement) => Math.abs(h.offsetLeft - firstOf(headers).offsetLeft - box.scrollLeft);
   return headers.length
     ? headers.reduce((a, b) => (distance(b) < distance(a) ? b : a)).dataset.agHeader
     : undefined;
@@ -16,6 +17,8 @@ export function panelCover(box: HTMLElement) {
 export function dayVisible(box: HTMLElement, header: HTMLElement) {
   const day = header.getBoundingClientRect();
   const { left } = box.getBoundingClientRect();
-  const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
-  return day.left >= left + gutter - 1 && day.right <= left + box.clientWidth - panelCover(box) + 1;
+  return day.left >= left + gutterWidth(box) - 1 && day.right <= left + box.clientWidth - panelCover(box) + 1;
 }
+
+export const gutterWidth = (box: HTMLElement) =>
+  box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;

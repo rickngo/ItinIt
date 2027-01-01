@@ -17,6 +17,7 @@ import { email, fixtureUrl, invite, login } from "./cloudFixture";
 import { makeRange, newRow, validateTrip } from "../lib/model";
 import { sampleTrip } from "../lib/sampleTrip";
 import { allApart, lisbon, plan } from "./trips";
+import { idFor, traveler } from "./ids";
 
 const test = base.extend<{ friend: Page }>({
   friend: async ({ browser }: { browser: Browser }, use) => {
@@ -253,7 +254,6 @@ test("two people edit one trip at once, clash, and both keep their work", async 
   await expect(clash).toContainText("6:30");
   await clash.getByRole("button", { name: "Keep mine" }).click();
   await expect(clash).toHaveCount(0);
-  // The start and the end: 6:30–7:30 has a 7:30 in it too.
   await expect(visit(page, "Morning coffee")).toHaveAccessibleName(/7:30–8:30/);
   const notes = (await read(page)).visits.map((v) => v.notes);
   expect(notes).toEqual(expect.arrayContaining(["By the window", "From the owner"]));
@@ -274,10 +274,8 @@ test("a friend joins by link and plans, a visitor reads the view link, and both 
     return section.getByRole("textbox").inputValue();
   };
   const invitation = await link("Invite link");
-  // Google is out of reach here, so it "returns" to the plain address with a session.
   await friend.route(fixtureUrl + "/auth/v1/authorize**", (route) => route.abort());
   const answer = (await friend.goto(invitation))!;
-  // The address is the invitation, so no other site or search engine learns it.
   expect(answer.headers()).toMatchObject({
     "referrer-policy": "no-referrer",
     "x-robots-tag": "noindex, nofollow",
@@ -293,7 +291,6 @@ test("a friend joins by link and plans, a visitor reads the view link, and both 
   await button(friend, "Got it").click();
   const joined = share.getByRole("group").filter({ hasText: email(account(friend)) });
   await expect(joined).toBeVisible();
-  // The calendar takes no clicks until this is saved.
   await expect(friend.locator(".save-state")).toHaveText("Saved");
   await visit(friend, "Morning coffee").click();
   await change(friend, "Notes", { [visitNotes]: "From a friend" });
@@ -400,7 +397,7 @@ test("with more separate plans than fit, the names scroll inside the card", asyn
   await expect(last).not.toBeInViewport();
   await last.click();
   await expect(last).toHaveAttribute("aria-pressed", "true");
-  // The end of a scrolled row can fall between two pixels.
+  // Outside: A browser can end a scrolled row between two pixels.
   await expect(last).toBeInViewport({ ratio: 0.98 });
 });
 
@@ -409,14 +406,14 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
 }) => {
   const trip = structuredClone(sampleTrip);
   trip.endDate = "2027-04-18";
-  const row = (id: string) => newRow(trip, id);
+  const row = (name: string) => newRow(trip, idFor(name));
   const range = (a: string, b: string) => makeRange("2027-04-08", a, b, trip.timeZone);
-  trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map((name) => ({ ...row(name), name }));
+  trip.travelers = ["Bea", "Jo", "Nina", "Tom", "Mai", "Kai"].map((name) => traveler(trip, name));
   trip.activities.push({ ...trip.activities[0], ...row("inn"), name: "Bay Inn", kind: "stay" });
   trip.stays.push({
     ...row("bay"),
-    options: [{ activityId: "inn" }],
-    primaryActivityId: "inn",
+    options: [{ activityId: idFor("inn") }],
+    primaryActivityId: idFor("inn"),
     checkIn: "2027-04-10",
     checkOut: "2027-04-15",
     bookings: [],
@@ -425,10 +422,10 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
   const first = activity("Kyoto Railway Museum");
   const second = activity("Matcha parfait");
   for (const [id, activityId, pathId, start, end] of [
-    ["art", first, "museum", "14:00", "14:15"],
-    ["snack", second, "cafe", "14:00", "14:15"],
-    ["coffee", activity("Morning coffee"), "museum", "14:15", "14:30"],
-  ]) {
+    ["art", first, idFor("museum"), "14:00", "14:15"],
+    ["snack", second, idFor("cafe"), "14:00", "14:15"],
+    ["coffee", activity("Morning coffee"), idFor("museum"), "14:15", "14:30"],
+  ] as const) {
     trip.visits.push({
       ...row(id),
       pathId,
@@ -443,11 +440,11 @@ test("a two-week trip for six opens, and shows each of them their own plans in b
     time: range("14:00", "16:00"),
     paths: [
       {
-        id: "museum",
+        id: idFor("museum"),
         name: "Museum",
-        travelerIds: ["Bea", "Mai", "Nina", "Kai"],
+        travelerIds: [idFor("Bea"), idFor("Mai"), idFor("Nina"), idFor("Kai")],
       },
-      { id: "cafe", name: "Café", travelerIds: ["Jo", "Tom"] },
+      { id: idFor("cafe"), name: "Café", travelerIds: [idFor("Jo"), idFor("Tom")] },
     ],
   });
   trip.visits.push({

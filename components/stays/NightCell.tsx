@@ -2,6 +2,9 @@ import type { Dispatch, DragEvent, RefObject, SetStateAction } from "react";
 import { GripVertical, Moon, Plus, TrainFront } from "lucide-react";
 import { type coverage, dateRange, type Dates, nightCount, type withoutStay } from "@/lib/stays";
 import {
+  type ActivityId,
+  type StayId,
+  type TravelerId,
   addDays,
   daysBetween,
   formatDate,
@@ -16,7 +19,6 @@ import { PeopleTogether } from "../travelers/PeopleMarks";
 import { checkInNotes, CheckOuts, NightCopy, stayTitle } from "./NightCopy";
 
 export type Night = ReturnType<typeof coverage>[number] & {
-  /** With everyone shown: who has no stay, for each reason. */
   without?: ReturnType<typeof withoutStay>;
 };
 export type NightDrag = { stay: Stay; edge: "start" | "end" | "move"; day: string };
@@ -53,8 +55,7 @@ export function NightCell({
   day: string;
   night: Night;
   stay?: Stay;
-  /** Left out when it is everyone. */
-  people?: string[];
+  people?: TravelerId[];
   dated?: boolean;
   checkOuts: string[];
   trip: Trip;
@@ -62,9 +63,9 @@ export function NightCell({
   dragRef: RefObject<NightDrag | null>;
   target: string;
   setTarget: Dispatch<SetStateAction<string>>;
-  onAdd: (day: string, property?: string) => void;
-  onEdit: (id: string) => void;
-  onDates: (id: string, dates: Dates) => void;
+  onAdd: (day: string, placeToStay?: ActivityId) => void;
+  onEdit: (id: StayId) => void;
+  onDates: (id: StayId, dates: Dates) => void;
 }) {
   const labels = useItineraryNames();
   const { leg, override } = night;
@@ -96,9 +97,9 @@ export function NightCell({
         e.preventDefault();
         setTarget("");
         if (disabled) return;
-        const placeToStay = e.dataTransfer.getData(ACTIVITY_DRAG_TYPE);
-        if (trip.activities.some((a) => a.id === placeToStay && a.kind === "stay"))
-          return onAdd(day, placeToStay);
+        const dropped = e.dataTransfer.getData(ACTIVITY_DRAG_TYPE);
+        const placeToStay = trip.activities.find((a) => a.id === dropped && a.kind === "stay");
+        if (placeToStay) return onAdd(day, placeToStay.id);
         if (!dragRef.current) return;
         const { stay, edge, day: source } = dragRef.current;
         const checkIn = addDays(stay.checkIn, daysBetween(source, day));

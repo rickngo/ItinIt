@@ -15,7 +15,9 @@ export function ParentWindow({ parents, close, ...props }: Props & { parents: Vi
         Part of
         <select
           value={item.parentId ?? ""}
-          onChange={(event) => change("parentId", event.target.value || undefined)}
+          onChange={(event) =>
+            change("parentId", parents.find((parent) => parent.id === event.target.value)?.id)
+          }
         >
           <option value="">None</option>
           {parents

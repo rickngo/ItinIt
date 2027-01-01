@@ -3,12 +3,10 @@ import { dateOf, isCalendarDate } from "@/lib/model";
 import { parseStored, record } from "@/lib/storage";
 import type { LibrarySection } from "../../library/libraryMemory";
 import { usePhone } from "../../ui/hooks/useMedia";
-import { watchSize } from "../../ui/hooks/useResize";
+import { watchPage } from "../../ui/hooks/useResize";
 import { useScoped } from "../../ui/hooks/useScoped";
 import { useStored } from "../../ui/hooks/useStored";
-import { libraryWidth, navigation, railWidth, timeGutter } from "./workspaceLayout";
-
-const watchPage = (changed: () => void) => watchSize([document.documentElement], changed);
+import { libraryWidth, navigation } from "./workspaceLayout";
 
 export function useWorkspaceLayout() {
   const phone = usePhone();
@@ -21,8 +19,6 @@ export function useWorkspaceLayout() {
     navigation: navigation(width, phone),
     style: {
       "--library-width": libraryWidth(width) + "px",
-      "--rail-width": railWidth + "px",
-      "--time-gutter": timeGutter + "px",
     } as React.CSSProperties,
   };
 }

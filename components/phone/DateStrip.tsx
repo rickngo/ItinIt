@@ -1,10 +1,11 @@
 import { formatDate } from "@/lib/model";
 import { dayName } from "../ui/dayName";
 import type { Planner } from "../planner/usePlanner";
+import { sure } from "@/lib/sure";
 
 function center(day: HTMLElement | null) {
   const row = day?.parentElement;
-  row?.scrollTo({ left: day!.offsetLeft - (row.clientWidth - day!.offsetWidth) / 2 });
+  row?.scrollTo({ left: sure(day).offsetLeft - (row.clientWidth - sure(day).offsetWidth) / 2 });
 }
 
 export function DateStrip({ page, agenda }: Pick<Planner, "page" | "agenda">) {

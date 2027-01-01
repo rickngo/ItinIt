@@ -3,13 +3,14 @@ import { newId } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { copyTrip } from "../trips";
 import { database, uid } from "../cloudFixture";
+import { createTrip } from "../saving";
 
 const screenshot = "data:image/jpeg;base64,/9j/4AAQ";
 
 async function start() {
   const db = await database();
   const send = (n: number, changes: Record<string, unknown> = {}) => {
-    const report = { id: newId(), message: "It jumped back", trip: "", section: "agenda", ...changes };
+    const report = { id: newId(), message: "It jumped back", trip: null, section: "agenda", ...changes };
     return db.rpc(
       n,
       "send_feedback",
@@ -28,7 +29,7 @@ async function start() {
 test("the database says who sent feedback, when, and about which of their trips", async () => {
   const { db, send } = await start();
   const trip = copyTrip(sampleTrip);
-  await db.rpc(1, "save_trip", trip, null);
+  await createTrip(1, trip, db.rpc);
   await send(1, { trip: trip.id, screenshot });
   await send(2, { trip: trip.id, section: "stay" });
   const [mine, stranger] = await db.feedback();

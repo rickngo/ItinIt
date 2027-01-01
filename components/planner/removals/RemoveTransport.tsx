@@ -8,22 +8,21 @@ import { RemoveDialog } from "../../ui/windows/RemoveDialog";
 import type { Planner } from "../usePlanner";
 
 export function RemoveTransport({
-  view: { planningFor, travelerId, trip },
-  saves: { busy },
+  view: { travelerId, trip },
+  saving: { busy },
   transport,
-  name = transportName(savedLegs(trip, transport, travelerId)),
+  name = transportName(savedLegs(trip, transport)),
   left = [],
   close,
   remove,
-}: Pick<Planner, "view" | "saves"> & {
+}: Pick<Planner, "view" | "saving"> & {
   transport: Transport;
   name?: string;
-  /** The legs that stay, when only one is removed. */
   left?: LegDraft[];
   close: () => void;
   remove: () => Promise<void>;
 }) {
-  const plans = inspectLegs(trip, left, planningFor.id).map((check) => check.plan);
+  const plans = inspectLegs(trip, left, travelerId).map((check) => check.plan);
   const removed = transport.legs.filter((leg) => !left.some((l) => l.id === leg.id));
   return (
     <RemoveDialog

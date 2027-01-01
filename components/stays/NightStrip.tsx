@@ -1,23 +1,33 @@
 import { useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { daysBetween, formatDate, type Stay, stayStatus, staysFor, type Trip } from "@/lib/model";
+import {
+  type StayId,
+  type TravelerId,
+  type ActivityId,
+  daysBetween,
+  formatDate,
+  type Stay,
+  stayStatus,
+  staysFor,
+  type Trip,
+} from "@/lib/model";
 import type { Dates } from "@/lib/stays";
 import { useColumns } from "../ui/hooks/useColumns";
 import { type Night, NightCell, type NightDrag } from "./NightCell";
 import { CheckOuts, stayTitle } from "./NightCopy";
+import { sure } from "@/lib/sure";
 
 export type NightsProps = {
   trip: Trip;
   nights: Night[];
   disabled: boolean;
   selected?: string;
-  onEdit: (id: string) => void;
-  onDates: (id: string, dates: Dates) => void;
-  onAdd: (day: string, placeToStay?: string, guests?: string[]) => void;
+  onEdit: (id: StayId) => void;
+  onDates: (id: StayId, dates: Dates) => void;
+  onAdd: (day: string, placeToStay?: ActivityId, guests?: TravelerId[]) => void;
   onDeparture: () => void;
 };
 
-/** What each night cell needs to drag a stay to other nights. */
 export function useNightDrag() {
   const [target, setTarget] = useState("");
   const dragRef = useRef<NightDrag | null>(null);
@@ -69,13 +79,12 @@ export function Departure({
   );
 }
 
-export const checkOutsOn = (trip: Trip, day: string, person?: string) =>
+export const checkOutsOn = (trip: Trip, day: string, person?: TravelerId) =>
   staysFor(trip, person)
     .filter((s) => !!s.primaryActivityId && s.checkOut === day)
     .map((s) => stayTitle(trip, s).title ?? "");
 
-/** The nights of one traveler, a week in a row. */
-export function NightStrip({ person, onDeparture, ...props }: NightsProps & { person: string }) {
+export function NightStrip({ person, onDeparture, ...props }: NightsProps & { person: TravelerId }) {
   const { trip, nights, disabled, selected, onEdit, onDates, onAdd } = props;
   const strip = useRef<HTMLDivElement>(null);
   const columns = useColumns(strip, { narrowest: 104 }, selected);
@@ -92,7 +101,7 @@ export function NightStrip({ person, onDeparture, ...props }: NightsProps & { pe
         return (
           <ol key={i} style={{ gridTemplateColumns: "repeat(" + width + ", minmax(0, 1fr))" }}>
             {segments(week).map(({ column, dates, stay }) => {
-              const night = week[column]!;
+              const night = sure(week[column]);
               const status = stay ? stayStatus(stay) : night.status;
               return (
                 <li
@@ -111,7 +120,7 @@ export function NightStrip({ person, onDeparture, ...props }: NightsProps & { pe
                       <NightCell
                         key={day}
                         day={day}
-                        night={nightsByDay.get(day)!}
+                        night={sure(nightsByDay.get(day))}
                         stay={stay}
                         checkOuts={stay && stay !== nightsByDay.get(day)?.stays[0] ? [] : checkOuts(day)}
                         trip={trip}

@@ -9,21 +9,23 @@ import {
   travelClock,
   validateTrip,
   type Trip,
+  type LegId,
+  type TravelerId,
 } from "../../lib/model";
-import { changeNight, mergeEdit, moveEntry, saveTransport, type LegPlan } from "../../lib/planning";
+import { changeNight, mergeEdit, moveItem, saveTransport, type LegPlan } from "../../lib/planning";
 import { coverage } from "../../lib/stays";
 import { blankLeg, type Clock, type LegDraft } from "../../components/transport/transportDraft";
 import { inspectLegs } from "../../components/transport/inspectLegs";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { idFor, me, traveler } from "../ids";
 
 const date = "2027-04-05";
 function trip(group = false) {
-  const t = emptyTrip({ ...sampleTrip, id: "fictional", title: "Tokyo connections" });
-  if (group)
-    t.travelers = ["Alex", "Maya"].map((name, i) => ({ ...newRow(t, i ? "maya" : "local-traveler"), name }));
+  const t = emptyTrip({ ...sampleTrip, id: idFor("fictional"), title: "Tokyo connections" });
+  if (group) t.travelers = [traveler(t, "Alex", me), traveler(t, "Maya", idFor("maya"))];
   return t;
 }
-function train(t: Trip, id: string, start: string, end: string, people?: string[]): LegPlan {
+function train(t: Trip, id: LegId, start: string, end: string, people?: TravelerId[]): LegPlan {
   return {
     id,
     mode: { name: "Train", type: "Train" },
@@ -39,23 +41,21 @@ function train(t: Trip, id: string, start: string, end: string, people?: string[
 }
 test("requires a single overnight leg, preserves overrides, and rejects broken or competing transport edits", () => {
   const t = trip(true);
-  const first = train(t, "one", "23:00", "02:00", ["local-traveler"]);
-  const second = train(t, "two", "27:00", "30:00");
+  const first = train(t, idFor("one"), "23:00", "02:00", [me]);
+  const second = train(t, idFor("two"), "27:00", "30:00");
   const saved = saveTransport(t, undefined, [first, second]);
-  expect(coverage(saved, "local-traveler")[0].status).toBe("No stay yet");
-  const full = train(t, "one", "23:00", "05:00", ["local-traveler"]);
+  expect(coverage(saved, me)[0].status).toBe("No stay yet");
+  const full = train(t, idFor("one"), "23:00", "05:00", [me]);
   const automatic = saveTransport(saved, saved.transport[0], [full]);
-  expect(coverage(automatic, "local-traveler")[0].status).toBe("In transit");
-  expect(coverage(automatic, "maya")[0].status).toBe("No stay yet");
-  const manual = changeNight(saved, date, "local-traveler", "No stay needed");
-  expect(coverage(saveTransport(manual, manual.transport[0], [full]), "local-traveler")[0].status).toBe(
-    "No stay needed",
-  );
+  expect(coverage(automatic, me)[0].status).toBe("In transit");
+  expect(coverage(automatic, idFor("maya"))[0].status).toBe("No stay yet");
+  const manual = changeNight(saved, date, me, "No stay needed");
+  expect(coverage(saveTransport(manual, manual.transport[0], [full]), me)[0].status).toBe("No stay needed");
   expect(() => saveTransport(saved, saved.transport[0], [full, second])).toThrow(/before/);
-  expect(() => saveTransport(t, undefined, [{ ...first, travelerIds: ["missing"] }])).toThrow(
+  expect(() => saveTransport(t, undefined, [{ ...first, travelerIds: [idFor("missing")] }])).toThrow(
     /who’s on this/,
   );
-  const moved = moveEntry(saved, "two", { date: "2027-04-06", time: "04:00" });
+  const moved = moveItem(saved, idFor("two"), { date: "2027-04-06", time: "04:00" });
   const other = saveTransport(saved, saved.transport[0], [{ ...first, notes: "private" }, second]);
   expect(() => mergeEdit(saved, other, mergeEdit(saved, moved, saved))).toThrow(/Someone else changed/);
   const bad = structuredClone(saved);
@@ -66,7 +66,7 @@ test("requires a single overnight leg, preserves overrides, and rejects broken o
 test("clocks follow only the passenger through the date line and each connecting landing", () => {
   const t = trip(true);
   const flight = (id: string, from: string, to: string, depart: string, arrive: string): LegPlan => ({
-    ...train(t, id, "10:00", "13:00", ["maya"]),
+    ...train(t, idFor(id), "10:00", "13:00", [idFor("maya")]),
     mode: { name: "Flight", type: "Flight" },
     route: { from, to },
     time: {
@@ -77,39 +77,39 @@ test("clocks follow only the passenger through the date line and each connecting
   const a = flight("one", "Asia/Tokyo", "America/Los_Angeles", "2027-04-07T00:30", "2027-04-06T18:30");
   const b = flight("two", "America/Los_Angeles", "America/New_York", "2027-04-06T22:30", "2027-04-07T06:45");
   const next = saveTransport(t, undefined, [a, b]);
-  expect(travelClock(next, "maya").changes.map((c) => c.zone)).toEqual([
+  expect(travelClock(next, idFor("maya")).changes.map((c) => c.zone)).toEqual([
     "America/Los_Angeles",
     "America/New_York",
   ]);
-  expect(travelClock(next, "local-traveler").changes).toEqual([]);
-  expect(agendaItems(next, "local-traveler")).toHaveLength(0);
-  expect(agendaItems(next, "maya")).toHaveLength(2);
+  expect(travelClock(next, me).changes).toEqual([]);
+  expect(agendaItems(next, me)).toHaveLength(0);
+  expect(agendaItems(next, idFor("maya"))).toHaveLength(2);
   const withVisit = structuredClone(next);
   withVisit.activities.push({
-    ...newRow(t, "museum"),
+    ...newRow(t, idFor("museum")),
     name: "Museum",
     kind: "activity",
   });
   withVisit.visits.push({
-    ...newRow(t, "opening"),
-    plan: { kind: "activity", activityId: "museum" },
+    ...newRow(t, idFor("opening")),
+    plan: { kind: "activity", activityId: idFor("museum") },
     time: makeRange("2027-04-07", "09:00", "10:00", t.timeZone),
     bookings: [],
   });
-  const ride = train(t, "cab", "09:00", "10:00", ["maya"]);
+  const ride = train(t, idFor("cab"), "09:00", "10:00", [idFor("maya")]);
   ride.time = makeRange("2027-04-07", "09:15", "09:45", "America/New_York");
   const withRide = saveTransport(withVisit, undefined, [ride]);
-  for (const person of [undefined, "maya"]) {
-    const visit = agendaItems(withRide, person).find((v) => v.id === "opening")!;
-    expect(visit).toMatchObject({ time: "09:00", conflictIds: ["cab"] });
+  for (const person of [undefined, idFor("maya")]) {
+    const visit = agendaItems(withRide, person).find((v) => v.id === idFor("opening"))!;
+    expect(visit).toMatchObject({ time: "09:00", conflictIds: [idFor("cab")] });
   }
-  expect(agendaItems(withRide, "local-traveler")[0]).toMatchObject({ conflict: false });
+  expect(agendaItems(withRide, me)[0]).toMatchObject({ conflict: false });
   const edited = saveTransport(next, next.transport[0], [
     { ...a, time: undefined },
     { ...b, time: undefined },
   ]);
-  expect(travelClock(edited, "maya").changes).toMatchObject([{ timed: false }, { timed: false }]);
-  expect(agendaItems(edited, "maya")).toHaveLength(0);
+  expect(travelClock(edited, idFor("maya")).changes).toMatchObject([{ timed: false }, { timed: false }]);
+  expect(agendaItems(edited, idFor("maya"))).toHaveLength(0);
 });
 
 test("names the field that keeps a leg from being saved", () => {
@@ -166,7 +166,7 @@ test("names the field that keeps a leg from being saved", () => {
 test("transport without times keeps its day, stays off the calendar and covers no night", () => {
   const t = trip();
   const untimed: LegPlan = {
-    ...train(t, "one", "23:00", "02:00"),
+    ...train(t, idFor("one"), "23:00", "02:00"),
     time: undefined,
     arrivalDate: "2027-04-06",
   };
@@ -176,14 +176,14 @@ test("transport without times keeps its day, stays off the calendar and covers n
   expect(agendaItems(saved)).toEqual([]);
   expect(coverage(saved)[0].status).toBe("No stay yet");
 
-  const timed = saveTransport(saved, saved.transport[0], [train(t, "one", "23:00", "29:00")]);
+  const timed = saveTransport(saved, saved.transport[0], [train(t, idFor("one"), "23:00", "29:00")]);
   expect(timed.transport).toHaveLength(1);
-  expect(agendaItems(timed).map((v) => v.id)).toEqual(["one"]);
-  expect(timed.transport[0].legs).toMatchObject([{ id: "one" }]);
+  expect(agendaItems(timed).map((v) => v.id)).toEqual([idFor("one")]);
+  expect(timed.transport[0].legs).toMatchObject([{ id: idFor("one") }]);
   expect(timed.transport[0].legs[0].pending).toBeUndefined();
   expect(coverage(timed)[0].status).toBe("In transit");
 
-  const back: LegPlan = { ...untimed, id: "two", date: "2027-04-04", arrivalDate: "2027-04-04" };
+  const back: LegPlan = { ...untimed, id: idFor("two"), date: "2027-04-04", arrivalDate: "2027-04-04" };
   expect(() => saveTransport(t, undefined, [untimed, back])).toThrow();
 });
 
@@ -191,8 +191,8 @@ test("editing one leg leaves the others, their confirmations and passengers alon
   const t = trip(true);
   const booked = { booked: true, reference: "SEAT-9" };
   const legs = [
-    { ...train(t, "one", "09:00", "10:00", ["maya"]), ...booked },
-    { ...train(t, "two", "11:00", "12:00", ["maya", "local-traveler"]), ...booked },
+    { ...train(t, idFor("one"), "09:00", "10:00", [idFor("maya")]), ...booked },
+    { ...train(t, idFor("two"), "11:00", "12:00", [idFor("maya"), me]), ...booked },
   ];
   const saved = saveTransport(t, undefined, legs);
   const next = saveTransport(saved, saved.transport[0], [{ ...legs[0], notes: "Quiet car" }, legs[1]]);

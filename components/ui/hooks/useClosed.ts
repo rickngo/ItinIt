@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 
-/** Tells work that is still running whether what started it has closed. */
 export function useClosed() {
   const closed = useRef(false);
   useEffect(() => {

@@ -40,10 +40,11 @@ export function ShareLink({
       {resetting ? (
         <div className="buttons" role="group" aria-label={"Reset " + name.toLowerCase()}>
           <span>The current link will stop working.</span>
-          <button disabled={pending} onClick={() => setResetting(false)}>
+          <button className="outline-new" disabled={pending} onClick={() => setResetting(false)}>
             Cancel
           </button>
           <button
+            className="outline-new"
             disabled={pending}
             onClick={() =>
               void run(async () => {
@@ -58,14 +59,15 @@ export function ShareLink({
         </div>
       ) : url ? (
         <div className="buttons">
-          <button disabled={pending} onClick={() => copy(url, name + " copied.")}>
+          <button className="outline-new" disabled={pending} onClick={() => copy(url, name + " copied.")}>
             <Copy size={16} />
             Copy link
           </button>
-          <button disabled={pending} onClick={() => setResetting(true)}>
+          <button className="outline-new" disabled={pending} onClick={() => setResetting(true)}>
             Reset link…
           </button>
           <button
+            className="outline-new"
             disabled={pending}
             onClick={() =>
               void run(async () => {
@@ -79,7 +81,11 @@ export function ShareLink({
         </div>
       ) : (
         <div className="buttons">
-          <button disabled={pending || url === undefined} onClick={() => void run(create)}>
+          <button
+            className="outline-new"
+            disabled={pending || url === undefined}
+            onClick={() => void run(create)}
+          >
             <Link2 size={16} />
             Create link
           </button>

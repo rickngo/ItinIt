@@ -32,6 +32,7 @@ import {
   waitFor,
   within,
 } from "./app";
+import { idFor, me } from "../ids";
 
 const wednesday = "2027-04-07";
 const visits = (name: string) => screen.queryAllByRole("button", { name: RegExp("^" + name + ",") });
@@ -408,8 +409,8 @@ test("a time typed outside separate plans asks to share, and Cancel keeps what w
 test("separate plans dragged onto others stay put, and the message offers no useless Retry", async () => {
   const twice = planSeparately(apart, {
     time: makeRange(wednesday, "18:00", "20:00", apart.timeZone),
-    forId: "Maya",
-    joining: ["Maya"],
+    forId: idFor("Maya"),
+    joining: [idFor("Maya")],
     guests: [],
     action: "fresh",
     choices: {},
@@ -453,7 +454,7 @@ test("a plan left without people goes away and gives everyone what it held", asy
   await click("Save changes", await dialog());
   await closed();
   expect((await read()).separatePlans[0]!.paths.map((p) => p.travelerIds)).toEqual([
-    ["local-traveler", "Maya"],
-    ["Kai"],
+    [me, idFor("Maya")],
+    [idFor("Kai")],
   ]);
 });

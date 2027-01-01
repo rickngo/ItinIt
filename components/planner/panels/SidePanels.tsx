@@ -10,7 +10,16 @@ import { StayPanel } from "./StayPanel";
 
 type Props = Pick<
   Planner,
-  "view" | "page" | "panels" | "openers" | "saves" | "changes" | "notices" | "library" | "interest" | "status"
+  | "view"
+  | "page"
+  | "panels"
+  | "openers"
+  | "saving"
+  | "changes"
+  | "notices"
+  | "library"
+  | "interest"
+  | "status"
 >;
 
 function OpenPanel({
@@ -18,7 +27,7 @@ function OpenPanel({
   page,
   panels,
   openers,
-  saves,
+  saving,
   changes,
   notices,
   library,
@@ -26,7 +35,7 @@ function OpenPanel({
   status,
 }: Props) {
   const { transport, panel, placed, selected, stay } = panels;
-  const shared = { view, panels, saves, status };
+  const shared = { view, panels, saving, status };
   if (selected && panel?.kind === "details")
     return (
       <SavedPanel
@@ -81,9 +90,8 @@ function OpenPanel({
   return null;
 }
 
-/** The details beside the page, of something saved and of everything new. */
 export function SidePanels({ drafts, ...props }: Props & Pick<Planner, "drafts">) {
-  const { view, panels, openers, saves, changes, library, interest } = props;
+  const { view, panels, openers, saving, changes, library, interest } = props;
   const { close, panel } = panels;
   return (
     <>
@@ -95,7 +103,7 @@ export function SidePanels({ drafts, ...props }: Props & Pick<Planner, "drafts">
           view={view}
           panels={panels}
           openers={openers}
-          saves={saves}
+          saving={saving}
           changes={changes}
           library={library}
           interest={interest}

@@ -1,5 +1,8 @@
 import { dateRange } from "../stays";
 import {
+  sameName,
+  type TravelerId,
+  byId,
   agendaItems,
   attendees,
   formatDate,
@@ -17,23 +20,21 @@ import {
 import { assignVisit, setAttendance, shareVisit } from "./attendance";
 import { mergeRecords } from "./merging";
 import { dropQuickItems } from "./records";
+import { firstOf, sure } from "../sure";
 
 export function addTravelers(trip: Trip, people: Traveler[]) {
   const t = structuredClone(trip);
   for (const person of people) {
-    if (
-      !person.name.trim() ||
-      t.travelers.some((row) => row.name.toLowerCase() === person.name.trim().toLowerCase())
-    )
+    if (!person.name.trim() || t.travelers.some((row) => sameName(row.name, person.name)))
       throw Error("Give each traveler a distinct name.");
     t.travelers.push({ ...person, name: person.name.trim() });
-    for (const separatePlans of t.separatePlans) separatePlans.paths[0]!.travelerIds.push(person.id);
+    for (const separatePlans of t.separatePlans) firstOf(separatePlans.paths).travelerIds.push(person.id);
   }
   return t;
 }
 
-export function travelerPlans(trip: Trip, id: string) {
-  const items = new Map(agendaItems(trip).map((item) => [item.id, item]));
+export function travelerPlans(trip: Trip, id: TravelerId) {
+  const items = byId(agendaItems(trip));
   const names = new Map(trip.activities.map((a) => [a.id, a.name]));
   const rows: { id: string; label: string; zone?: string; exclusive: boolean; bookings: string[] }[] = [];
   const booked = (bookings: (TimedVisit | Stay)["bookings"]) =>
@@ -44,7 +45,7 @@ export function travelerPlans(trip: Trip, id: string) {
     const { date, time, zone } = localEndpoint(visit.time.start);
     rows.push({
       id: visit.id,
-      label: [items.get(visit.id)!.title, formatDate(date), formatTime(time)].join(" · "),
+      label: [sure(items.get(visit.id)).title, formatDate(date), formatTime(time)].join(" · "),
       exclusive: !!visit.pathId && people.length === 1,
       zone,
       bookings: booked(visit.bookings),
@@ -53,10 +54,10 @@ export function travelerPlans(trip: Trip, id: string) {
   for (const idea of trip.dayIdeas) {
     const people = ideaPeople(idea);
     if (!people?.includes(id)) continue;
-    const { title, date } = items.get(idea.id)!;
+    const { title, date } = sure(items.get(idea.id));
     rows.push({
       id: idea.id,
-      label: [title, formatDate(date!), "Anytime"].join(" · "),
+      label: [title, formatDate(sure(date)), "Anytime"].join(" · "),
       exclusive: people.length === 1,
       bookings: [],
     });
@@ -99,14 +100,14 @@ export function travelerPlans(trip: Trip, id: string) {
   return rows;
 }
 
-export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linkedIds: string[]) {
+export function deleteTraveler(base: Trip, id: TravelerId, confirmed: boolean, linkedIds: TravelerId[]) {
   if (!base.travelers.some((r) => r.id === id)) throw Error("This traveler is no longer on the trip.");
   if (linkedIds.includes(id)) throw Error("Unlink this traveler first.");
   const plans = travelerPlans(base, id);
   if (!confirmed && plans.some((p) => p.bookings.length))
     throw Error("Review the confirmed bookings before deleting this traveler.");
   const remove = new Set(plans.filter((p) => p.exclusive).map((p) => p.id));
-  const without = (ids: string[]) => ids.filter((person) => person !== id);
+  const without = (ids: TravelerId[]) => ids.filter((person) => person !== id);
   const next = structuredClone(base);
   next.travelers = next.travelers.filter((t) => t.id !== id);
   next.visits = next.visits.filter((v) => !remove.has(v.id));
@@ -137,10 +138,10 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
     if (rebuilding) {
       const subset = visits.map(remaining).find((ids) => ids.length && ids.length < next.travelers.length);
       if (subset) {
-        separatePlans.paths[0]!.travelerIds = separatePlans.paths[0]!.travelerIds.filter(
+        firstOf(separatePlans.paths).travelerIds = firstOf(separatePlans.paths).travelerIds.filter(
           (i) => !subset.includes(i),
         );
-        separatePlans.paths.push({ ...emptied!, travelerIds: subset });
+        separatePlans.paths.push({ ...sure(emptied), travelerIds: subset });
       } else {
         visits.forEach(shareVisit);
         next.separatePlans = next.separatePlans.filter((s) => s !== separatePlans);
@@ -158,7 +159,7 @@ export function deleteTraveler(base: Trip, id: string, confirmed: boolean, linke
       const people = remaining(v);
       const host =
         separatePlans.paths.find((p) => p.id === v.pathId && p.travelerIds.some((i) => people.includes(i))) ??
-        pathFor(separatePlans, people[0]!)!;
+        sure(pathFor(separatePlans, firstOf(people)));
       assignVisit(next, v, separatePlans, host, people, !!v.attendance?.crossing, v.attendance?.include);
     }
   }

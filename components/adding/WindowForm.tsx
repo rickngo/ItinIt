@@ -10,6 +10,7 @@ import {
 } from "react";
 import { connectMenu } from "../ui/windows/menu";
 import { type AddWindowState, firstField } from "./useAddWindow";
+import { sure } from "@/lib/sure";
 
 function moveInList(event: KeyboardEvent<HTMLFormElement>) {
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -25,13 +26,13 @@ function moveInList(event: KeyboardEvent<HTMLFormElement>) {
 function useShownAtOnce(form: RefObject<HTMLFormElement | null>, step: string) {
   const scrim = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const disconnect = connectMenu(form.current!);
-    scrim.current!.showPopover();
-    form.current!.showPopover();
+    const disconnect = connectMenu(sure(form.current));
+    sure(scrim.current).showPopover();
+    sure(form.current).showPopover();
     return disconnect;
   }, [form]);
   useLayoutEffect(() => {
-    firstField(form.current!).focus({ preventScroll: true });
+    firstField(sure(form.current)).focus({ preventScroll: true });
   }, [form, step]);
   return scrim;
 }

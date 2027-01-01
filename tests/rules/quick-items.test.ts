@@ -1,39 +1,39 @@
 import { expect, test } from "vitest";
-import { agendaItems, clockFields, type Trip, validateTrip } from "../../lib/model";
+import { agendaItems, clockFields, type Trip, validateTrip, type VisitId } from "../../lib/model";
 import {
   applyItem,
   changeSelection,
-  deleteEntry,
+  deleteItem,
   editActivities,
   keepQuickItem,
-  moveEntry,
+  moveItem,
   personalEdit,
   removePlan,
   reverseEdit,
 } from "../../lib/planning";
 import { QUICK_ITEM } from "../../components/agenda/agendaDrag";
 import { placementPreview } from "../../components/agenda/agendaPreview";
-import { apart, lisbon, plan } from "../trips";
+import { editableItems, apart, lisbon, plan } from "../trips";
 
 const [first, second] = ["2027-05-05", "2027-05-06"];
 const quick = (trip: Trip, more = {}) => plan(trip, "Walk", first, "10:00", { itineraryOnly: true, ...more });
-const walks = (trip: Trip) => agendaItems(trip).filter((item) => item.title === "Walk");
+const walks = (trip: Trip) => editableItems(trip).filter((item) => item.title === "Walk");
 
 test("a quick item keeps its mark while it moves, and goes with its place on the itinerary", () => {
   const trip = quick(lisbon("Quick"));
   const [walk] = walks(trip);
-  const moved = moveEntry(trip, walk!.id, { date: second, time: "12:00" });
+  const moved = moveItem(trip, walk!.id, { date: second, time: "12:00" });
   const anytime = applyItem(moved, { ...walks(moved)[0]!, time: null, endTime: null, kind: "idea" });
   expect(walks(anytime)).toMatchObject([{ kind: "idea", date: second, itineraryOnly: true }]);
   for (const planned of [trip, moved, anytime]) {
-    const removed = deleteEntry(planned, walk!.id);
+    const removed = deleteItem(planned, walk!.id);
     expect([removed.activities, removed.visits, removed.dayIdeas]).toEqual([[], [], []]);
   }
 });
 
 test("undoing the removal of a quick item brings back all of it", () => {
   const trip = quick(lisbon("Quick"), { notes: "Along the river" });
-  const removed = deleteEntry(trip, walks(trip)[0]!.id);
+  const removed = deleteItem(trip, walks(trip)[0]!.id);
   const back = reverseEdit(personalEdit(trip, removed)!, removed);
   expect(walks(back)).toMatchObject([{ notes: "Along the river", itineraryOnly: true }]);
 });
@@ -55,18 +55,18 @@ test("a quick item saved as an activity stays in the lists after its visit is go
   const [walk] = walks(trip);
   const kept = keepQuickItem(trip, walk!.activityId!);
   expect(kept.visits).toEqual(trip.visits);
-  expect(deleteEntry(kept, walk!.id).activities).toMatchObject([{ name: "Walk" }]);
+  expect(deleteItem(kept, walk!.id).activities).toMatchObject([{ name: "Walk" }]);
   expect(kept.activities[0]).not.toHaveProperty("itineraryOnly");
 });
 
 test("a quick item can’t be unplanned, so it stays where others go back to the lists", () => {
   const parent = plan(lisbon("Quick"), "Alfama", first, "09:00", { endTime: "13:00", holds: true });
-  const holder = agendaItems(parent)[0]!;
+  const holder = parent.visits[0]!;
   const inside = quick(plan(parent, "Museum", first, "11:00", { parentId: holder.id }), {
     parentId: holder.id,
   });
   const emptied = applyItem(inside, {
-    ...agendaItems(inside).find((item) => item.id === holder.id)!,
+    ...editableItems(inside).find((item) => item.id === holder.id)!,
     holds: undefined,
     inside: "unplan",
   });
@@ -89,9 +89,9 @@ test("a quick item isn’t changed along with saved activities", () => {
 test("a dragged quick item says whether it fits, also inside a parent activity", () => {
   const trip = plan(lisbon("Quick"), "Alfama", first, "09:00", { endTime: "13:00", holds: true });
   const items = agendaItems(trip);
-  const at = (minute: number, parentId?: string) =>
+  const at = (minute: number, parentId?: VisitId) =>
     placementPreview(trip, items, { id: QUICK_ITEM, day: first, minute, parentId });
   expect(at(840)).toMatchObject({ range: "2:00–3:00 PM", status: "Fits" });
   expect(at(600)).toMatchObject({ conflict: true });
-  expect(at(600, items[0]!.id)).toMatchObject({ status: "Fits" });
+  expect(at(600, trip.visits[0]!.id)).toMatchObject({ status: "Fits" });
 });

@@ -3,25 +3,27 @@ import { editQuestions } from "../../lib/editQuestions";
 import {
   agendaItems,
   makeRange,
-  newRow,
   SeparatePlansWindowError,
   validateTrip,
   type Trip,
+  type ActivityId,
+  type VisitId,
 } from "../../lib/model";
 import {
   addTravelers,
   applyItem,
   changeAttendance,
-  moveEntry,
+  moveItem,
   moveSeparatePlans,
   planSeparately,
   resizeSeparatePlans,
   shareOutside,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { apart } from "../trips";
+import { editableItems, apart, exploreGion } from "../trips";
+import { idFor, me, traveler } from "../ids";
 
-const entry = (trip: Trip, title: string) => agendaItems(trip).find((item) => item.title === title)!;
+const entry = (trip: Trip, title: string) => editableItems(trip).find((item) => item.title === title)!;
 const coffee = entry(sampleTrip, "Morning coffee");
 const pottery = entry(sampleTrip, "Pottery studio visit");
 const stay = sampleTrip.stays[0];
@@ -32,12 +34,12 @@ const kinds = (base: Trip, next: Trip) => editQuestions(base, next).map((q) => q
 function separateTrip() {
   const trip = addTravelers(
     sampleTrip,
-    ["Alex", "Emi"].map((name) => ({ ...newRow(sampleTrip, name), name })),
+    ["Alex", "Emi"].map((name) => traveler(sampleTrip, name)),
   );
   return planSeparately(trip, {
     time: makeRange(monday, "09:30", "14:30", trip.timeZone),
-    forId: "Alex",
-    joining: ["Alex"],
+    forId: idFor("Alex"),
+    joining: [idFor("Alex")],
     guests: [],
     action: "copy",
     choices: { [sampleTrip.visits[2].id]: "shared" },
@@ -46,7 +48,7 @@ function separateTrip() {
 }
 
 test("moving a visit to a free time asks nothing", () => {
-  expect(kinds(sampleTrip, moveEntry(sampleTrip, coffee.id, { date: monday, time: "06:00" }))).toEqual([]);
+  expect(kinds(sampleTrip, moveItem(sampleTrip, coffee.id, { date: monday, time: "06:00" }))).toEqual([]);
 });
 
 test("changing a booked stay lists what is reserved and what is planned", () => {
@@ -67,10 +69,10 @@ test("changing a booked stay lists what is reserved and what is planned", () => 
 });
 
 test("a new traveler is checked against bookings made for everyone", () => {
-  const alone = addTravelers(sampleTrip, [{ ...newRow(sampleTrip, "Alex"), name: "Alex" }]);
+  const alone = addTravelers(sampleTrip, [traveler(sampleTrip, "Alex")]);
   expect(kinds(sampleTrip, alone)).toEqual([]);
-  const together = addTravelers(alone, [{ ...newRow(alone, "Emi"), name: "Emi" }]);
-  const [question, ...rest] = editQuestions(alone, together, { selfId: "Alex" });
+  const together = addTravelers(alone, [traveler(alone, "Emi")]);
+  const [question, ...rest] = editQuestions(alone, together, { selfId: idFor("Alex") });
   expect(rest).toEqual([]);
   expect(question).toMatchObject({ kind: "attendance" });
   expect(question.kind === "attendance" && question.bookings).toEqual([
@@ -80,7 +82,7 @@ test("a new traveler is checked against bookings made for everyone", () => {
 });
 
 test("moving a booked visit compares the reservation with the new plan", () => {
-  const next = moveEntry(sampleTrip, pottery.id, { date: wednesday, time: "16:00" });
+  const next = moveItem(sampleTrip, pottery.id, { date: wednesday, time: "16:00" });
   expect(editQuestions(sampleTrip, next)).toMatchObject([
     {
       kind: "bookings",
@@ -105,21 +107,21 @@ test("moving separate plans counts the visits they carry, and changing an edge a
 
 test("moving a parent activity counts the visits it carries, with their bookings", () => {
   const base = structuredClone(sampleTrip);
-  expect(editQuestions(base, moveEntry(base, "explore-gion", { date: monday, time: "17:00" }))).toMatchObject(
-    [{ kind: "parent", count: 1, booked: 0, changes: [] }],
-  );
+  expect(editQuestions(base, moveItem(base, exploreGion.id, { date: monday, time: "17:00" }))).toMatchObject([
+    { kind: "parent", count: 1, booked: 0, changes: [] },
+  ]);
   const walk = base.visits.find((v) => v.parentId)!;
   if (walk.plan.kind !== "activity") throw Error();
   walk.bookings = [{ activityId: walk.plan.activityId, reference: "TEST" }];
-  expect(editQuestions(base, moveEntry(base, "explore-gion", { date: monday, time: "17:00" }))).toMatchObject(
-    [{ kind: "parent", count: 1, booked: 1, changes: [{ name: "Walk through Gion" }] }],
-  );
+  expect(editQuestions(base, moveItem(base, exploreGion.id, { date: monday, time: "17:00" }))).toMatchObject([
+    { kind: "parent", count: 1, booked: 1, changes: [{ name: "Walk through Gion" }] },
+  ]);
   base.visits = base.visits.filter((v) => v !== walk);
-  expect(kinds(base, moveEntry(base, "explore-gion", { date: monday, time: "17:00" }))).toEqual([]);
+  expect(kinds(base, moveItem(base, exploreGion.id, { date: monday, time: "17:00" }))).toEqual([]);
 });
 
 test("an overlap is asked about once, after the booking", () => {
-  const onTea = moveEntry(sampleTrip, pottery.id, { date: wednesday, time: "11:00" });
+  const onTea = moveItem(sampleTrip, pottery.id, { date: wednesday, time: "11:00" });
   expect(editQuestions(sampleTrip, onTea)).toMatchObject([
     { kind: "bookings" },
     {
@@ -134,17 +136,19 @@ test("an overlap is asked about once, after the booking", () => {
 test("a visit that a traveler joins can overlap without moving", () => {
   const base = separateTrip();
   const [separatePlans] = base.separatePlans;
-  const visits = agendaItems(base).filter((item) => item.title === "Kiyomizu-dera");
+  const visits = agendaItems(base)
+    .filter((item) => item.kind === "visit")
+    .filter((item) => item.title === "Kiyomizu-dera");
   expect(visits).toHaveLength(2);
-  const [joined] = visits.filter((item) => item.kind === "visit" && item.attendeeIds.includes("Emi"));
-  const next = changeAttendance(base, separatePlans.id, joined.id, ["Alex", "Emi"]);
+  const [joined] = visits.filter((item) => item.attendeeIds.includes(idFor("Emi")));
+  const next = changeAttendance(base, separatePlans.id, joined.id, [idFor("Alex"), idFor("Emi")]);
   expect(editQuestions(base, next)).toMatchObject([{ kind: "overlap", visit: { id: joined.id } }]);
 });
 
 test("a visit outside its separate plans has its own error", () => {
   const base = separateTrip();
-  const own = agendaItems(base).find((item) => item.kind === "visit" && item.pathId)!;
-  const next = applyItem(base, { ...own, time: "18:00", endTime: "19:00" }, "Alex");
+  const own = editableItems(base).find((item) => item.kind === "visit" && item.pathId)!;
+  const next = applyItem(base, { ...own, time: "18:00", endTime: "19:00" }, idFor("Alex"));
   expect(() => validateTrip(next)).toThrow(SeparatePlansWindowError);
 });
 
@@ -156,17 +160,17 @@ test("an activity dragged out of separate plans asks before everyone gets it", (
     time: string;
   };
   expect(inside.id).toBe(entry(apart, title).id);
-  const drag = (to: { date: string; time?: string; parentId?: string }) =>
-    moveEntry(apart, inside.id, { ...to, share: true });
+  const drag = (to: { date: string; time?: string; parentId?: VisitId }) =>
+    moveItem(apart, inside.id, { ...to, share: true });
   const out = drag({ date: wednesday, time: "18:00" });
   validateTrip(out);
   expect(editQuestions(apart, out)[0]).toEqual({ kind: "share", name: title, booked: false });
-  expect(entry(out, title)).toMatchObject({ pathId: undefined, attendeeIds: ["local-traveler", "Maya"] });
+  expect(entry(out, title)).toMatchObject({ pathId: undefined, attendeeIds: [me, idFor("Maya")] });
   expect(kinds(apart, drag({ date: wednesday }))).toEqual([]);
   expect(kinds(apart, drag({ date, time }))).toEqual([]);
 
   const longer = applyItem(apart, {
-    ...agendaItems(apart).find((i) => i.id === inside.id)!,
+    ...editableItems(apart).find((i) => i.id === inside.id)!,
     endTime: "12:30",
   });
   expect(() => validateTrip(longer)).toThrow(SeparatePlansWindowError);
@@ -177,8 +181,8 @@ test("an activity dragged out of separate plans asks before everyone gets it", (
   const booked = structuredClone(apart);
   const visit = booked.visits.find((v) => v.id === inside.id)!;
   visit.bookings = [
-    { activityId: (visit.plan as { activityId: string }).activityId, ticketTime: visit.time },
+    { activityId: (visit.plan as { activityId: ActivityId }).activityId, ticketTime: visit.time },
   ];
-  const moved = moveEntry(booked, inside.id, { date: wednesday, time: "18:00", share: true });
+  const moved = moveItem(booked, inside.id, { date: wednesday, time: "18:00", share: true });
   expect(kinds(booked, moved)).toEqual(["share", "bookings"]);
 });

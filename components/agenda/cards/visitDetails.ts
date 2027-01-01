@@ -1,4 +1,5 @@
 import {
+  type ItemId,
   clocksDiffer,
   elapsedTime,
   endpointLabel,
@@ -6,6 +7,7 @@ import {
   instantAt,
   itemTitle,
   localEndpoint,
+  routeLabel,
   travelerNames,
   zoneBefore,
   zoneForClock,
@@ -20,7 +22,9 @@ import type { AgendaState } from "../useAgenda";
 
 type Item = Span["item"];
 
-function decisionLabel({ options, primaryOptionId }: Item) {
+function decisionLabel(item: Item) {
+  if (item.kind === "leg") return "";
+  const { options, primaryOptionId } = item;
   const count = options?.length ?? 0;
   if (!count) return "";
   if (!primaryOptionId) return `Undecided · ${count} option${count === 1 ? "" : "s"}`;
@@ -28,65 +32,77 @@ function decisionLabel({ options, primaryOptionId }: Item) {
 }
 
 export function placeLabel(item: Item) {
-  if (item.options?.length && !item.primaryOptionId) return "";
-  return item.route ? `${item.route.from} → ${item.route.to}` : item.location;
+  if (item.kind === "leg") return routeLabel(item.route);
+  return item.options?.length && !item.primaryOptionId ? "" : item.location;
 }
 
-function clockChangeLabel({ clock, clockChanges }: AgendaState, id: string) {
+function clockChangeLabel({ clock, clockChanges }: AgendaState, id: ItemId) {
   const change = clockChanges.find((c) => c.leg === id && !c.departs);
   const before = change && zoneBefore(clock, change);
-  return change && before !== change.zone
-    ? `Clock changes from ${zoneName(before!)} to ${zoneName(change.zone)}`
+  return before && before !== change.zone
+    ? `Clock changes from ${zoneName(before)} to ${zoneName(change.zone)}`
     : "";
 }
 
-function legDetails({ item, legSegment, endpoint }: Span, route: string, narrow: boolean) {
+function legDetails({ item, legSegment, endpoint }: Span, narrow: boolean) {
+  if (!legSegment || item.kind !== "leg") return;
   const { arrival, departure } = item;
-  if (!legSegment || !departure || !arrival) return;
-  const [from, to] = [departure, arrival].map((point) => localEndpoint(point));
-  const clocks = { from: formatTime(from!.time), to: formatTime(to!.time) };
+  const from = localEndpoint(departure);
+  const to = localEndpoint(arrival);
+  const clocks = { from: formatTime(from.time), to: formatTime(to.time) };
   const landing = endpoint === "arrival";
   return {
-    route,
+    route: routeLabel(item.route),
     departure: endpointLabel(departure),
     arrival: endpointLabel(arrival),
     start: landing ? "" : clocks.from,
     other: narrow ? "" : landing ? clocks.from + " →" : "→ " + clocks.to,
     end: landing ? clocks.to : "",
     duration: elapsedTime(departure, arrival),
-    differentClocks: departure.zone !== arrival.zone || from!.date !== to!.date,
+    differentClocks: departure.zone !== arrival.zone || from.date !== to.date,
   };
 }
 
-export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
-  const { cards, interest, labels, onEdit, overview, selfId, trip } = agenda;
-  const { clock, clockChanges } = agenda;
+const landingOf = ({ item, endpoint }: Span) =>
+  endpoint === "arrival" && item.kind === "leg" ? item.arrival : undefined;
+
+function cardClock({ clock, clockChanges }: AgendaState, span: Positioned<Span>) {
   const { item } = span;
-  const landing = span.endpoint === "arrival";
-  const shownTime =
-    landing && item.arrival ? formatTime(localEndpoint(item.arrival).time) : rangeLabel(span.start, span.end);
-  const narrow = !!agenda.settings.phone && !agenda.list && agenda.settings.days !== "1";
-  const cardZone = landing ? item.arrival?.zone : item.agendaZone;
+  const landing = landingOf(span);
+  const shownTime = landing ? formatTime(localEndpoint(landing).time) : rangeLabel(span.start, span.end);
+  const cardZone = (landing ?? { zone: item.agendaZone }).zone;
   const elsewhere =
-    !item.departure &&
+    item.kind === "visit" &&
     clocksDiffer(
       instantAt(item.date, item.time, item.agendaZone),
       item.agendaZone,
       zoneForClock(clock, item.date, item.time, item.agendaZone),
     );
-  const time = elsewhere ? shownTime + " · " + zoneName(item.agendaZone) : shownTime;
+  return {
+    time: elsewhere ? shownTime + " · " + zoneName(item.agendaZone) : shownTime,
+    zone: clockChanges.length > 0 && !elsewhere && zoneName(cardZone),
+  };
+}
+
+export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
+  const { cards, interest, labels, onEdit, overview, selfId, trip } = agenda;
+  const { item } = span;
+  const visit = item.kind === "visit" ? item : undefined;
+  const landing = landingOf(span);
+  const narrow = !!agenda.settings.phone && !agenda.list && agenda.settings.days !== "1";
+  const { time, zone } = cardClock(agenda, span);
   const clockChange = landing ? clockChangeLabel(agenda, item.id) : "";
   const title = itemTitle(item);
   const decision = decisionLabel(item);
   const location = placeLabel(item);
   const mismatch = !!item.mismatchedBookings[0]?.ticketTime;
   const bookingLabel = visitBookingLabel(item);
-  const people = item.itineraryOnly
+  const people = visit?.itineraryOnly
     ? undefined
-    : (interest?.get(item.activityId ?? "")?.map((person) => person.name) ?? []);
-  const leg = legDetails(span, item.route ? location : title, narrow);
+    : (interest?.get(visit?.activityId ?? "")?.map((person) => person.name) ?? []);
+  const leg = legDetails(span, narrow);
   const participants =
-    (item.pathId || item.unusualAttendance) && item.attendeeIds.length && onEdit
+    (visit?.pathId || item.unusualAttendance) && item.attendeeIds.length && onEdit
       ? travelerNames(trip, item.attendeeIds, selfId, labels)
       : undefined;
   const label = [
@@ -99,11 +115,11 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
     decision,
     bookingLabel,
     span.endpoint,
-    clockChanges.length > 0 && !elsewhere && cardZone && zoneName(cardZone),
+    zone,
     clockChange,
     item.conflict && "Time conflict",
     item.unusualAttendance && item.attendeeIds.length && item.attendeeIds.length + " attending",
-    item.crossing && "Crosses separate plans",
+    visit?.crossing && "Crosses separate plans",
     cards.style === "Custom" && cards.interest && !!people?.length && "Interested: " + people.join(", "),
   ]
     .filter(Boolean)
@@ -119,7 +135,7 @@ export function visitDetails(agenda: AgendaState, span: Positioned<Span>) {
     participants: item.unusualAttendance && !overview ? participants : undefined,
     attending: item.unusualAttendance && !overview ? item.attendeeIds.length : undefined,
     leg,
-    landing,
+    landing: !!landing,
     label,
   };
 }

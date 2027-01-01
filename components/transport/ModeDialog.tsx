@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { newRow, type SavedMode, type Trip, usualModes } from "@/lib/model";
+import { newRow, sameName, type SavedMode, type Trip, usualModes } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
 import { subcategories } from "../ui/marks/itemIcons";
 import { useTask } from "../ui/hooks/useTask";
@@ -20,8 +20,7 @@ export default function ModeDialog({
   const [remove, confirm] = useState(false);
   const submit = () =>
     run(async () => {
-      const name = value.name.trim().toLowerCase();
-      if (!remove && usualModes.some((usual) => usual.name.toLowerCase() === name))
+      if (!remove && usualModes.some((usual) => sameName(usual.name, value.name)))
         throw Error("This mode is already available.");
       await save(value, remove);
       close();
@@ -92,10 +91,10 @@ export default function ModeDialog({
               Delete mode
             </button>
           )}
-          <button type="button" onClick={close}>
+          <button className="outline-new" type="button" onClick={close}>
             Cancel
           </button>
-          <button className={remove ? "confirm-delete" : "primary"} disabled={busy}>
+          <button className={remove ? "danger confirm-delete" : "primary"} disabled={busy}>
             {remove ? "Delete" : "Save transport mode"}
           </button>
         </footer>

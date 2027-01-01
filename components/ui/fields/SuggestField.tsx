@@ -12,10 +12,11 @@ import {
 } from "react";
 import { ChevronDown } from "lucide-react";
 import { HelpMark } from "../marks/HelpMark";
+import { PressArea } from "../PressArea";
 import { RequiredLabel } from "./RequiredLabel";
 import { hasAnchors, scrollIntoView, showPopover } from "../hooks/drawn";
 
-export type Suggestion = { id: string; text: ReactNode; note?: string };
+export type Suggestion<Id extends string = string> = { id: Id; text: ReactNode; note?: string };
 
 function useReplaceable(
   input: RefObject<HTMLInputElement | null>,
@@ -28,7 +29,7 @@ function useReplaceable(
   }, [input, typed, replaceable, value]);
 }
 
-export function SuggestField({
+export function SuggestField<Id extends string>({
   label,
   help,
   value,
@@ -49,7 +50,7 @@ export function SuggestField({
   label: string;
   help?: string;
   value: string;
-  options: Suggestion[];
+  options: Suggestion<Id>[];
   field?: string;
   empty?: string;
   dropdown?: boolean;
@@ -61,12 +62,12 @@ export function SuggestField({
   > & {
     "data-autofocus"?: boolean;
   };
-  whole?: { best?: Suggestion };
+  whole?: { best?: Suggestion<Id> };
   onOpen?: () => void;
   onLeave?: () => void;
   onEnter?: () => void;
   onType: (value: string) => void;
-  onPick: (id: string) => void;
+  onPick: (id: Id) => void;
 }) {
   const id = useId();
   const listId = `${id}-options`;
@@ -85,7 +86,7 @@ export function SuggestField({
     setOpen(true);
     setActive(-1);
   }
-  function pick(option: Suggestion) {
+  function pick(option: Suggestion<Id>) {
     typed.current = true;
     onPick(option.id);
     setOpen(false);
@@ -168,19 +169,19 @@ export function SuggestField({
         >
           {!options.length && <li role="presentation">{empty}</li>}
           {options.map((option, index) => (
-            // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- The field follows the arrow keys and Enter.
-            <li
+            <PressArea
+              as="li"
               key={option.id}
               id={`${listId}-${index}`}
               role="option"
               ref={index === active ? scrollIntoView : undefined}
               aria-selected={index === active}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => pick(option)}
+              onPress={() => pick(option)}
             >
               {option.text}
               {option.note && <small>{option.note}</small>}
-            </li>
+            </PressArea>
           ))}
         </ul>
       )}

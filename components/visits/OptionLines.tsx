@@ -2,19 +2,29 @@
 
 import { type ReactNode, useState } from "react";
 import { BadgeCheck, CircleCheck, CircleDashed, Shuffle } from "lucide-react";
-import { endpointLabel, type ItemDraft, newId, savedActivities, type Trip } from "@/lib/model";
+import {
+  type ActivityId,
+  endpointLabel,
+  type ItemDraft,
+  newId,
+  savedActivities,
+  type Trip,
+} from "@/lib/model";
 import { addOption, bookingFor, chooseOption, dropOption, optionBookings } from "@/lib/planning";
 import type { ActivityDetails } from "../library/activityDetails";
 import { AddressLine, ActivityNotesLine, TypeLine, WebsiteLine } from "../library/ActivityLines";
 import { usePlacePick } from "../library/usePlacePick";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ChoiceList } from "../ui/fields/ChoiceList";
-import { BackLine, DetailAction, DetailLine, ListHeading } from "../ui/windows/DetailLine";
+import { BackLine, DetailLine } from "../ui/windows/DetailLine";
+import { DetailAction } from "../ui/windows/DetailAction";
+import { LineHeading } from "../ui/windows/LineHeading";
 import { EditWindow } from "../ui/windows/EditWindow";
 import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import type { VisitLinesProps } from "./VisitLines";
 import type { VisitFormProps } from "./useVisitForm";
 import { BookingWindow } from "./VisitWindows";
+import { sure } from "@/lib/sure";
 
 type FormProps = VisitFormProps & { close: () => void };
 
@@ -22,7 +32,7 @@ export function OptionList({ form, ...props }: VisitLinesProps & { form: FormPro
   const { act, disabled, item, openOption, placed, renderInterest, trip, window } = props;
   const booked = optionBookings(item);
   const mismatched = placed?.kind === "visit" ? placed.mismatchedBookings : [];
-  const note = (id: string) =>
+  const note = (id: ActivityId) =>
     mismatched.some((b) => b.activityId === id) ? (
       <small className="booking-warning">Check booking time</small>
     ) : (
@@ -30,7 +40,7 @@ export function OptionList({ form, ...props }: VisitLinesProps & { form: FormPro
     );
   return (
     <>
-      <ListHeading
+      <LineHeading
         words="Options"
         add={{
           label: "Add an option",
@@ -40,10 +50,10 @@ export function OptionList({ form, ...props }: VisitLinesProps & { form: FormPro
         }}
       >
         {window.name === "options" && <AddOptionWindow {...form} />}
-      </ListHeading>
+      </LineHeading>
       <ChoiceList
         label="Options"
-        rows={item.options!.map(({ id, title }) => ({
+        rows={sure(item.options).map(({ id, title }) => ({
           id,
           name: title,
           note: note(id),
@@ -65,12 +75,12 @@ export function OptionLines({
   ...props
 }: Omit<VisitLinesProps, "details"> & {
   form: FormProps;
-  option: string;
+  option: ActivityId;
   details?: ActivityDetails;
 }) {
   const { act, disabled, item, openOption, placed, renderInterest, trip, window } = props;
-  const options = item.options!;
-  const { title } = options.find((o) => o.id === option)!;
+  const options = sure(item.options);
+  const { title } = sure(options.find((o) => o.id === option));
   const chosen = item.primaryOptionId === option;
   const own = bookingFor(item, option);
   const mismatch =
@@ -150,7 +160,7 @@ export function AddOptionWindow({ initial: item, trip, onSave, close }: FormProp
       {
         ...next,
         title: item.options ? item.title : title.trim() || "Choosing a plan",
-        category: next.options!.length === 1 && saved ? saved.kind : next.category,
+        category: sure(next.options).length === 1 && saved ? saved.kind : next.category,
       },
       trip,
     );

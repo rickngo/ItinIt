@@ -22,7 +22,8 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 ## Deciding what to do
 
 - **Time and effort never decide,** including deadlines, the trip date or how much work something takes. Choose the best solution, even if it means rewriting something.
-- **Fix bad code in the files you’re changing.** Tell Rick about anything bigger, and add it to the [backlog](docs/backlog.md).
+- **Fix every code smell when you find it,** and never leave it for later. Judge it by its design, not by whether it is slow or has caused a bug. Leave one only if the claim is wrong or Rick decided it, and tell Rick which and why. If it is outside the task at hand, make it its own piece of work.
+- **Ask Rick before fixing a code smell that an earlier note left alone.**
 - **Rick picks between real design options** before anything is built.
 - **Leave open product choices visible.** Ask, or put them in the backlog.
 
@@ -40,7 +41,7 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 - **One job per file.** Split a file or function when it starts doing a second thing.
 - **Reuse before writing.** Look for a component, hook or rule that already does it, and extend that.
 - **Remove what you replace.** Old code, styles and tests go in the same change.
-- **No comments by default.** Use clear names, and a test where one can catch the mistake. Comment only to warn about something the code can’t show.
+- **No comments.** Use clear names, types and tests instead, and never use a comment to excuse a problem or workaround: fix its cause. The only exception is a cause outside our code, such as a browser bug, written as `// Outside: …`. The linter refuses the rest. Tell Rick about each new one.
 - **Fix causes,** and ask Rick before any workaround.
 - **Tell Rick about each new exception to a lint rule,** with its reason in one plain sentence. If the same reason keeps coming up, suggest changing the rule.
 
@@ -60,11 +61,11 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 ## Release workflow
 
 1. When a change is finished, commit it and push it straight to `codex/beta` without asking. This is Rick’s explicit permission for cloud sessions too, even when a session is assigned its own branch. It does not cover `main`. If you were asked only to review or suggest, report first and change nothing.
-2. Run the related tests while working, and [all checks](README.md#verify-changes) once before pushing. Test only in Chrome, and in Safari’s engine only when Rick asks. Commit only the files that belong to the change. The repository is public, so keep credentials and personal travel details out of it, also out of examples and screenshots.
-3. Several sessions push to this branch. Fetch and merge the latest `origin/codex/beta` before pushing, and again if the push is rejected. Never force-push.
+2. Run the related tests while working, and [all checks](README.md#verify-changes) once before pushing. Test only in Chrome, and in Safari’s engine only when Rick asks. Look through your own change for code smells: hooks or functions doing several jobs, copied code, the same fact stored twice, links between tables without an index, and silenced lint rules. Commit only the files that belong to the change. The repository is public, so keep credentials and personal travel details out of it, also out of examples and screenshots.
+3. Several sessions push to this branch. Fetch and merge the latest `origin/codex/beta` before pushing, and again if the push is rejected. Never force-push. While a pull request to `main` is open, hold your push, because it would join that release.
 4. After the push, `git rev-list --left-right --count HEAD...origin/codex/beta` shows `0 0` when GitHub has the commit. Check that the GitHub checks pass on it. A newer push cancels them. If that happens, check the run on the newest commit instead.
 5. Check the change on the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/) once it serves that commit, or say that you couldn’t. Give Rick the link and the commit.
-6. **Production always needs Rick’s explicit approval, each time.** Vercel deploys every push to `main`, so this covers pushes, merges, and deployments or promotions in Vercel. Approval covers only the revision Rick reviewed. If it changes, repeat the checks and ask again.
+6. **Production always needs Rick’s explicit approval, each time.** A release is a [pull request](docs/releases.md#releasing) from `codex/beta` to `main`, which Rick approves by merging it. Never push to `main`, or merge that pull request yourself. Deployments and promotions in Vercel need the same approval. Approval covers only the revision Rick reviewed. If it changes, repeat the checks and ask again.
 
 ## Impeccable
 

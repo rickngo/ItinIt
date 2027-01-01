@@ -1,4 +1,4 @@
-import type { ItemDraft } from "@/lib/model";
+import { type VisitId, type ItemDraft, sameName } from "@/lib/model";
 import { blankItem } from "../ui/items";
 
 export const usualQuickItems = [
@@ -11,9 +11,8 @@ export const usualQuickItems = [
 export const named = (item: ItemDraft, title: string): ItemDraft => ({
   ...item,
   title,
-  suggestedDuration: usualQuickItems.find(({ name }) => name.toLowerCase() === title.trim().toLowerCase())
-    ?.minutes,
+  suggestedDuration: usualQuickItems.find(({ name }) => sameName(name, title))?.minutes,
 });
 
-export const quickItem = (day: string, time?: string, name = "", parentId?: string): ItemDraft =>
+export const quickItem = (day: string, time?: string, name = "", parentId?: VisitId): ItemDraft =>
   named({ ...blankItem(day, time ?? null, "activity"), endTime: null, itineraryOnly: true, parentId }, name);

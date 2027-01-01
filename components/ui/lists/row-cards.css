@@ -1,0 +1,123 @@
+.idea-card,
+.trip-row {
+  display: grid;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 54px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.idea-card[draggable="true"] {
+  cursor: grab;
+}
+.idea-card[draggable="true"]:active {
+  cursor: grabbing;
+}
+.idea-card strong,
+.trip-row strong {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 680;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+#planning-sidebar .idea-card strong {
+  font-weight: 500;
+}
+.idea-card small,
+.trip-row small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.26;
+  overflow-wrap: anywhere;
+}
+#planning-sidebar .idea-card small {
+  color: var(--warm-muted);
+}
+.idea-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.interest-row .idea-card {
+  height: 100%;
+  padding-right: 49px;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  #planning-sidebar .idea-card small {
+    font-size: 0.75rem;
+    margin-top: 3px;
+  }
+  .planner .idea-card strong {
+    font: var(--place);
+    letter-spacing: -0.01em;
+  }
+}
+
+.trip-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.idea-card:hover,
+.trip-row:hover {
+  border-color: var(--action);
+  background: var(--selected);
+}
+.view-list .idea-card {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+.activity-table > details .idea-card {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.full .view-list .idea-card {
+  grid-template-columns: 30px minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
+.interest-row:has(.interest-stack) .idea-card {
+  padding-right: 104px;
+}
+.full.activity-library .view-list .idea-card {
+  grid-template-columns: 30px minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+}
+#planning-sidebar .view-list .idea-card {
+  padding-block: 9px;
+  padding-left: 2px;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px;
+  background: transparent;
+  color: var(--warm-ink);
+}
+#planning-sidebar .view-list .idea-card:hover {
+  background: var(--selected);
+}
+@media (max-width: 650px) {
+  .full .view-list .idea-card {
+    grid-template-columns: 26px minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+  .full.activity-library .view-list .idea-card {
+    grid-template-columns: 26px minmax(0, 1.45fr) repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  #planning-sidebar .interest-row .idea-card {
+    grid-row: 1 / -1;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 9px 0;
+    border: 0;
+    background: transparent;
+    position: relative;
+  }
+}

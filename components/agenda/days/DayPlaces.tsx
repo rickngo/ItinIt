@@ -1,13 +1,17 @@
 import type { CSSProperties } from "react";
 import { ChevronDown } from "lucide-react";
 import {
+  type ItemId,
   areaLabel,
   type AgendaItem,
   dateOf,
   dayOf,
   itemTitle,
   localEndpoint,
+  isTimed,
+  type LegItem,
   type PlacedActivity,
+  routeLabel,
   timeMinutes,
   clockLabel,
 } from "@/lib/model";
@@ -15,23 +19,24 @@ import { dayName } from "../../ui/dayName";
 import { visitBookingLabel } from "../cards/AgendaCard";
 import { useDayWindow } from "../scrolling/useDayWindow";
 
-export function undecided(item: PlacedActivity) {
+export type DayPlan = PlacedActivity | LegItem;
+
+export function undecided(item: DayPlan) {
   return item.kind === "visit" && !!item.options?.length && !item.primaryOptionId;
 }
 
 export function dayPlaces(items: AgendaItem[]) {
-  const byDay = new Map<string, PlacedActivity[]>();
+  const byDay = new Map<string, DayPlan[]>();
   for (const plan of items) {
-    if (plan.kind !== "visit" && (plan.kind !== "idea" || plan.parentId)) continue;
-    const item =
-      plan.kind === "visit" && plan.departure ? { ...plan, ...localEndpoint(plan.departure) } : plan;
+    if (plan.kind === "stay" || (plan.kind === "idea" && plan.parentId)) continue;
+    const item = plan.kind === "leg" ? { ...plan, ...localEndpoint(plan.departure) } : plan;
     const day = dayOf(plan);
     const rows = byDay.get(day) ?? [];
     rows.push(item);
     byDay.set(day, rows);
   }
   for (const [day, rows] of byDay) {
-    const minute = ({ date, time }: PlacedActivity) =>
+    const minute = ({ date, time }: DayPlan) =>
       time ? timeMinutes(time) + (date > dateOf(day) ? 1440 : 0) : Infinity;
     rows.sort((a, b) => minute(a) - minute(b));
   }
@@ -46,8 +51,8 @@ export function DayPlaces({
 }: {
   day: string;
   names: string[];
-  plans: PlacedActivity[];
-  edit?: (id: string) => void;
+  plans: DayPlan[];
+  edit?: (id: ItemId) => void;
 }) {
   const others = names.length - 1;
 
@@ -123,11 +128,11 @@ export function DayPlaces({
                     <small>
                       {undecided(item)
                         ? "Undecided"
-                        : item.category === "transport"
-                          ? item.location
+                        : item.kind === "leg"
+                          ? routeLabel(item.route)
                           : areaLabel(item.region, item.subRegion)}
                     </small>
-                    {item.kind === "visit" && item.booked && (
+                    {isTimed(item) && item.booked && (
                       <small className={item.mismatchedBookings.length ? "booking-warning" : undefined}>
                         {visitBookingLabel(item)}
                       </small>

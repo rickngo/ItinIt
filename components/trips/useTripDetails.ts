@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isCalendarDate, type Trip } from "@/lib/model";
+import { sameName, isCalendarDate, type Trip } from "@/lib/model";
 import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
 import { message } from "../ui/message";
 
@@ -13,7 +13,7 @@ function placeProblem(title: string, destination: string, start: string, end: st
 function zoneProblem(zone: string) {
   if (isTimeZone(zone)) return "";
   if (!zone) return "Choose the main time zone.";
-  const listed = timeZoneNames().some((name) => name.toLowerCase() === zone.toLowerCase());
+  const listed = timeZoneNames().some((name) => sameName(name, zone));
   return listed
     ? `This browser cannot use ${zone}. Choose a different time zone.`
     : "Choose a valid time zone.";

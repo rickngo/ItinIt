@@ -1,6 +1,7 @@
 "use client";
 
 import { endpointLabel } from "@/lib/model";
+import { BookingWarning } from "../ui/marks/BookingWarning";
 import { ClockTimes } from "./TimeFields";
 import { TicketFields, TicketSummary } from "./TicketTimes";
 import type { VisitFormState } from "./useVisitForm";
@@ -27,12 +28,7 @@ export function BookingFields({ form }: { form: VisitFormState }) {
       </label>
       {booked && !initial.time && <ClockTimes form={form} />}
       {booked && <TicketTimes form={form} />}
-      {initial.booked && !booked && (
-        <small className="booking-warning">
-          Removes the original booking
-          {initial.bookingReference ? " · " + initial.bookingReference : ""} from this trip only.
-        </small>
-      )}
+      {initial.booked && !booked && <BookingWarning reference={initial.bookingReference} />}
     </>
   );
 }

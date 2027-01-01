@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { agendaItems, type Trip } from "../lib/model";
-import { applyItem, moveEntry } from "../lib/planning";
+import { applyItem, moveItem } from "../lib/planning";
 import { change, failNextSave, hourTop, open, read, test, write } from "./app";
 import { plan } from "./trips";
 
@@ -75,7 +75,7 @@ test("only what a friend changed lights up, and an own change of name or length 
   await start(page);
   const trip = await read(page);
   const picnic = find(trip, "Picnic by the canal");
-  let next = moveEntry(trip, picnic.id, { date: "2027-04-08", time: "14:30" });
+  let next = moveItem(trip, picnic.id, { date: "2027-04-08", time: "14:30" });
   next = applyItem(next, { ...find(next, "Morning coffee"), endTime: "09:30" } as never);
   next = plan(next, "Matcha tasting", "2027-04-07", "12:15");
   await write(page, next);

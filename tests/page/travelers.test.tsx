@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Trip, makeRange, newRow } from "../../lib/model";
+import { type Trip, makeRange } from "../../lib/model";
 import { addTravelers, planSeparately } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { email, invite, row as stored, rpc, uid } from "../cloudFixture";
@@ -32,10 +32,10 @@ import {
   waitFor,
   within,
 } from "./app";
+import { idFor, me, traveler } from "../ids";
+import { createTrip, changeTraveler } from "../saving";
 
-// Everybody here signs in as Alex Morgan, so that is the name a free traveler is matched with.
 let owner: number;
-const kai = () => "member-" + uid(owner);
 
 async function invited(
   names = ["Alexis", "Alex", "Amy"],
@@ -45,11 +45,12 @@ async function invited(
   await signIn();
   owner = person.n + 500_000;
   const trip = copyTrip(sampleTrip);
-  const add = (id: string, name: string) => ({ ...newRow(trip, id), name });
   person.id = trip.id;
-  person.trip = change(addTravelers(trip, [add(kai(), "Kai"), ...names.map((name) => add(name, name))]));
+  person.trip = change(
+    addTravelers(trip, [traveler(trip, "Kai", me), ...names.map((name) => traveler(trip, name))]),
+  );
   await rpc(owner, "save_name", "Kai", "", "", 0);
-  await rpc(owner, "save_trip", person.trip, null);
+  await createTrip(owner, person.trip);
   await before();
   await invite(owner, trip.id, person.n);
 }
@@ -84,14 +85,14 @@ test("joining suggests your own name and offers only free travelers, and Decide 
   await manage();
   await click("This is me", await group("Alex"));
   await viewing("Alex");
-  expect(await self()).toBe("Alex");
+  expect(await self()).toBe(idFor("Alex"));
   expect((await mine()).trip).toEqual(before.trip);
 });
 
 test("switching to another traveler asks first, moves no plan and can be undone by unlinking", async () => {
   await invited();
   await stored(person.n, person.id);
-  await rpc(person.n, "change_traveler", person.id, 1, "claim", "Alex");
+  await changeTraveler(person.n, person.id, 1, "claim", idFor("Alex"));
   const before = await mine();
   await arrive();
   await viewAs("Amy");
@@ -100,13 +101,13 @@ test("switching to another traveler asks first, moves no plan and can be undone 
   expect(within(await group("Alex")).queryByRole("button", { name: "Delete traveler" })).toBeNull();
   await click("Switch to Alexis", await group("Alexis"));
   await click("Cancel");
-  expect(await self()).toBe("Alex");
+  expect(await self()).toBe(idFor("Alex"));
   await click("Switch to Alexis", await group("Alexis"));
   await click("Switch to Alexis");
   await viewing("Alex M.");
   expect((await button("Undo")).hasAttribute("disabled")).toBe(true);
   expect((await mine()).trip).toEqual(before.trip);
-  expect(await self()).toBe("Alexis");
+  expect(await self()).toBe(idFor("Alexis"));
   await manage();
   await click("Unlink account", await group("Alexis"));
   await click("Unlink account", await dialog("Unlink account?"));
@@ -117,19 +118,19 @@ test("switching to another traveler asks first, moves no plan and can be undone 
 test("a switch that a friend beat you to keeps your link and shows theirs", async () => {
   await invited();
   await stored(person.n, person.id);
-  await rpc(person.n, "change_traveler", person.id, 1, "claim", "Alex");
+  await changeTraveler(person.n, person.id, 1, "claim", idFor("Alex"));
   await arrive();
   await manage();
   await click("Switch to Alexis", await group("Alexis"));
   const friend = person.n + 600_000;
   await invite(owner, person.id, friend);
   await stored(friend, person.id);
-  await rpc(friend, "change_traveler", person.id, 2, "claim", "Alexis");
+  await changeTraveler(friend, person.id, 2, "claim", idFor("Alexis"));
   await click("Switch to Alexis");
   await says(alert, "changed");
   await says(() => group("Alexis"), "Account linked");
   await says(() => group("Alex"), "Your account");
-  expect(await self()).toBe("Alex");
+  expect(await self()).toBe(idFor("Alex"));
 });
 
 test("a new traveler joins once, and keeps their name through a failed save", async () => {
@@ -156,7 +157,7 @@ test("a name that has an account can't join as somebody new", async () => {
   const friend = person.n + 600_000;
   await invite(owner, person.id, friend);
   await stored(friend, person.id);
-  await rpc(friend, "change_traveler", person.id, 1, "claim", "Alexis");
+  await changeTraveler(friend, person.id, 1, "claim", idFor("Alexis"));
   await arrive();
   await click("I’m a new traveler");
   await fill("Your name", "Alexis");
@@ -207,8 +208,8 @@ test("without free travelers you join at once, and can choose to only help", asy
 const planApart = (trip: Trip) =>
   planSeparately(trip, {
     time: makeRange(trip.startDate, "10:00", "14:00", trip.timeZone),
-    forId: kai(),
-    joining: [kai()],
+    forId: me,
+    joining: [me],
     guests: [],
     action: "fresh",
     choices: {},
@@ -226,7 +227,7 @@ test("somebody added at once is asked who they go with, and a failed save keeps 
     const amy = person.n + 600_000;
     await invite(owner, person.id, amy);
     await stored(amy, person.id);
-    await rpc(amy, "change_traveler", person.id, 1, "claim", "Amy");
+    await changeTraveler(amy, person.id, 1, "claim", idFor("Amy"));
   });
   await arrive();
   await company();
@@ -246,7 +247,7 @@ test("somebody added at once is asked who they go with, and a failed save keeps 
   expect(((await field(/^Kai/)) as HTMLInputElement).checked).toBe(true);
   await click("Done");
   await closed();
-  expect(await goingWith()).toEqual([kai()]);
+  expect(await goingWith()).toEqual([me]);
   await arrive();
   await saved();
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -263,14 +264,14 @@ test("a new traveler is asked who they go with, and closing keeps the original p
   await company();
   await user.keyboard("{Escape}");
   await closed();
-  expect(await goingWith()).toEqual(["Amy"]);
+  expect(await goingWith()).toEqual([idFor("Amy")]);
 });
 
 test("the owner reviews both sides of a corrected link, and a stale review changes nothing", async () => {
   await open(
     addTravelers(sampleTrip, [
-      { ...newRow(sampleTrip, "local-traveler"), name: "Kai" },
-      ...["Alexis", "Alex", "Amy"].map((name) => ({ ...newRow(sampleTrip, name), name })),
+      traveler(sampleTrip, "Kai", me),
+      ...["Alexis", "Alex", "Amy"].map((name) => traveler(sampleTrip, name)),
     ]),
   );
   const [first, second] = [person.n + 500_000, person.n + 600_000];
@@ -279,8 +280,8 @@ test("the owner reviews both sides of a corrected link, and a stale review chang
     await stored(n, person.id);
   }
   const revision = async () => (await mine()).revision;
-  await rpc(first, "change_traveler", person.id, await revision(), "claim", "Alex");
-  await rpc(second, "change_traveler", person.id, await revision(), "claim", "Alexis");
+  await changeTraveler(first, person.id, await revision(), "claim", idFor("Alex"));
+  await changeTraveler(second, person.id, await revision(), "claim", idFor("Alexis"));
   const linked = async (n: number) => (await stored(n, person.id)).access.selfId;
   const before = await read();
   await manage();
@@ -297,10 +298,10 @@ test("the owner reviews both sides of a corrected link, and a stale review chang
   await click("Confirm changes");
   await says(alert, "Not saved");
   await focused(await button("Confirm changes"));
-  expect([await linked(first), await linked(second)]).toEqual(["Alex", "Alexis"]);
+  expect([await linked(first), await linked(second)]).toEqual([idFor("Alex"), idFor("Alexis")]);
   await click("Confirm changes");
   await closed();
-  expect([await linked(first), await linked(second)]).toEqual(["Alexis", null]);
+  expect([await linked(first), await linked(second)]).toEqual([idFor("Alexis"), null]);
   expect(await read()).toEqual(before);
   expect((await button("Undo")).hasAttribute("disabled")).toBe(true);
 
@@ -308,23 +309,18 @@ test("the owner reviews both sides of a corrected link, and a stale review chang
   await click("Link an account");
   await select("Traveler", "Amy");
   await select("Trip member", uid(second));
-  await rpc(first, "change_traveler", person.id, await revision(), "unlink", "Alexis");
+  await changeTraveler(first, person.id, await revision(), "unlink", idFor("Alexis"));
   await click("Link account");
   await says(alert, "changed");
   expect([await linked(first), await linked(second)]).toEqual([null, null]);
 });
 
 test("the owner can unlink somebody, who stays an editor", async () => {
-  await open(
-    addTravelers(sampleTrip, [
-      { ...newRow(sampleTrip, "local-traveler"), name: "Kai" },
-      { ...newRow(sampleTrip, "Sam"), name: "Sam" },
-    ]),
-  );
+  await open(addTravelers(sampleTrip, [traveler(sampleTrip, "Kai", me), traveler(sampleTrip, "Sam")]));
   const friend = person.n + 500_000;
   await invite(person.n, person.id, friend);
   await stored(friend, person.id);
-  await rpc(friend, "change_traveler", person.id, (await mine()).revision, "claim", "Sam");
+  await changeTraveler(friend, person.id, (await mine()).revision, "claim", idFor("Sam"));
   await waitFor(() => screen.getByRole("button", { name: /^Viewing/ }));
   await load();
   await manage();
@@ -342,11 +338,9 @@ test("the owner can unlink somebody, who stays an editor", async () => {
 });
 
 test("deleting a traveler names their bookings, and a stale review starts over", async () => {
-  const people = ["Amy", "Rin"].map((name) => ({ ...newRow(sampleTrip, name), name }));
-  const trip = structuredClone(
-    addTravelers(sampleTrip, [{ ...newRow(sampleTrip, "local-traveler"), name: "Kai" }, ...people]),
-  );
-  trip.stays[0]!.travelerIds = ["Amy"];
+  const people = ["Amy", "Rin"].map((name) => traveler(sampleTrip, name));
+  const trip = structuredClone(addTravelers(sampleTrip, [traveler(sampleTrip, "Kai", me), ...people]));
+  trip.stays[0]!.travelerIds = [idFor("Amy")];
   trip.stays[0]!.bookings[0]!.reference = "HOTEL";
   await open(trip);
   const review = async () => {
@@ -377,21 +371,15 @@ test("deleting a traveler names their bookings, and a stale review starts over",
 
 test("a view link calls separate groups A and B, and shows each its own day", async () => {
   await open(
-    planSeparately(
-      addTravelers(sampleTrip, [
-        { ...newRow(sampleTrip, "local-traveler"), name: "Kai" },
-        { ...newRow(sampleTrip, "Amy"), name: "Amy" },
-      ]),
-      {
-        time: makeRange(sampleTrip.startDate, "10:00", "14:00", sampleTrip.timeZone),
-        joining: ["Amy"],
-        forId: "Amy",
-        guests: [],
-        choices: {},
-        action: "fresh",
-        keepBookings: true,
-      },
-    ),
+    planSeparately(addTravelers(sampleTrip, [traveler(sampleTrip, "Kai", me), traveler(sampleTrip, "Amy")]), {
+      time: makeRange(sampleTrip.startDate, "10:00", "14:00", sampleTrip.timeZone),
+      joining: [idFor("Amy")],
+      forId: idFor("Amy"),
+      guests: [],
+      choices: {},
+      action: "fresh",
+      keepBookings: true,
+    }),
   );
   await visitLink((await rpc(person.n, "change_view_link", person.id, "create"))!);
   const temple = () => screen.queryAllByText("Kiyomizu-dera").length;

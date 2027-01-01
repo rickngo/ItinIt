@@ -11,6 +11,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Travelers decide what moves.** Never rearrange the day or later days automatically, even when a gap shrinks or plans overlap. Show the overlap and let people keep it.
 - **ItinIt never changes a real reservation.** Moving or removing a booked plan asks first, always, and keeps the original date and time. Copies carry no booking.
 - **Nothing gets lost.** What somebody typed survives a failed save, a closed panel and a friend's edit. Undo covers only your own changes in the open page.
+- **A failed save takes back only the edits that build on it.** An unrelated edit made just after is still saved, because undoing it on screen had no reason.
 - **Desktop first for planning, the phone for the trip itself.** The phone is for checking what comes next, finding the way and small changes. It has [its own layout](../DESIGN.md#phones).
 - **What works today stays** unless Rick agrees to remove it.
 - **Lists start sorted from A to Z, and light or dark follows the device,** until somebody chooses otherwise, so that nothing depends on the order things were saved.
@@ -25,6 +26,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 - **The trip opens on the itinerary,** with days side by side and time from top to bottom, so openings can be compared.
 - **Auto changes the number of days, not their width.** Big screens show more days instead of wider ones.
+- **The calendar grows with the browser’s text size.** Hours get taller and days wider, so Auto shows fewer of them. Otherwise names and times are cut off for those who need larger text most.
 - **The menu's place depends only on the window's width,** so opening a panel never moves it or the calendar.
 - **A stay that isn’t for everyone shows how many people it is for,** and their names open over it. Circles there took the room of the stay’s name. With Everyone chosen, a line also says who has no stay yet.
 - **The Stay row is divided by day,** with check-in and checkout marked, however many stays there are. No bar across several days.
@@ -35,7 +37,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **A day is named after where you are.** The regions of its activities come first, then your stay’s, then the city where transport brings you, which stays on the days after. A layover doesn’t count, and a day in the air has no name. It never says “Day plan”, which told nobody anything. Of two days with one date, the second shows its time zone only when no place is known.
 - **The calendar opens at the planning hours,** and scrolls up to the start of the day. One flight just after midnight used to push the whole day down behind hours of blank space. Earlier plans stand in a row of their own right above the hours, with their time, so that a flight in the night is never missed. Rick chose it over an arrow that floats over the calendar. The row is there only when some day has an earlier plan, and is closed to one line a day until opened.
 - **Whenever planning hours or any plan on the trip pass midnight, each day runs from that end hour to the same hour the next morning,** such as 2 AM to 2 AM for 7 AM–2 AM or for a flight home over the date line that leaves after midnight. After-midnight plans stand under the evening before and overnight plans carry on across midnight into those rows; Rick chose to keep those after-midnight plans in the next day’s Earlier row too so they are never missed. Using the same cutoff across every day keeps flights and late plans consistent even when Planning hours still end at midnight. Desktop List view follows the same cutoff so Grid and List agree, while Whole trip on a phone stays midnight to midnight. On the first day of the trip, a plan before that hour stays on the first day and the grid scrolls up to 12 AM rather than adding a day before the trip.
-- **The calendar never scrolls by itself while somebody plans,** also not to the current time.
+- **The calendar never scrolls by itself while somebody plans,** also not to the current time. Holding something at its edge is asking for it, whether that is a plan, new transport or separate plans.
 - **A stop after midnight belongs to the evening before.**
 - **Right-clicking a plan opens a small menu** with Edit, Move to day, Duplicate, Plan separately, Add options and Remove, each only where its panel offers it. Free time offers what can be added there. Directions and Shift time are left out to keep it short. It never opens by touch, because holding a card lifts it, and Ctrl-click on a Mac still selects. Rows in the sidebar and on the Activities, Stays and Transport pages have it too. Day headers don’t, because a click does the main thing there. Trips and travelers don’t, because a slip would cost too much.
 - **View settings belong to the person and the device.** They never change what friends see.
@@ -63,6 +65,27 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Bookings can be pasted from a traveler’s own AI,** from the bottom of Add transport and Add stay. ItinIt gives the prompt and reads the reply, so it needs no AI of its own and gets no booking documents. One reply can hold several stays and transport. Nothing is added before a review, and what the booking doesn’t say stays empty instead of being guessed.
 - **A pasted time stays as the booking shows it.** The airport or city gives the time zone, and an unknown place asks for it.
 - **Adding many activities at once stays out of the way.** One name at a time is the main way.
+
+## Map
+
+Planned with Rick, not built yet.
+
+- **The map shows where things are,** so that people see whether a day zigzags and which saved ideas are near it. During the trip it shows the day’s stops. Directions open in Google Maps, because ItinIt doesn’t need to do everything.
+- **It opens beside the calendar and on the Activities page,** where **Map** is a third choice after List and Cards. In both places it stays closed until somebody opens it. On a phone, One day has a button that shows that day’s stops full screen.
+- **It shows the visits and stays of the days in view,** and saved activities without a day in a quieter style.
+- **Beside the calendar, people choose how many days the map shows:** all days on screen, one day or two days. Each day has its own color and numbered stops. All days shows when two days go to the same area, and one or two days keep the pins from crowding.
+- **A thin straight line joins the stops of a day in order,** without routes or travel times. The line is enough to show a zigzag.
+- **A pin opens the same details panel** as the activity does anywhere else, so there is nothing new to learn.
+- **Typing a name or address suggests real places,** but choosing one is optional and typing by hand always works. What is typed there goes to Google.
+- **Choosing a place fills in its name, address, region and subregion** in the usual fields, where people can change them, and they are saved with the trip. Google’s terms don’t clearly allow saving a name or address that comes from a place search. Rick chose it knowing that, because a planner has to show its plans, also offline. Ratings, photos and opening hours are never saved.
+- **An address typed by hand gets a pin when there is one clear match.** Everything without a pin is listed under **Not on the map**, so that nothing goes missing unnoticed.
+- **Google provides both the map and the places,** because finding the right restaurant matters most, and its places may not be shown on another company’s map. Open data, from OpenStreetMap and Overture, was considered: it may be saved freely and had 16 of the 17 places Rick had saved, but many duplicates of big sights, some far from the real one.
+- **The map must never cost money.** The live site has its own Google key with daily limits below the free amount. Beta uses Google’s free Maps Demo Key, which has no card behind it and is only for testing, so beta can’t cost money or use up live’s share. Each person has a daily limit in ItinIt too, so that nobody uses up everyone’s share. At a limit the map or the suggestions stop until the next day, and everything else keeps working.
+- **ItinIt asks Google as little as it can.** Suggestions wait for three letters and a pause in typing. A place is looked up once when it is chosen, and a typed address again only after it changes. Positions may be kept for 30 days and are then refreshed only when somebody opens the map. The map loads only when it is opened and stays loaded while people switch days.
+- **ItinIt counts its own requests to Google too,** per day and kind, without what people searched for, and stops shortly before Google’s limit. Google’s charts and emails are the second check: Rick gets an email when a day comes close to its limit, and when Google records any cost.
+- **The map looks like ItinIt, not like Google Maps.** It has one quiet light style and one dark style for all themes, without Google’s place icons and buttons, so that people’s own places stand out. The pins and buttons are ours and follow the theme.
+- **A Google Maps list comes in as a file** from Google Takeout, which people choose themselves. Names aren’t pasted. People check the matches before anything is added.
+- **The view link has no map.** Family can already read the schedule and where the group stays.
 
 ## Stays
 
@@ -139,6 +162,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## Sites and services
 
+- **Every ID is a UUID, also in the database, and says nothing about what it belongs to.** A traveler’s ID used to hold their account’s ID, although a table already says who is linked to whom.
 - **Send feedback is an icon in the header,** a speech bubble with an exclamation mark, and a line in the phone’s menu, so that friends find it when something goes wrong. It fits ideas as well as bugs.
 - **Feedback is one text box and a picture of the page,** which the app takes. Nothing can be uploaded. What is open stays open behind it, so that the picture can show what is wrong there.
 - **An AI reads the feedback for Rick,** so the app has no list of reports, and nobody can read them through it. Each report keeps a status and a comment, to see what became of it.
@@ -147,6 +171,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **The free Supabase plan for now.** Accepted risks: a project pauses after a week without activity, and Supabase makes no backups.
 - **Google's sign-in screen names the Supabase address.** Changing that needs a custom domain. Tell friends to expect it.
 - **Each kind of record has its own table,** with a column for each detail and no blocks of mixed data, so that the database itself guards values and links. A shared table with blocks was less code, but that is no reason to keep it.
+- **The live site is released through a pull request** from `codex/beta` to `main`, which Rick approves by merging, so that everything going out is in one place and each release leaves a record. Beta takes direct pushes: nobody else reviews the code, so a pull request would only wait, and beta’s data can be reset.
 - **A release converts all saved data at once,** and the app and the database know only the new form. Code that supports two forms makes both harder to change, and a few minutes without the live site are fine.
 - **Beta’s data can be deleted at any time,** and copies kept offline on devices never hold back a change, because neither is the only copy of a real trip.
 - **An app from before a change to saved trips has to reload.** Otherwise it could save a trip without the new details.
@@ -154,4 +179,5 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **Browser tests only where a browser is needed,** and every test proves a line in the [requirements](test-requirements.md).
 - **Browsers from spring 2024 and later work:** Safari 17.5, Chrome 123 and Firefox 125. One that can’t place a window beside its button opens it in the middle of the screen, because a friend may bring an older phone.
 - **A sent link shows the sunrise from the app’s header** and nothing about the trip, because anybody in the chat can see it.
+- **The code has no comments,** except for a cause outside it. AI writes all of it, and tends to explain away a workaround in a comment instead of fixing it.
 - **Tests run in Chrome.** Safari’s engine is checked now and then instead of on every push, because it takes too much time.

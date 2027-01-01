@@ -1,5 +1,6 @@
+import type { AccountId } from "@/lib/model";
 import { type ReactNode, useState } from "react";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../ui/attempt";
 import { type Closed, CloudConflictError, type CloudTrip, removeDamagedPlans } from "@/lib/cloud";
 import type { Design } from "@/lib/accountSettings";
 import type { DamagedPlan } from "@/lib/planning";
@@ -7,6 +8,7 @@ import { RemoveDialog } from "../ui/windows/RemoveDialog";
 import { DetailRows } from "./DetailRows";
 import { TripToRead } from "./TripToRead";
 import type { TripsStore } from "./useTrips";
+import { sure } from "@/lib/sure";
 
 export type Trouble = NonNullable<CloudTrip["trouble"]>;
 
@@ -49,7 +51,6 @@ function RemovePlans({
       async () => {
         const saved = await removeDamagedPlans(cloudTrip, plans);
         store.wrote(saved);
-        store.setTrips((trips) => trips.map((t) => (t.trip.id === saved.trip.id ? saved : t)));
       },
       {
         failed: async (e) => {
@@ -62,7 +63,7 @@ function RemovePlans({
   }
   return (
     <RemoveDialog
-      name={others.length ? plans.length + " damaged plans" : only!.title}
+      name={others.length ? plans.length + " damaged plans" : sure(only).title}
       busy={false}
       close={close}
       remove={remove}
@@ -95,7 +96,7 @@ export function DamagedTrip({
 }: {
   cloudTrip: CloudTrip;
   trouble: Trouble;
-  account: string;
+  account: AccountId;
   design: Design;
   store: TripsStore;
   openTrips: () => void;

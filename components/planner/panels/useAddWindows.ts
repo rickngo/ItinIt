@@ -59,7 +59,6 @@ export function useAddWindows() {
       if (!closing.current) show({ ...pressed.current, editor });
       closing.current = false;
     },
-    /** Opens again in the same place, at what was pasted. */
     reopen: (closed: ShownWindow) => show({ ...closed, pasting: true }),
     close: () => show(undefined),
   };

@@ -1,5 +1,8 @@
 import { useMemo, useReducer } from "react";
 import {
+  type ItemId,
+  type TravelerId,
+  byId,
   agendaItems,
   attendees,
   itemTitle,
@@ -19,9 +22,10 @@ import {
   type SeparatePlansDraft,
   type SeparatePlansStart,
 } from "./separatePlansDraft";
+import { sure } from "@/lib/sure";
 
 export type SeparatePlansFormProps = SeparatePlansStart & {
-  selfId?: string;
+  selfId?: TravelerId;
   busy: boolean;
   onSave: (next: Trip, notice: string) => Promise<void>;
   onCancel: () => void;
@@ -36,7 +40,7 @@ function period(trip: Trip, { start, end }: SeparatePlansDraft) {
     };
     if (Date.parse(time.start.instant) < Date.parse(time.end.instant)) return time;
   } catch {
-    /* Incomplete inputs and skipped hours have no preview. */
+    return undefined;
   }
 }
 
@@ -51,7 +55,7 @@ export function useSeparatePlansForm(props: SeparatePlansFormProps) {
     ...trip.travelers.map((p) => ({ ...p, name: labels.get(p.id) ?? p.name })),
     ...draft.guests,
   ];
-  const items = useMemo(() => new Map(agendaItems(trip).map((i) => [i.id, i])), [trip]);
+  const items = useMemo(() => byId(agendaItems(trip)), [trip]);
   const saving = (next: () => Trip, notice: string) => async () => {
     if (busy) return;
     fill({ error: "" });
@@ -78,8 +82,8 @@ export function useSeparatePlansForm(props: SeparatePlansFormProps) {
     people,
     mine: viewer.id === selfId,
     viewerName: labels.get(viewer.id) ?? viewer.name,
-    label: (id: string) => itemTitle(items.get(id)!),
-    names: (ids: string[]) => travelerNames({ ...trip, travelers: people }, ids, selfId),
+    label: (id: ItemId) => itemTitle(sure(items.get(id))),
+    names: (ids: TravelerId[]) => travelerNames({ ...trip, travelers: people }, ids, selfId),
     saving,
   };
 }

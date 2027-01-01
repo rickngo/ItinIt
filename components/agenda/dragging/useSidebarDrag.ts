@@ -1,10 +1,16 @@
 import type { DragEvent } from "react";
 import { useTouchOnly } from "../../ui/hooks/useMedia";
-import { endActivityDrag, TRANSPORT_DRAG_TYPE, startActivityDrag, startDraftDrag } from "../agendaDrag";
+import {
+  type DraggedId,
+  endActivityDrag,
+  TRANSPORT_DRAG_TYPE,
+  startActivityDrag,
+  startDraftDrag,
+} from "../agendaDrag";
 
 export function useSidebarDrag(kind: "activity" | "transport") {
   const touchOnly = useTouchOnly();
-  return (id: string, enabled: boolean) => ({
+  return (id: DraggedId, enabled: boolean) => ({
     draggable: enabled && !touchOnly,
     "data-lift": enabled ? kind : undefined,
     "data-lift-id": enabled ? id : undefined,

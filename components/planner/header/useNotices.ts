@@ -45,7 +45,6 @@ export function useNotices(closed: ClosedTrip[]) {
   }
   const forget = (subject: string) => wait(waiting.current.filter((f) => f.subject !== subject));
 
-  /** With a subject, a newer edit of the same thing takes the place of the failed one. */
   function report(what: string, e: unknown, retry?: Retry, subject?: string) {
     const text = "Couldn’t " + what + ".";
     if (!retry || isFinal(e)) return setNotice(text + " " + why(e));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { SharedPlan, TravelClock, Trip } from "@/lib/model";
+import { asId, type SharedPlan, type TravelClock, type Trip } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
 import { designColors } from "../ui/marks/CategoryColors";
@@ -20,7 +20,7 @@ export default function SharedAgenda({
   const [selection, select] = useState<Record<string, number>>({});
   const hidden = new Set<string>();
   const separatePlans = plans.map(({ time, groups }, i) => {
-    const id = "period-" + i;
+    const id = asId("period-" + i);
     const visible = new Set(groups[selection[id] ?? 0]);
     for (const group of groups) for (const visit of group) if (!visible.has(visit)) hidden.add(visit);
     return {
@@ -30,7 +30,7 @@ export default function SharedAgenda({
       revision: 1,
       title: "Separate plans",
       paths: groups.map((_, j) => ({
-        id: id + "-" + j,
+        id: asId(id + "-" + j),
         name: "Group " + (j < 26 ? String.fromCharCode(65 + j) : j + 1),
         travelerIds: [],
       })),
@@ -44,7 +44,7 @@ export default function SharedAgenda({
       aside={
         <>
           View only{" "}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Loads the planner with its own styles, in their own order. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- The planner keeps its own addresses, which Next.js would not follow. */}
           <a className="wordmark" href="/">
             ItinIt
           </a>

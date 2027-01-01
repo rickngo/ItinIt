@@ -1,4 +1,7 @@
 import {
+  sameName,
+  type AnyId,
+  asId,
   decodeTrip,
   emptyTrip,
   makeRange,
@@ -11,9 +14,10 @@ import {
   validateTrip,
 } from "./model";
 import { addTravelers, planSeparately } from "./planning";
+import { firstOf, sure } from "./sure";
 
 export const sampleTrip = emptyTrip({
-  id: "b7ab7fb3-46bb-4099-966d-dd915124d10d",
+  id: asId("b7ab7fb3-46bb-4099-966d-dd915124d10d"),
   title: "Kyoto in Spring",
   destination: "Kyoto, Japan",
   startDate: "2027-04-05",
@@ -21,7 +25,7 @@ export const sampleTrip = emptyTrip({
   timeZone: "Asia/Tokyo",
 });
 
-const row = (id: string) => newRow(sampleTrip, id);
+const row = (id: AnyId) => newRow(sampleTrip, id);
 const at = (day: string, start: string, end: string) => makeRange(day, start, end, sampleTrip.timeZone);
 
 type Place = [
@@ -34,12 +38,11 @@ type Place = [
 ];
 
 let count = 0;
-const nextId = () => "182be7a6-a07c-4891-a731-" + String(++count).padStart(12, "0");
+const nextId = () => asId("182be7a6-a07c-4891-a731-" + String(++count).padStart(12, "0"));
 
 function save([name, kind, subcategory, address, region, subRegion]: Place) {
-  const id = nextId();
   const activity: SavedActivity = {
-    ...row("activity-" + id),
+    ...row(nextId()),
     name,
     kind,
     ...(subcategory && { subcategory }),
@@ -50,13 +53,13 @@ function save([name, kind, subcategory, address, region, subRegion]: Place) {
     notes: "",
   };
   sampleTrip.activities.push(activity);
-  return { id, activityId: activity.id };
+  return activity.id;
 }
 
 function visit(day: string, start: string, end: string, place: Place, booked = false) {
-  const { id, activityId } = save(place);
+  const activityId = save(place);
   const plan: TimedVisit = {
-    ...row(id),
+    ...row(nextId()),
     time: at(day, start, end),
     notes: "",
     bookings: booked ? [{ activityId }] : [],
@@ -67,10 +70,9 @@ function visit(day: string, start: string, end: string, place: Place, booked = f
 }
 
 function ride(day: string, start: string, end: string, route: Route) {
-  const id = nextId();
   sampleTrip.transport.push({
-    ...row("transport-" + id),
-    legs: [{ id, type: "Train", route, time: at(day, start, end) }],
+    ...row(nextId()),
+    legs: [{ id: nextId(), type: "Train", route, time: at(day, start, end) }],
   });
 }
 
@@ -161,10 +163,10 @@ ride("2027-04-10", "10:30", "12:00", { from: "Kyoto Station", to: "Kansai Airpor
 
 const placeToStay = save(["Hana House", "stay", "Guesthouse", "Higashiyama", "Kyoto", "Higashiyama"]);
 sampleTrip.stays.push({
-  ...row(placeToStay.id),
-  options: [{ activityId: placeToStay.activityId }],
-  primaryActivityId: placeToStay.activityId,
-  bookings: [{ activityId: placeToStay.activityId }],
+  ...row(nextId()),
+  options: [{ activityId: placeToStay }],
+  primaryActivityId: placeToStay,
+  bookings: [{ activityId: placeToStay }],
   notes: "",
   checkIn: "2027-04-05",
   checkOut: "2027-04-10",
@@ -179,8 +181,8 @@ const bookshops = save([
   "Downtown",
 ]);
 sampleTrip.dayIdeas.push({
-  ...row(bookshops.id),
-  activityId: bookshops.activityId,
+  ...row(nextId()),
+  activityId: bookshops,
   order: 0,
   placement: { kind: "day", date: "2027-04-08" },
 });
@@ -189,34 +191,35 @@ save(["Evening on the Kamo River", "activity", "Outdoors", "Kamogawa", "Kyoto", 
 const parfait = save(["Matcha parfait", "food", "Café", "Gion", "Kyoto", "Gion"]);
 save(["Kyoto Railway Museum", "activity", "Museum", "Shimogyo", "Kyoto", "Shimogyo"]);
 
-sampleTrip.activities.push({
-  ...row("activity-explore-gion"),
+const gionWalk: SavedActivity = {
+  ...row(nextId()),
   name: "Explore Gion",
   kind: "activity",
   subcategory: "Sightseeing",
   region: "Kyoto",
   subRegion: "Gion",
-});
-sampleTrip.visits.push({
-  ...row("explore-gion"),
+};
+sampleTrip.activities.push(gionWalk);
+const exploreGion: TimedVisit = {
+  ...row(nextId()),
   holds: true,
-  plan: { kind: "activity", activityId: "activity-explore-gion" },
+  plan: { kind: "activity", activityId: gionWalk.id },
   time: at("2027-04-05", "15:00", "18:00"),
   bookings: [],
-});
-gion.parentId = "explore-gion";
+};
+sampleTrip.visits.push(exploreGion);
+gion.parentId = exploreGion.id;
 sampleTrip.dayIdeas.push({
-  ...row("idea-matcha"),
-  activityId: parfait.activityId,
-  placement: { kind: "parent", parentId: "explore-gion" },
+  ...row(nextId()),
+  activityId: parfait,
+  placement: { kind: "parent", parentId: exploreGion.id },
   order: 0,
 });
 
-function withCompany(trip: Trip, you: { id: string; name: string }) {
+function withCompany(trip: Trip, you: string) {
   const added = (name: string) => ({ ...newRow(trip), name });
-  // The `member-` ID links this traveler to the account on the trip's first save.
-  const self = { ...added(you.name), id: "member-" + you.id };
-  const friend = added(you.name.toLowerCase() === "maya" ? "Alex" : "Maya");
+  const self = added(you);
+  const friend = added(sameName(you, "Maya") ? "Alex" : "Maya");
   const time = (start: string, end: string) => makeRange("2027-04-08", start, end, trip.timeZone);
   const next = planSeparately(addTravelers(trip, [self, friend]), {
     time: time("09:00", "13:00"),
@@ -227,8 +230,8 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     keepBookings: true,
     choices: {},
   });
-  const path = next.separatePlans[0]!.paths[1]!;
-  const museum = next.activities.find((a) => a.name === "Kyoto Railway Museum")!;
+  const path = sure(firstOf(next.separatePlans).paths[1]);
+  const museum = sure(next.activities.find((a) => a.name === "Kyoto Railway Museum"));
   const ramen: SavedActivity = {
     ...newRow(next),
     name: "Ramen by the station",
@@ -255,10 +258,10 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     });
   }
   validateTrip(next);
-  return next;
+  return { trip: next, self: self.id };
 }
 
-export function newSampleTrip(you: { id: string; name: string }): Trip {
+export function newSampleTrip(you: string) {
   const copy = decodeTrip(JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId())));
   return withCompany(copy, you);
 }

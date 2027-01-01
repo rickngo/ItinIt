@@ -12,11 +12,13 @@
 .trip-steps > [inert] {
   visibility: hidden;
 }
+
 .trip-step-count {
   align-self: center;
   color: var(--muted);
   font-size: 0.8125rem;
 }
+
 .trip-step-help {
   display: grid;
   gap: 10px;

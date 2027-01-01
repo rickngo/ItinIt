@@ -1,7 +1,16 @@
 "use client";
 
 import { type ReactNode, useRef } from "react";
-import { type AgendaItem, type Transport, transportFor, savedActivities, type Trip } from "@/lib/model";
+import {
+  type ItemId,
+  type ActivityId,
+  type TravelerId,
+  type AgendaItem,
+  type Transport,
+  transportFor,
+  savedActivities,
+  type Trip,
+} from "@/lib/model";
 import { AddWindow } from "../adding/AddWindow";
 import { TransportItems } from "../transport/TransportItems";
 import { transportRow } from "../transport/transportRows";
@@ -17,7 +26,7 @@ import { menuRef } from "../ui/windows/menu";
 import type { Palette } from "../ui/marks/CategoryColors";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
-import type { Interest } from "./ActivityInterest";
+import type { Interest } from "./useActivityInterest";
 import { activityRows, matches, sortChoices } from "./activityRows";
 import { placeToStayFacets, placeToStayFits } from "./placeToStayFilters";
 import { type LibraryMemory, type SavedSection, useLibraryView } from "./libraryMemory";
@@ -103,14 +112,14 @@ export function Sidebar({
   trip: Trip;
   items: AgendaItem[];
   section: SavedSection | "all";
-  travelerId: string;
+  travelerId: TravelerId;
   memory: Memory<LibraryMemory>;
   typePicker: ReactNode;
   actions: ActivityActions;
   colors: Palette;
   interest: Interest;
   disabled: boolean;
-  onEdit: (id: string) => void;
+  onEdit: (id: ItemId) => void;
   onQuick: () => void;
   onAddPlaceToStay: () => void;
   onAddStay: () => void;
@@ -144,10 +153,10 @@ export function Sidebar({
     details: actions.details,
     edit: onEdit,
     schedule: actions.schedule,
-    toggle: (id: string) => void interest.toggle(id),
+    toggle: (id: ActivityId) => void interest.toggle(id),
   });
   const list = useRef<HTMLDivElement>(null);
-  useFar(list, ".library-entry", lists);
+  useFar(list, ".library-item", lists);
   const line = (row: LibraryRow, occurrence?: Occurrence) => (
     <SidebarRow
       key={occurrence?.id ?? row.a.id}

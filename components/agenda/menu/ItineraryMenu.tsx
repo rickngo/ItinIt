@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CircleDot, MapPinPlus, Trash2 } from "lucide-react";
 import { itemTitle, minuteTime } from "@/lib/model";
 import { AddWindow } from "../../adding/AddWindow";
+import type { Selection } from "../../selection/selection";
 import { verbs } from "../../selection/SelectionBar";
 import { MenuRow } from "../../ui/lists/MenuRow";
 import { SeparatePlansIcon, TrainPlus } from "../../ui/marks/toolIcons";
@@ -16,13 +17,16 @@ import type { MenuTarget } from "./useItineraryMenu";
 type TargetOf<K extends MenuTarget["kind"]> = Extract<MenuTarget, { kind: K }>;
 type Props<Target> = { agenda: BoardState; target: Target; choose: Choose };
 
-function SelectedRows({ agenda, choose }: Omit<Props<never>, "target">) {
-  const { selection } = agenda;
+function SelectedRows({
+  agenda,
+  selection,
+  choose,
+}: Omit<Props<never>, "target"> & { selection: Selection }) {
   return (
     <>
-      <TaskRows {...agenda} ids={selection!.ids} choose={choose} tasks={["move", "duplicate"]} />
+      <TaskRows {...agenda} ids={selection.ids} choose={choose} tasks={["move", "duplicate"]} />
       <hr />
-      <MenuRow icon={Trash2} words={verbs.remove} danger choose={choose(() => selection!.open("remove"))} />
+      <MenuRow icon={Trash2} words={verbs.remove} danger choose={choose(() => selection.open("remove"))} />
     </>
   );
 }
@@ -68,7 +72,7 @@ function rowsOf(agenda: BoardState, target: MenuTarget, choose: Choose): [string
   if (selection?.active && selection.ids.includes(target.id))
     return [
       selection.ids.length + " selected",
-      <SelectedRows key="selected" agenda={agenda} choose={choose} />,
+      <SelectedRows key="selected" agenda={agenda} selection={selection} choose={choose} />,
     ];
   if (target.kind === "separatePlans")
     return [

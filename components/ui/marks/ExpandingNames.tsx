@@ -1,3 +1,4 @@
+import { type TravelerId, asId } from "@/lib/model";
 import { type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { useTooltip } from "../hooks/useTooltip";
 
@@ -6,11 +7,7 @@ export function matchType(name: HTMLElement, panel: HTMLElement) {
   Object.assign(panel.style, { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing });
 }
 
-/**
- * Opens over a card whose name is cut off, or that says how many people it is for.
- * Only visual: each card needs an accessible name with the full text.
- */
-export function useExpandingCardNames(person: (id: string) => ReactNode) {
+export function useExpandingCardNames(person: (id: TravelerId) => ReactNode) {
   const element = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [shown, show] = useState({ name: "", people: "" });
@@ -18,7 +15,7 @@ export function useExpandingCardNames(person: (id: string) => ReactNode) {
   useTooltip(element, panel, !!shown.name, close, "over", shown.name + shown.people);
 
   const card = (target: EventTarget | null) =>
-    target instanceof Element ? target.closest<HTMLElement>("[data-ag-entry], [data-people]") : null;
+    target instanceof Element ? target.closest<HTMLElement>("[data-ag-item], [data-people]") : null;
   function expand(target: EventTarget | null) {
     const people = card(target)?.dataset.people ?? "";
     const label = card(target)?.querySelector<HTMLElement>("[data-name]");
@@ -59,7 +56,7 @@ export function useExpandingCardNames(person: (id: string) => ReactNode) {
             .filter(Boolean)
             .map((id) => (
               <li key={id} className="expanding-person">
-                {person(id)}
+                {person(asId(id))}
               </li>
             ))}
         </ul>

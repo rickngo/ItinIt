@@ -2,13 +2,15 @@ import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { copyTrip } from "../trips";
 import { database, invite, uid } from "../cloudFixture";
+import { createTrip } from "../saving";
+import { me } from "../ids";
 
 test("deleting an account hands shared trips over and erases the rest", async () => {
   const db = await database();
   const [shared, alone, joined] = [1, 2, 3].map(() => copyTrip(sampleTrip));
-  await db.rpc(1, "save_trip", shared!, null);
-  await db.rpc(1, "save_trip", alone!, null);
-  await db.rpc(3, "save_trip", joined!, null);
+  await createTrip(1, shared!, db.rpc);
+  await createTrip(1, alone!, db.rpc);
+  await createTrip(3, joined!, db.rpc);
   for (const n of [2, 3]) await invite(1, shared!.id, n, db.rpc);
   await invite(3, joined!.id, 1, db.rpc);
   for (const n of [1, 2, 3]) await db.rpc(n, "load_trips");
@@ -31,7 +33,7 @@ test("deleting an account hands shared trips over and erases the rest", async ()
   expect(after.trip.visits).toEqual(before.trip.visits);
   expect(after.trip.travelers).toEqual(before.trip.travelers);
   expect(after.access.selfId).toBe(mine);
-  expect(after.access.linkedIds).not.toContain("member-" + uid(1));
+  expect(after.access.linkedIds).not.toContain(me);
   expect(after.members!.map((m) => m.id)).toEqual([2, 3].map(uid));
   expect(await db.rpc(2, "view_link", shared!.id)).toBe(link);
   expect((await find(3, shared!.id))!.role).toBe("editor");
@@ -46,9 +48,9 @@ test("deleting an account hands shared trips over and erases the rest", async ()
 test("only people on a shared trip can load a photo", async () => {
   const db = await database();
   const trip = copyTrip(sampleTrip);
-  await db.rpc(1, "save_trip", trip, null);
+  await createTrip(1, trip, db.rpc);
   await invite(1, trip.id, 2, db.rpc);
-  await db.rpc(3, "save_trip", copyTrip(sampleTrip), null);
+  await createTrip(3, copyTrip(sampleTrip), db.rpc);
   await db.rpc(2, "load_trips");
   await db.signals();
   const photo = "data:image/jpeg;base64,/9j/4AAQ";

@@ -3,10 +3,12 @@
   padding: 10px;
   border-top: 1px solid var(--line);
 }
-.add-footer > .primary {
-  justify-content: center;
-  width: 100%;
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .add-window > .add-footer {
+    padding: 12px 16px;
+  }
 }
+
 .paste-reply {
   gap: 16px;
   padding-top: 4px;
@@ -17,23 +19,12 @@
   font-size: 0.8125rem;
   font-weight: 650;
 }
-.add-window .paste-reply > label {
-  flex: 1;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 6px;
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .paste-reply button {
+    min-height: 44px;
+  }
 }
-.form.paste-reply textarea {
-  height: 100%;
-  min-height: 0;
-  font-size: 0.75rem;
-  resize: none;
-}
-.add-fields:has(~ .add-footer) > .type-picker {
-  flex: none;
-}
-.add-window > .add-back + .add-saved {
-  margin-top: 4px;
-}
+
 .found-bookings {
   margin-bottom: 0;
   list-style: none;
@@ -50,6 +41,13 @@
   align-items: center;
   padding-inline: 8px 4px;
 }
+
+.add-window .paste-reply > label {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+}
+
 .found-bookings input {
   width: 17px;
   height: 17px;
@@ -74,11 +72,6 @@
 .found-bookings button:hover {
   background: var(--selected);
 }
-.found-bookings .library-swatch {
-  width: 16px;
-  height: 16px;
-  background: transparent;
-}
 .found-bookings button > svg {
   color: var(--muted);
 }
@@ -93,18 +86,7 @@
   color: var(--muted);
   font-size: 0.75rem;
 }
-.found-bookings .found-problem {
-  color: var(--alert);
-  font-weight: 600;
-}
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
-  .add-window > .add-footer {
-    padding: 12px 16px;
-  }
-  .add-footer > .primary,
-  .paste-reply button {
-    min-height: 44px;
-  }
   .found-bookings label {
     padding-inline: 12px 8px;
   }
@@ -112,4 +94,9 @@
     min-height: 60px;
     font-size: 0.875rem;
   }
+}
+
+.found-bookings .found-problem {
+  color: var(--alert);
+  font-weight: 600;
 }

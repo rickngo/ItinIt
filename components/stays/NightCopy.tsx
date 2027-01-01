@@ -1,11 +1,19 @@
 import type { ReactNode } from "react";
 import { CalendarDays, Columns2, LogIn, LogOut } from "lucide-react";
 import { quoteAmounts, sameDates } from "@/lib/stays";
-import { differentStayDates, type Stay, sameName, stayStatus, type Trip, leadPlaceToStay } from "@/lib/model";
+import {
+  type ActivityId,
+  differentStayDates,
+  type Stay,
+  sameName,
+  stayStatus,
+  type Trip,
+  leadPlaceToStay,
+} from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
 
 export function stayTitle(trip: Trip, stay: Stay) {
-  const placeToStay = (id: string) => trip.activities.find((a) => a.id === id);
+  const placeToStay = (id: ActivityId) => trip.activities.find((a) => a.id === id);
   const property = placeToStay(leadPlaceToStay(stay));
   const area = property?.region;
   if (!!stay.primaryActivityId) return { title: property?.name, area };

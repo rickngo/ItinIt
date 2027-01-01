@@ -1,9 +1,8 @@
 import { expect, test } from "vitest";
-import { agendaItems, emptyTrip, makeRange, newId, newRow, type Trip } from "../../lib/model";
+import { agendaItems, emptyTrip, makeRange, newId, type Trip } from "../../lib/model";
 import { addTravelers, applyItem, planSeparately } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { rpc } from "../cloudFixture";
-import { apart } from "../trips";
+import { editableItems, apart } from "../trips";
 import {
   button,
   card,
@@ -32,11 +31,13 @@ import {
   within,
   write,
 } from "./app";
+import { me, traveler } from "../ids";
+import { createTrip } from "../saving";
 
 const [monday, wednesday] = ["2027-04-05", "2027-04-07"];
 const [coffee, temple, lunch] = sampleTrip.visits;
 const pottery = sampleTrip.visits.find((v) => v.bookings.length)!;
-const at = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id)!;
+const at = (trip: Trip, id: string) => editableItems(trip).find((i) => i.id === id)!;
 const time = async (id: string) => at(await read(), id).time;
 const alert = async () => within(await dialog()).queryByRole("alert");
 
@@ -127,7 +128,7 @@ test("Undo leaves a friend's work alone, and a step it blocks can be skipped", a
 test("history belongs to one trip, and starts empty after a reload", async () => {
   await open();
   const second = emptyTrip({ ...sampleTrip, id: newId(), title: "Second trip" });
-  await rpc(person.n, "save_trip", second, null);
+  await createTrip(person.n, second);
   await reload();
   await shift("Morning coffee");
   await click(sampleTrip.title + " · My trips");
@@ -249,15 +250,12 @@ test("a friend's edit to a selected plan during the review stops the whole chang
 });
 
 test("selecting separate plans takes every group's visits, and says so", async () => {
-  const people = ["Alex", "Emi", "Leo"].map((name, i) => ({
-    ...newRow(sampleTrip, i ? name : "local-traveler"),
-    name,
-  }));
+  const people = ["Alex", "Emi", "Leo"].map((name, i) => traveler(sampleTrip, name, i ? undefined : me));
   await open(
     planSeparately(addTravelers(sampleTrip, people), {
       time: makeRange(monday, "09:30", "14:30", sampleTrip.timeZone),
-      forId: "local-traveler",
-      joining: ["local-traveler"],
+      forId: me,
+      joining: [me],
       guests: [],
       action: "copy",
       choices: { [lunch!.id]: "shared" },

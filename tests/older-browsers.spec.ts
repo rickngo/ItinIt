@@ -3,7 +3,6 @@ import { line, open, test } from "./app";
 
 test.use({ reducedMotion: "reduce" });
 
-/** Takes CSS anchor positioning away, which browsers from before 2026 may lack. */
 async function withoutAnchors(page: Page) {
   await page.addInitScript(() => {
     const supports = CSS.supports.bind(CSS);

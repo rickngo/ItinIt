@@ -13,6 +13,9 @@ import {
   Users,
 } from "lucide-react";
 import {
+  type ItemId,
+  type ActivityId,
+  type TravelerId,
   endpointLabel,
   fitsSeparatePlans,
   type ItemDraft,
@@ -26,7 +29,9 @@ import type { ActivityDetails } from "../library/activityDetails";
 import { type ActivityWindow, AddressLine, TypeLine, WebsiteLine } from "../library/ActivityLines";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
-import { DetailAction, DetailLine, type OpenWindow, RemoveLine } from "../ui/windows/DetailLine";
+import { DetailAction, RemoveLine } from "../ui/windows/DetailAction";
+import { DetailLine } from "../ui/windows/DetailLine";
+import type { OpenWindow } from "../ui/windows/useOpenWindow";
 import { NotesLine } from "../ui/windows/NotesLine";
 import { SeparatePlansIcon } from "../ui/marks/toolIcons";
 import { AnytimeAttendingLine, OwnAttendance } from "./AnytimeAttending";
@@ -38,6 +43,7 @@ import { useParents } from "./useParents";
 import type { VisitFormProps } from "./useVisitForm";
 import { whenLabel } from "./visitLabels";
 import { BookingWindow, NotesWindow, TimeWindow } from "./VisitWindows";
+import { sure } from "@/lib/sure";
 
 export type VisitWindowName =
   ActivityWindow | "when" | "booking" | "notes" | "options" | "parent" | "attending";
@@ -47,10 +53,10 @@ export type VisitLinesProps = {
   item: ItemDraft;
   placed?: PlacedActivity;
   details?: ActivityDetails;
-  option?: string;
-  openOption: (id?: string) => void;
-  travelerId: string;
-  selfId?: string;
+  option?: ActivityId;
+  openOption: (id?: ActivityId) => void;
+  travelerId: TravelerId;
+  selfId?: TravelerId;
   window: OpenWindow<VisitWindowName>;
   unsaved?: ItemDraft;
   base?: Trip;
@@ -59,8 +65,8 @@ export type VisitLinesProps = {
   place?: VisitFormProps["onSave"];
   act: (item: ItemDraft) => void;
   changeHolds: (holds: boolean) => void;
-  renderInterest: (id: string, name?: string) => ReactNode;
-  openItem: (id: string) => void;
+  renderInterest: (id: ActivityId, name?: string) => ReactNode;
+  openItem: (id: ItemId) => void;
   separate?: (mode: "new" | "attendance") => void;
   keepQuick?: () => void;
   remove?: () => void;
@@ -111,7 +117,14 @@ export function VisitLines(props: VisitLinesProps) {
       </DetailLine>
       {item.options && <OptionList {...props} form={form} />}
       {details && <AddressLine details={details} window={window} disabled={disabled} />}
-      {holds && <InsideList inside={inside} disabled={disabled} open={props.openItem} parent={placed} />}
+      {holds && (
+        <InsideList
+          inside={inside}
+          disabled={disabled}
+          open={props.openItem}
+          parent={placed?.kind === "visit" ? placed : undefined}
+        />
+      )}
       {!quick && !item.options && <BookingLine {...shared} />}
       <NotesLine text={notes.join("\n")} {...line("notes")}>
         {window.name === "notes" && <NotesWindow {...form} details={details} />}
@@ -186,7 +199,7 @@ function AttendingLine({
   window,
 }: LineProps & { period: SeparatePlans; separate: NonNullable<VisitLinesProps["separate"]> }) {
   const names = useItineraryNames();
-  const planned = trip.visits.find((visit) => visit.id === item.id)!.time;
+  const planned = sure(trip.visits.find((visit) => visit.id === item.id)).time;
   return (
     <DetailLine
       label="Attending"
@@ -224,7 +237,7 @@ function PlanActions({
 }: LineProps & { saved: boolean; offers: ReturnType<typeof visitOffers>; joins: boolean }) {
   return (
     <div className="detail-actions">
-      {saved && renderInterest(item.activityId!)}
+      {saved && renderInterest(sure(item.activityId))}
       {placed && <OwnAttendance {...{ trip, placed, selfId, disabled, act }} />}
       {offers.planSeparately && separate && (
         <DetailAction

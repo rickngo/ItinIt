@@ -3,6 +3,7 @@
 import { Clock3, ClockFading } from "lucide-react";
 import { zoneName } from "@/lib/timeZones";
 import type { VisitFormState } from "./useVisitForm";
+import { DateInput } from "../ui/fields/DateInput";
 
 const placements = [
   { value: "anytime", label: "Anytime", Icon: ClockFading },
@@ -40,14 +41,13 @@ export function DayField({ form }: { form: VisitFormState }) {
     <>
       <label>
         Day
-        <input
-          type="date"
+        <DateInput
           data-field="date"
           data-autofocus
           min={trip.startDate}
           max={trip.endDate}
           value={date}
-          onChange={(event) => dispatch({ type: "day", day: event.target.value })}
+          onChange={(day) => dispatch({ type: "day", day })}
         />
       </label>
       <WhichDay form={form} />

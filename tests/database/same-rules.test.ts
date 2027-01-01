@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { decodeTrip, validateTrip } from "../../lib/model";
-import { database, uid } from "../cloudFixture";
+import { database } from "../cloudFixture";
 import { everyDetail } from "../everyDetail";
+import { me } from "../ids";
 
 const owner = 5;
 let db: Awaited<ReturnType<typeof database>>;
@@ -15,16 +16,21 @@ type Path = (string | number)[];
 type Change = { name: string; trip: Json };
 
 const missing: unique symbol = Symbol("missing");
-const wrongKind: (Json | typeof missing)[] = [missing, null, "", " ", "nobody", 7];
+const brokenText = ["a\u0000b", "a\ud83d"];
+const wrongKind: (Json | typeof missing)[] = [missing, null, "", " ", "nobody", 7, ...brokenText];
 
 const daysAway = (value: string) =>
   [-400, -2, -1, 1, 2, 400].map((days) => new Date(Date.parse(value) + days * 86_400_000).toISOString());
 
 function otherText(value: string, used: Json[]): Json[] {
   if (/^\d{4}-\d\d-\d\d$/.test(value))
-    return ["2027-02-30", "2027-4-3", ...daysAway(value).map((d) => d.slice(0, 10))];
+    return ["2027-02-30", "2027-4-3", "0000-01-01", ...daysAway(value).map((d) => d.slice(0, 10))];
   if (/T.*Z$/.test(value))
-    return [value.replace("Z", "+09:00"), ...daysAway(value).map((d) => d.replace(".000", ""))];
+    return [
+      value.replace("Z", "+09:00"),
+      "0000-01-01T10:00:00Z",
+      ...daysAway(value).map((d) => d.replace(".000", "")),
+    ];
   if (/^\d\d:\d\d$/.test(value)) return ["24:00", "7:00", "10:00:30"];
   if (/^https?:/.test(value)) return ["ftp://x.test", "https://", "https://a b", "http://localhost:3"];
   if (/^[A-Z][a-z]+\/[A-Z]/.test(value)) return ["UTC", "America/New_York", "Mars/Base", "EST5EDT", "ABC3"];
@@ -41,7 +47,6 @@ function otherValues(value: Json, used: Json[]): (Json | typeof missing)[] {
 
 const isId = (key: string) => /^id$|Ids?$/.test(key);
 
-/** The values of details with the same name, and for a reference one record of each kind. */
 function usedValues(trip: { [key: string]: Json }) {
   const used = new Map<string, Set<Json>>();
   const note = (key: string, value: Json) => used.set(key, (used.get(key) ?? new Set()).add(value));
@@ -67,7 +72,6 @@ function withValue(trip: Json, path: Path, value: Json | typeof missing) {
   return next;
 }
 
-/** The trip with one detail at a time left out or changed. Each value is tried once for the same detail. */
 function* changesOf(trip: { [key: string]: Json }): Generator<Change> {
   const used = usedValues(trip);
   const tried = new Set<string>();
@@ -97,12 +101,12 @@ function orRefused<T>(read: () => T) {
 }
 
 test("the database takes what the app takes, and the app opens all that the database takes", async () => {
-  const full = JSON.parse(JSON.stringify(everyDetail("member-" + uid(owner))));
+  const full = JSON.parse(JSON.stringify(everyDetail()));
   const differences: string[] = [];
   let taken = 0;
   for (const { name, trip } of changesOf(full)) {
     const sent = orRefused(() => validateTrip(structuredClone(trip)));
-    const saved = await db.trial(owner, "save_trip", sent ?? trip, null).catch(() => undefined);
+    const saved = await db.trial(owner, "create_trip", sent ?? trip, me).catch(() => undefined);
     if (sent && !saved) differences.push("Only the app takes " + name);
     if (saved && !orRefused(() => decodeTrip(saved.trip)))
       differences.push("Only the database takes " + name);

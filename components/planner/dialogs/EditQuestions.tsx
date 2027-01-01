@@ -35,7 +35,7 @@ function BookingComparison({ change }: { change: BookingChange }) {
       </div>
       <div>
         <b>New plan</b> {visitTime(plan)}
-        {!sameZone && !plan.departure && " · " + zoneName(plan.agendaZone)}
+        {!sameZone && plan.kind === "visit" && " · " + zoneName(plan.agendaZone)}
       </div>
       {sameZone && <small>{zoneName(start.zone)}</small>}
     </div>
@@ -65,7 +65,7 @@ function BookingQuestion({
       )}
       <strong>Your booking won’t change.</strong>
       <footer>
-        <button autoFocus onClick={() => answer("cancel")}>
+        <button className="outline-new" autoFocus onClick={() => answer("cancel")}>
           Cancel
         </button>
         <button className="primary" onClick={() => answer("confirm")}>
@@ -92,7 +92,9 @@ function AttendanceQuestion({
         ))}
       </ul>
       <footer>
-        <button onClick={() => answer("cancel")}>Cancel</button>
+        <button className="outline-new" onClick={() => answer("cancel")}>
+          Cancel
+        </button>
         <button className="primary" onClick={() => answer("confirm")}>
           Confirm attendance
         </button>
@@ -130,7 +132,9 @@ function CarryQuestion({
         Don’t warn me again for moves without bookings
       </label>
       <footer>
-        <button onClick={() => answer("cancel")}>Cancel</button>
+        <button className="outline-new" onClick={() => answer("cancel")}>
+          Cancel
+        </button>
         <button
           className="primary"
           onClick={async () => {
@@ -162,7 +166,9 @@ function ShareQuestion({
       <p>Only Anytime items and separate plans can be for some travelers.</p>
       {question.booked && <p>Your booking won’t change. Check the group size with the venue.</p>}
       <footer>
-        <button onClick={() => answer("cancel")}>Cancel</button>
+        <button className="outline-new" onClick={() => answer("cancel")}>
+          Cancel
+        </button>
         <button className="primary" onClick={() => answer("confirm")}>
           Share
         </button>
@@ -189,7 +195,7 @@ function OverlapQuestion({
         ))}
       </ul>
       <footer>
-        <button type="button" onClick={() => answer("adjust")}>
+        <button className="outline-new" type="button" onClick={() => answer("adjust")}>
           Adjust time
         </button>
         <button type="button" className="primary" onClick={() => answer("confirm")}>

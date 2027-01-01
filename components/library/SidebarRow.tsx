@@ -2,13 +2,21 @@
 
 import { memo, useState } from "react";
 import { CalendarPlus, ChevronRight, GripVertical } from "lucide-react";
-import { areaLabel, formatDate, type Stay, type SavedActivity, stayStatus } from "@/lib/model";
+import {
+  type ItemId,
+  type ActivityId,
+  areaLabel,
+  formatDate,
+  type Stay,
+  type SavedActivity,
+  stayStatus,
+} from "@/lib/model";
 import { useSidebarDrag } from "../agenda/dragging/useSidebarDrag";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { iconLabel } from "../ui/items";
 import type { ActivityInterest } from "@/lib/cloud";
-import { InterestButton } from "./ActivityInterest";
+import { InterestButton } from "./InterestButton";
 
 export type LibraryRow = {
   a: SavedActivity;
@@ -18,13 +26,13 @@ export type LibraryRow = {
 };
 
 export type SidebarActions = {
-  details: (id: string) => void;
-  edit: (id: string) => void;
+  details: (id: ActivityId) => void;
+  edit: (id: ItemId) => void;
   schedule: (activity: SavedActivity) => void;
-  toggle: (id: string) => void;
+  toggle: (id: ActivityId) => void;
 };
 
-export type Occurrence = { id: string; day: string };
+export type Occurrence = { id: ItemId; day: string };
 
 export const SidebarRow = memo(function SidebarRow({
   a,
@@ -45,7 +53,6 @@ export const SidebarRow = memo(function SidebarRow({
   disabled: boolean;
   people?: ActivityInterest[];
   viewer: string;
-  /** An interest is being saved. */
   waiting: boolean;
 }) {
   const sidebarDrag = useSidebarDrag("activity");
@@ -98,12 +105,11 @@ export const SidebarRow = memo(function SidebarRow({
     </button>
   );
   return (
-    <div className="library-entry" data-activity={a.id} data-occurrence={occurrence?.id}>
+    <div className="library-item" data-activity={a.id} data-occurrence={occurrence?.id}>
       <div
         className="interest-row"
         onPointerLeave={() => setPressed(false)}
         onBlur={(event) => {
-          // Saving disables the heart, which also takes the focus from it.
           if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setPressed(false);
         }}
       >

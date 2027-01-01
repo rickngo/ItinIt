@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronRight } from "lucide-react";
-import type { AgendaItem, Trip } from "@/lib/model";
+import type { ActivityId, AgendaItem, Trip } from "@/lib/model";
 import { AddWindow } from "../adding/AddWindow";
 import { selectionWithin } from "../selection/selection";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
@@ -15,7 +15,7 @@ import { ListHeading } from "../ui/lists/ListHeading";
 import type { Palette } from "../ui/marks/CategoryColors";
 import type { ActivityActions } from "./activityActions";
 import { activityFacets } from "./activityFilters";
-import type { Interest } from "./ActivityInterest";
+import type { Interest } from "./useActivityInterest";
 import { type ActivityRow, activityRows, type Column } from "./activityRows";
 import { ActivityToolbar } from "./ActivityToolbar";
 import { ColumnGrip } from "./ColumnGrip";
@@ -56,6 +56,21 @@ function Heading({
   );
 }
 
+function useRowEditing(actions: ActivityActions, interest: Interest, shown: ActivityId[]) {
+  const { details, edits, group, schedule } = actions;
+  const [editing, setEditing] = useState<InlineEdit>();
+  const rowActions: RowActions = useSteady({
+    details,
+    schedule,
+    edit: (a, field) => setEditing({ id: a.id, field, original: edits.values(a)[field] }),
+    stopEditing: () => setEditing(undefined),
+    toggle: (id) => void interest.toggle(id),
+    pick: group.pick,
+    order: () => shown,
+  });
+  return { rowActions, editing };
+}
+
 export function ActivityList({
   trip,
   items,
@@ -85,7 +100,6 @@ export function ActivityList({
   const groups = useActivityGroups(rows, library, recent, viewer);
   const { bulkIds, collapsed, field, fold, matching, order, pinned } = groups;
   const columns = useActivityColumns(viewer, field);
-  const [editing, setEditing] = useState<InlineEdit>();
   const scroller = useRef<HTMLDivElement>(null);
   useInView(
     () => scroller.current?.querySelector<HTMLElement>('[data-selected="true"]'),
@@ -94,15 +108,7 @@ export function ActivityList({
   );
   useTopAfter(scroller, query, activities.filters, recent[0]);
   const selection = selectionWithin(actions.group, order);
-  const { edits, selected, group } = actions;
-  const rowActions: RowActions = useSteady({
-    details: actions.details,
-    schedule: actions.schedule,
-    edit: (a, field) => setEditing(a && field && { id: a.id, field, original: edits.values(a)[field] }),
-    toggle: (id) => void interest.toggle(id),
-    pick: group.pick,
-    order: () => bulkIds,
-  });
+  const { rowActions, editing } = useRowEditing(actions, interest, bulkIds);
   useFar(scroller, ".activity-row", groups);
   const line = (row: ActivityRow) => (
     <SavedRow
@@ -117,16 +123,16 @@ export function ActivityList({
       visible={columns.visible}
       groupedBy={field}
       selecting={selection.active}
-      active={selection.active ? selection.ids.includes(row.a.id) : selected === row.a.id}
+      active={selection.active ? selection.ids.includes(row.a.id) : actions.selected === row.a.id}
       outside={!matching.has(row.a.id)}
-      draft={edits.draft(row.a.id)}
-      editing={editing?.id === row.a.id ? { ...editing, edits } : undefined}
-      handlers={group.handlers}
+      draft={actions.edits.draft(row.a.id)}
+      editing={editing?.id === row.a.id ? { ...editing, edits: actions.edits } : undefined}
+      handlers={actions.group.handlers}
       scroller={scroller}
     />
   );
   return (
-    <section className="ideas full activity-library activity-collection">
+    <section className="ideas full activity-library activity-page">
       <div className="activity-controls">
         <ListHeading
           title="Activities"
@@ -183,7 +189,7 @@ export function ActivityList({
             return [
               field && (
                 <h3 className="activity-group" key={group.key}>
-                  <button aria-expanded={!closed} onClick={() => fold([group.key], !closed)}>
+                  <button aria-expanded={!closed} onClick={() => fold(group.key, !closed)}>
                     <ChevronRight size={16} aria-hidden="true" />
                     {group.label || "Unassigned"} <span>{group.items.length}</span>
                   </button>

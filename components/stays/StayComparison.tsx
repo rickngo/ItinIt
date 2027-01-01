@@ -3,9 +3,9 @@
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { dateRange, nightsLabel, quoteAmounts, sameDates } from "@/lib/stays";
-import { areaLabel, formatDate } from "@/lib/model";
+import { type ActivityId, areaLabel, formatDate } from "@/lib/model";
 import type { ActivityDetails } from "../library/activityDetails";
-import { policyLabel } from "../library/ActivityLines";
+import { policySentence } from "../library/ActivityLines";
 import { scrollIntoView } from "../ui/hooks/drawn";
 import { useWide } from "../ui/hooks/useMedia";
 import { taxesLabel } from "./PriceFields";
@@ -24,9 +24,9 @@ export function StayComparison({
   place: HTMLElement;
   active?: string;
   disabled: boolean;
-  detailsOf: (id: string) => ActivityDetails;
-  open: (id: string) => void;
-  choose: (id?: string) => void;
+  detailsOf: (id: ActivityId) => ActivityDetails;
+  open: (id: ActivityId) => void;
+  choose: (id?: ActivityId) => void;
 }) {
   const chosen = stay.primaryActivityId ?? undefined;
   const wide = useWide();
@@ -48,7 +48,7 @@ export function StayComparison({
           const price = quote && quoteAmounts(quote, stay);
           const booking = stay.bookings.find((b) => b.activityId === activityId);
           const selected = chosen === activityId;
-          const hours = policyLabel(placeToStay);
+          const hours = policySentence(placeToStay);
           return (
             <article key={activityId} data-active={activityId === active}>
               <button
@@ -72,7 +72,7 @@ export function StayComparison({
                 </small>
               )}
               {quote && !sameDates(quote.dates, stay) && <strong>Price for {dateRange(quote.dates)}</strong>}
-              {hours && <span>{hours[0]!.toUpperCase() + hours.slice(1)}</span>}
+              {hours && <span>{hours}</span>}
               {deadline && <span>Cancel by {formatDate(deadline)}</span>}
               {cancellationPolicy && <span>{cancellationPolicy}</span>}
               {booking && <strong>Booked · {dateRange(booking.reserved ?? stay)}</strong>}

@@ -1,8 +1,8 @@
-import { travelerNames, type Trip } from "@/lib/model";
+import { type TravelerId, travelerNames, type Trip } from "@/lib/model";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { useItineraryNames } from "./ItineraryNames";
 
-type People = { trip: Trip; ids: string[]; fit: number };
+type People = { trip: Trip; ids: TravelerId[]; fit: number };
 
 export function PeopleMarks({ trip, ids, fit }: People) {
   const labels = useItineraryNames();
@@ -22,7 +22,7 @@ export function PeopleMarks({ trip, ids, fit }: People) {
   );
 }
 
-export function PersonName({ trip, id }: { trip: Trip; id: string }) {
+export function PersonName({ trip, id }: { trip: Trip; id: TravelerId }) {
   const name = travelerNames(trip, [id], undefined, useItineraryNames());
   return (
     <>
@@ -32,7 +32,6 @@ export function PersonName({ trip, id }: { trip: Trip; id: string }) {
   );
 }
 
-/** Overlapping circles for a stay or transport, with the names as their hint. */
 export function PeopleTogether(people: People) {
   const names = travelerNames(people.trip, people.ids, undefined, useItineraryNames());
   return (
@@ -42,4 +41,4 @@ export function PeopleTogether(people: People) {
   );
 }
 
-export const inParts = (trip: Trip, ids: string[]) => ids.length < trip.travelers.length;
+export const inParts = (trip: Trip, ids: TravelerId[]) => ids.length < trip.travelers.length;

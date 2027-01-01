@@ -1,6 +1,7 @@
 "use client";
+import { dayMemo } from "./dayMemo";
 
-import { Fragment, memo, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { BedDouble, CircleDashed, Moon, Plus, TrainFront } from "lucide-react";
 import { dateOf, type StayItem, travelerNames, zoneOf } from "@/lib/model";
 import { withoutStay } from "@/lib/stays";
@@ -98,7 +99,7 @@ function Group({ className, lines }: { className: string; lines: Line[] }) {
   return lines.length > 0 && <div className={className}>{contents(lines)}</div>;
 }
 
-export const StayCell = memo(function StayCell({ agenda, day, open }: CellProps & { open: boolean }) {
+export const StayCell = dayMemo(function StayCell({ agenda, day, open }: CellProps & { open: boolean }) {
   const { allowDrop, drop, dropTarget, onStays } = agenda;
   const { checkouts, checkins, ongoing, without, empty } = dayStays(agenda, day);
   const hasTransition = checkouts.length > 0 || checkins.length > 0;

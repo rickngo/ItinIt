@@ -1,9 +1,10 @@
 import { addDays, formatDate } from "./dates";
-import { leavesDuring, modeOf, pendingArrival } from "./transport";
+import { legDays, leavesDuring, modeOf, pendingArrival } from "./transport";
+import { nameKey } from "./names";
 import { attendees, ideaPeople } from "./people";
 import {
-  type Collection,
-  collections,
+  type RecordKind,
+  recordKinds,
   type Transport,
   type Trip,
   tripSchema,
@@ -11,9 +12,9 @@ import {
 } from "./schema";
 import { clockFields, localEndpoint, staysInSeparatePlans, timeOverlaps } from "./time";
 
-export type RecordRow = Trip[Collection][number];
+export type RecordRow = Trip[RecordKind][number];
+export const recordsOf = (trip: Trip, kind: RecordKind): RecordRow[] => trip[kind];
 
-/** A rule that one record of the trip breaks. */
 export class RecordError extends Error {
   constructor(
     readonly record: RecordRow,
@@ -51,7 +52,7 @@ function validateSeparatePlans(t: Trip, recordIds: Set<string>) {
     const people = new Set<string>();
     const names = new Set<string>();
     for (const path of separatePlans.paths) {
-      const name = path.name.trim().toLowerCase();
+      const name = nameKey(path.name);
       if (names.has(name) || recordIds.has(path.id))
         throw new RecordError(separatePlans, "Give each path a distinct name and identity.");
       names.add(name);
@@ -99,7 +100,7 @@ function arrivalOf(transport: Transport, earliest: number, pending: UntimedRide)
   try {
     return pendingArrival(earliest, pending);
   } catch (e) {
-    throw new RecordError(transport, (e as Error).message);
+    throw new RecordError(transport, e instanceof Error ? e.message : String(e));
   }
 }
 
@@ -107,10 +108,9 @@ const during = (t: Trip) => (day: string) => day >= t.startDate && day <= t.endD
 const idsOf = (records: { id: string }[]) => new Set(records.map((record) => record.id));
 const repeats = (ids: string[]) => new Set(ids).size !== ids.length;
 
-/** Checks what the schema can’t: the links and times between records. */
 export function checkRecords(t: Trip) {
   const seen = new Set<string>();
-  for (const k of collections)
+  for (const k of recordKinds)
     for (const r of t[k]) {
       if (r.tripId !== t.id || seen.has(r.id)) throw new RecordError(r, "Invalid or duplicate trip record.");
       seen.add(r.id);
@@ -176,10 +176,8 @@ function checkTransport(t: Trip, seen: Set<string>) {
 
 function checkLegDays(t: Trip, j: Transport, leg: Transport["legs"][number]) {
   const dayOk = during(t);
-  const { time, pending } = leg;
-  const day = pending?.date ?? localEndpoint(time!.start).date;
-  const arrival = pending?.arrivalDate ?? localEndpoint(time!.end).date;
-  if (!leavesDuring(t, day, arrival)) throw new RecordError(j, "Choose a departure date within the trip.");
+  const { date, arrivalDate: arrival } = legDays(leg);
+  if (!leavesDuring(t, date, arrival)) throw new RecordError(j, "Choose a departure date within the trip.");
   if (modeOf(t, leg).type === "Flight" && !dayOk(arrival))
     throw new RecordError(
       j,
@@ -189,11 +187,12 @@ function checkLegDays(t: Trip, j: Transport, leg: Transport["legs"][number]) {
     throw new RecordError(j, "The arrival falls outside this trip. Extend the trip to include it.");
 }
 
-function legArrival(j: Transport, { pending, route, time }: Transport["legs"][number], earliest: number) {
-  if (pending) return arrivalOf(j, earliest, pending);
-  if (Date.parse(time!.start.instant) < earliest)
+function legArrival(j: Transport, leg: Transport["legs"][number], earliest: number) {
+  if (leg.pending) return arrivalOf(j, earliest, leg.pending);
+  const { route, time } = leg;
+  if (Date.parse(time.start.instant) < earliest)
     throw new RecordError(j, route.from + " → " + route.to + " leaves before the previous arrival.");
-  return Date.parse(time!.end.instant);
+  return Date.parse(time.end.instant);
 }
 
 function checkStays(t: Trip) {

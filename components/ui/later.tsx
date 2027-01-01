@@ -5,7 +5,6 @@ import { usePreload } from "./hooks/usePreload";
 
 export type Problem = { error: unknown; retry: () => void };
 
-/** A part of the page whose code loads by itself. Once loaded, it shows without a pause. */
 export function later<Props extends object>(
   load: () => Promise<ComponentType<Props>>,
   { waiting, problem }: { waiting?: ReactNode; problem: (problem: Problem, props: Props) => ReactNode },

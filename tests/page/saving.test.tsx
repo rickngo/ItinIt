@@ -1,3 +1,4 @@
+import { editableItems } from "../trips";
 import { expect, test, vi } from "vitest";
 import { agendaItems } from "../../lib/model";
 import { applyItem } from "../../lib/planning";
@@ -43,8 +44,8 @@ import {
   pickType,
 } from "./app";
 
-const [monday, wednesday, thursday] = ["2027-04-05", "2027-04-07", "2027-04-08"];
-const coffee = agendaItems(sampleTrip).find((i) => i.title === "Morning coffee")!;
+const [monday, wednesday, thursday, friday] = ["2027-04-05", "2027-04-07", "2027-04-08", "2027-04-09"];
+const coffee = editableItems(sampleTrip).find((i) => i.title === "Morning coffee")!;
 const state = () => document.querySelector(".save-state");
 const alert = () => within(screen.getByRole("main")).queryByRole("alert");
 const placed = async () => agendaItems(await read()).find((i) => i.id === coffee.id)!;
@@ -109,6 +110,33 @@ test("when a save fails, it and the edits built on it go back and can be tried a
   await click("Retry");
   await card(wednesday, "Morning coffee,");
   expect(await placed()).toMatchObject({ date: wednesday, time: "16:00" });
+});
+
+test("an unrelated edit is saved when the one before it fails", async () => {
+  await open();
+  const saves = holdSaves();
+  await drag(await card(monday, "Morning coffee,"), thursday, "15:00");
+  const title = "Uji tea houses";
+  await drag(await card(friday, title + ","), wednesday, "20:00");
+  await saves.answer("fail");
+  await says(alert, /Couldn’t move Morning coffee\. The server is full\./);
+  await card(monday, "Morning coffee,");
+  await card(wednesday, title + ",");
+  await waitFor(async () =>
+    expect(agendaItems(await read()).find((i) => i.title === title)).toMatchObject({
+      date: wednesday,
+      time: "20:00",
+    }),
+  );
+  expect((await placed()).date).toBe(monday);
+  await click("Retry");
+  await card(thursday, "Morning coffee,");
+  expect((await placed()).date).toBe(thursday);
+  await gone(alert);
+  await click("Undo");
+  await card(monday, "Morning coffee,");
+  await click("Undo");
+  await card(friday, title + ",");
 });
 
 test("a failed drag names what stayed put and can be tried again", async () => {

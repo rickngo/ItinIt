@@ -1,18 +1,25 @@
 import { dateRange } from "@/lib/stays";
 import { commitmentName } from "@/lib/editQuestions";
-import { type AgendaItem, endpointLabel, formatTime, travelerNames, type Trip, zoneOf } from "@/lib/model";
+import {
+  type AgendaItem,
+  endpointLabel,
+  formatTime,
+  isTimed,
+  travelerNames,
+  type Trip,
+  zoneOf,
+} from "@/lib/model";
 import { dayName } from "../../ui/dayName";
 import type { useTripView } from "../useTripView";
 
-/** Says where an item is now, and who and which bookings that touches. */
 export function placementNotice(trip: Trip, { identity, labels }: ReturnType<typeof useTripView>) {
   function bookingNotice(item: AgendaItem) {
     if (item.kind === "stay" && item.reservedStay) return " · Reserved for " + dateRange(item.reservedStay);
-    const original = item.kind === "visit" ? item.mismatchedBookings[0]?.ticketTime : undefined;
+    const original = isTimed(item) ? item.mismatchedBookings[0]?.ticketTime : undefined;
     return original ? " · Reserved for " + endpointLabel(original.start) : "";
   }
   function attendanceNotice(item: AgendaItem) {
-    if (item.kind !== "visit" || !item.unusualAttendance || !item.attendeeIds.length) return "";
+    if (!isTimed(item) || !item.unusualAttendance || !item.attendeeIds.length) return "";
     return " · Updated for " + travelerNames(trip, item.attendeeIds, identity, labels);
   }
   const placement = (item: AgendaItem) =>

@@ -2,6 +2,8 @@ import { PlaceField, placeName } from "../ui/fields/PlaceField";
 import { RequiredLabel } from "../ui/fields/RequiredLabel";
 import { TimeZoneField } from "../ui/fields/TimeZoneField";
 import type { TripDetails } from "./useTripDetails";
+import { firstOf } from "@/lib/sure";
+import { DateInput } from "../ui/fields/DateInput";
 
 export function PlaceAndDates({ details }: { details: TripDetails }) {
   const { title, setTitle, destination, setDestination, start, setStart, end, setEnd } = details;
@@ -27,35 +29,28 @@ export function PlaceAndDates({ details }: { details: TripDetails }) {
         onPick={(place) => {
           setDestination(placeName(place));
           setChoices(place.zones);
-          setZone(place.zones.length === 1 ? place.zones[0]! : "");
+          setZone(place.zones.length === 1 ? firstOf(place.zones) : "");
         }}
         onRecognize={(place) => {
           setChoices(place.zones);
-          if (!zone && place.zones.length === 1) setZone(place.zones[0]!);
+          if (!zone && place.zones.length === 1) setZone(firstOf(place.zones));
         }}
       />
       <div className="fields">
         <label>
           <RequiredLabel>Start date</RequiredLabel>
-          <input
-            type="date"
+          <DateInput
             required
             value={start}
-            onChange={(event) => {
-              setStart(event.target.value);
-              if (end < event.target.value) setEnd(event.target.value);
+            onChange={(day) => {
+              setStart(day);
+              if (end < day) setEnd(day);
             }}
           />
         </label>
         <label>
           <RequiredLabel>End date</RequiredLabel>
-          <input
-            type="date"
-            required
-            min={start}
-            value={end}
-            onChange={(event) => setEnd(event.target.value)}
-          />
+          <DateInput required min={start} value={end} onChange={setEnd} />
         </label>
       </div>
     </>

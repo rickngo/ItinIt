@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react";
 import { useEscapeFirst, useOutsidePress } from "../hooks/useListener";
+import { sure } from "@/lib/sure";
 
 const choicesIn = (menu: HTMLElement) => [...menu.querySelectorAll<HTMLElement>("button:enabled")];
 
@@ -23,7 +24,7 @@ function moveInMenu(event: KeyboardEvent<HTMLElement>) {
 
 function useShown(menu: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
-    const element = menu.current!;
+    const element = sure(menu.current);
     const before = document.activeElement as HTMLElement | null;
     element.showPopover();
     choicesIn(element)[0]?.focus({ preventScroll: true });
@@ -50,7 +51,7 @@ export function MenuPoint({
   );
 }
 
-/** Opens at a point instead of below a button. A Mac opens it before the press ends, which would close an `auto` pop-up. */
+// Outside: A Mac opens the context menu before the press ends, which would close an `auto` pop-up.
 export function ContextMenu({
   label,
   anchor,
@@ -65,7 +66,6 @@ export function ContextMenu({
   const menu = useRef<HTMLDivElement>(null);
   useEscapeFirst(close, true);
   useOutsidePress((target) => !!menu.current?.contains(target), close, { focus: true, capture: true });
-  // Last, because giving the focus back would count as a press outside.
   useShown(menu);
   return (
     <div

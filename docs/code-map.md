@@ -10,13 +10,13 @@ supabase/     database migrations
 tests/        automated tests, one folder per kind (see test-requirements.md)
 ```
 
-Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code and style files under 500 lines. It also limits the length, branches and inputs of a function, and refuses repeated code and the words that the [glossary](../GLOSSARY.md) retired.
+Pages use components, and components use `lib`. Nothing in `lib` may import a component. The linter checks this, rejects imports that go in circles and keeps code and style files under 500 lines. It also limits the length, branches and inputs of a function, and refuses comments, repeated code and the words that the [glossary](../GLOSSARY.md) retired. Rules that no plugin offers are in [lint/rules.mjs](../lint/rules.mjs). One of them counts what a part takes out of the groups it is given.
 
 ## Trip rules
 
 | Where | What |
 | --- | --- |
-| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `days` for the days of the calendar, `dates`, `people` and `transport` |
+| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `ids` with a type for each kind of ID, `access` for accounts and who may do what, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `days` for the days of the calendar, `dates`, `people` and `transport` |
 | [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, `history` is behind Undo, and `salvage` finds the plans that are damaged |
 | [lib/problems.ts](../lib/problems.ts) | The one place that every unexpected error goes through |
 | [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |
@@ -25,17 +25,17 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 | [lib/storage.ts](../lib/storage.ts) | Reading and keeping things on the device |
 | [lib/places.ts](../lib/places.ts) | Finding a place and its time zone by name, for `/api/places`. Only the server loads the list |
 
-Import from `@/lib/model` and `@/lib/planning`, not from the files inside them.
+Import from `@/lib/model` and `@/lib/planning`, not from the files inside them. Only `lib/address.ts` takes `asId` from its own file, because the sign-in page needs it and would otherwise load the whole model.
 
 A new saved field touches more than the model. Also check `lib/cloud`, the API routes and the migrations, and decide whether a view link may show it. What only one person sees, such as view settings, never goes into the trip.
 
 ## Components
 
-The build runs [React Compiler](https://react.dev/learn/react-compiler), which redraws only what changed. The linter refuses code it can't handle, such as `try` with `finally`. Use [attempt](../lib/attempt.ts) there.
+The build runs [React Compiler](https://react.dev/learn/react-compiler), which redraws only what changed. The linter refuses code it can't handle, such as `try` with `finally`. In a component or hook, use [attempt](../components/ui/attempt.ts). Work that outlives a click, such as the save queue, goes in a plain file, where the normal `try` works.
 
 | Folder | What |
 | --- | --- |
-| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together the trip, saving, drafts and open panels in groups, and each part takes only the groups it needs |
+| [planner](../components/planner/Planner.tsx) | The screen around everything. `usePlanner` puts together a hook each for the open trip, the screen, saving, the panels, adding, and what may interrupt. Each part takes only the groups it needs |
 | [agenda](../components/agenda/Agenda.tsx) | The calendar and the list. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
 | [library](../components/library/Sidebar.tsx) | Saved activities and places to stay, in the sidebar and in full, with their panels |
@@ -47,7 +47,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [feedback](../components/feedback/SendFeedback.tsx) | Reporting a problem or an idea, with a picture of the page |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link, the offline page and trips that can’t be opened |
-| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces. Look here before writing a new one |
+| [ui](../components/ui/windows/Dialog.tsx) | Small shared pieces. Look here before writing a new one. Every wait goes through [timers.ts](../components/ui/timers.ts). [PressArea](../components/ui/PressArea.ts) is a large area to click that only repeats what a button inside it or a key does |
 
 The three largest folders are grouped:
 
@@ -68,9 +68,9 @@ The three largest folders are grouped:
 | agenda/motion | Showing which plans moved or changed |
 | agenda/scrolling | Which day and hour are in view |
 | agenda/separatePlans | Separate plans on the calendar |
-| ui/hooks | Listening for keys and presses, timers, measuring, loading, and what is kept on the device |
+| ui/hooks | Listening for keys and presses, measuring, loading, and what is kept on the device |
 | ui/windows | Dialogs, small windows, right-click menus, removals and hints |
-| ui/fields | Fields with suggestions, places, people and time zones |
+| ui/fields | Fields with suggestions, places, people, time zones and dates |
 | ui/lists | Headings, filters, sorting and menus of lists |
 | ui/marks | Icons, colors, booking badges, avatars and links |
 
@@ -86,15 +86,17 @@ The larger forms keep their steps in a file without a screen, such as [visitDraf
 
 ## What redraws
 
-A click must redraw only what it changes, also in a trip of 60 days. Days and rows are memoized, so pass them nothing that is new each time. [useSame](../components/ui/hooks/useSame.ts) keeps equal values, [useSteady](../components/ui/hooks/useSteady.ts) keeps handlers for events, and [useFar](../components/ui/hooks/useFar.ts) lets the browser skip what is far off screen.
+A click must redraw only what it changes, also in a trip of 60 days. Days and rows are memoized, so pass them nothing that is new each time. React Compiler skips a hook that calls no other hook, so that one needs `"use memo"`. [dayMemo](../components/agenda/days/dayMemo.ts) compares what the calendar gives each day, [useSteady](../components/ui/hooks/useSteady.ts) keeps handlers for events, and [useFar](../components/ui/hooks/useFar.ts) lets the browser skip what is far off screen.
 
 ## How an edit is saved
 
 1. A component calls a function in `lib/planning` and passes the changed trip to [useTripSaves](../components/planner/saving/useTripSaves.ts), which asks any questions first.
-2. The change shows at once and joins a queue, [useSaveQueue](../components/planner/saving/useSaveQueue.ts).
-3. The app sends [only what changed](../lib/planning/changes.ts). [The API route](../app/api/trips/saveTrip.ts) passes it to the database, which checks access and the rules and writes only that. When others changed something it depends on, the route asks for the whole edit and [merges both](../lib/planning/merging.ts).
-4. If the save fails, the change is taken back. A form returns, and a line or a drag offers Retry in a message.
+2. The change shows at once and joins [the save queue](../components/planner/saving/saveQueue.ts).
+3. The app sends [only what changed](../lib/planning/changes.ts). [The API route](../app/api/trips/saveTrip.ts) passes it to the database, which checks access and the rules and writes only that. When others changed something it depends on, the answer holds their changes. The app [merges both](../lib/planning/merging.ts) and sends the result.
+4. If the save fails, the change is taken back, with the waiting changes that build on it. The others are still saved. A form returns, and a line or a drag offers Retry in a message.
 
 ## Styles
 
-[globals.css](../app/globals.css) imports every style in one list, and a long style file is a list of its parts, such as [agenda.css](../components/agenda/styles/agenda.css). Their order decides which rule wins, so add a new file there and keep the order. A component never imports a style itself, because the build then splits the list and pages load the pieces in different orders. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.
+Every style name has one home file, beside the part of the app it belongs to, also for how it looks on a phone or inside something else. A selector belongs to the last name in it, so `.activity-panel .icon` is in [marks.css](../components/ui/marks/marks.css) with `.icon`. When two parts share a look, give both elements the same name, as with `.sheet`. The linter checks this, and that a more specific rule comes after a less specific one.
+
+[globals.css](../app/globals.css) imports every file in one list, because between equal rules the later one wins. Add a new file there. A component never imports a style itself, because the build then splits the list and pages load the pieces in different orders. Colors, corner sizes and text sizes come from [tokens.css](../app/tokens.css), which the linter checks.

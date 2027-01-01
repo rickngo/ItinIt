@@ -55,8 +55,7 @@ export function makeRange(
   };
 }
 
-// The agenda asks for the same few hundred local times on every redraw, and
-// each conversion is slow. The answer for an instant in a zone never changes.
+// Outside: Converting a time with Intl is slow.
 const localTimes = new Map<string, { date: string; time: string }>();
 
 function localTime(instant: string, zone: string) {
@@ -114,7 +113,6 @@ export function elapsedTime(start: TimeRange["start"], end: TimeRange["end"]) {
 
 const longRide = 3 * 60 * 60_000;
 
-/** By the clocks at both ends, it arrives before it leaves. A short ride over a border doesn’t count. */
 export function arrivesEarlier(start: TimeRange["start"], end: TimeRange["end"]) {
   const [from, to] = [localEndpoint(start), localEndpoint(end)];
   return (
@@ -135,6 +133,14 @@ export function ticketEndpoint(day: string, time: string, zone: string, later = 
       `${day} at ${time} does not exist in ${zone} because the clocks change. Check the confirmation.`,
     );
   return { instant: zoned.toInstant().toString(), zone };
+}
+
+export function happensTwice({ date, time, zone }: { date: string; time: string; zone: string }) {
+  try {
+    return ticketEndpoint(date, time, zone).instant !== ticketEndpoint(date, time, zone, true).instant;
+  } catch {
+    return false;
+  }
 }
 
 export function shiftRange(t: TimeRange, ms: number): TimeRange {

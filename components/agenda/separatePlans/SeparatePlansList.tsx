@@ -6,6 +6,7 @@ import { periodLabel, planNames, SeparatePlansMark } from "./SeparatePlansParts"
 import { SeparatePlansSwitch } from "./SeparatePlansSwitch";
 import type { SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
+import { picking } from "../pickItem";
 
 export function SeparatePlansList({
   agenda,
@@ -16,13 +17,13 @@ export function SeparatePlansList({
   span: SeparatePlansSpan;
   children: ReactNode;
 }) {
-  const { dragProps, onEditSeparatePlans, onMenu, overview, pick, readOnly, shownPath } = agenda;
+  const { dragProps, onEditSeparatePlans, onMenu, overview, readOnly, shownPath } = agenda;
   const { separatePlans, start } = span;
   const names = overview ? "Everyone" : planNames(agenda, shownPath(separatePlans));
   return (
     <div
       className="ag-separate-plans-list"
-      data-ag-entry={separatePlans.id}
+      data-ag-item={separatePlans.id}
       data-minute={start}
       onContextMenu={(event) => onMenu(event, { kind: "separatePlans", id: separatePlans.id })}
       {...(span.first ? dragProps(separatePlans) : {})}
@@ -39,7 +40,7 @@ export function SeparatePlansList({
               className="tool"
               aria-label={`Separate plans for ${names} · ${periodLabel(agenda, span)}`}
               data-hint="Edit separate plans"
-              {...pick(separatePlans.id)}
+              {...picking(agenda, separatePlans.id)}
               onClick={() => onEditSeparatePlans(separatePlans.id)}
             >
               <Pencil size={16} />

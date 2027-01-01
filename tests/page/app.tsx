@@ -14,12 +14,12 @@ import { GET as places } from "../../app/api/places/route";
 import * as trips from "../../app/api/trips/route";
 import { newId, type Trip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { rpc, session } from "../cloudFixture";
-import { outside, type Person, readTrip, writeTrip } from "../person";
+import { session } from "../cloudFixture";
+import { type Person, readTrip, writeTrip, createFor } from "../person";
 
 export { act, cleanup, fireEvent, render, screen, waitFor, within };
 export { copyTrip } from "../trips";
-export { me } from "../person";
+export { me } from "../ids";
 
 const newUser = () => userEvent.setup({ delay: null, pointerEventsCheck: 0 });
 export let user = newUser();
@@ -35,7 +35,7 @@ globalThis.fetch = async (input, init) => {
   const ask = async () => {
     const saveTrip = trips[(init?.method ?? "POST") as keyof typeof trips];
     const own = { "/api/trips": saveTrip, "/api/places": places }[url.pathname];
-    // The page's own abort signals aren't the ones this accepts.
+    // Outside: jsdom's abort signals aren't the ones that fetch accepts.
     const plain = { ...init, signal: undefined };
     return own ? own(new Request(url, plain)) : real(url, plain);
   };
@@ -84,12 +84,11 @@ export async function signIn(n = Number(process.env.VITEST_WORKER_ID) * 1000 + +
 export async function open(trip: Trip = sampleTrip) {
   await signIn();
   localStorage.setItem("itinit.active", person.id);
-  person.trip = trip;
-  await rpc(person.n, "save_trip", outside(person, trip), null);
+  await createFor(person, trip);
   await reload();
 }
 
-/** React runs effects a moment after drawing, but always before it draws anything else. */
+// Outside: React runs effects a moment after drawing, but before it draws anything else.
 const finishDrawing = () => render(null).unmount();
 
 export async function reload() {
@@ -104,7 +103,6 @@ type Scope = Pick<typeof screen, "findByRole" | "queryAllByLabelText"> | HTMLEle
 const inside = (scope: Scope) => (scope instanceof HTMLElement ? within(scope) : scope);
 
 export const button = (name: Name, scope: Scope = screen) => inside(scope).findByRole("button", { name });
-/** Buttons and fields can't be used during a save. A traveler waits, so the test does too. */
 async function ready<T extends Element>(control: Promise<T>) {
   const found = await control;
   await waitFor(() => {
@@ -117,7 +115,6 @@ export const dialog = (name?: Name) =>
   name
     ? screen.findByRole<HTMLDialogElement>("dialog", { name })
     : waitFor(() => {
-        // Some panels beside the page are dialogs too.
         const all = (kind: string) => [...document.querySelectorAll<HTMLDialogElement>(kind)];
         const panel = all("[role=dialog]").filter((found) => !isInaccessible(found));
         const open = all("dialog[open]").at(-1) ?? panel.at(-1);
@@ -128,7 +125,6 @@ export const closed = () => gone(() => document.querySelector("dialog[open]"));
 
 export async function field(label: Name, scope: Scope = screen) {
   const found = await waitFor(() => {
-    // The page can draw a panel again meanwhile. Waiting for more in the old one would never end.
     if (scope instanceof HTMLElement && !scope.isConnected) return null;
     const [input, ...others] = inside(scope)
       .queryAllByLabelText<HTMLInputElement>(label, { selector: "input, select, textarea" })
@@ -218,7 +214,6 @@ export const panel = () =>
 export const noPanel = () =>
   gone(() => [...document.querySelectorAll(panels)].find((panel) => !isInaccessible(panel)) ?? null);
 
-/** The window behind Add stays until its plan is saved, and another one opened before that would close with it. */
 export const noAddWindow = () => gone(() => document.querySelector(".add-window"));
 
 export const row = (name: string) =>
@@ -290,7 +285,6 @@ export async function travelBy(mode: string) {
 }
 export const visitNotes = "Only for this visit";
 
-/** Give signals that are on their way the time to arrive, before checking that nothing happened. */
 export const hear = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
 
 export async function drag(source: HTMLElement, day: string, time: string) {

@@ -3,9 +3,9 @@
 import { type ReactNode, useState } from "react";
 import { catchError, type ErrorInfo } from "next/error";
 import { Plus } from "lucide-react";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../ui/attempt";
 import { askedPlace, setAddress } from "@/lib/address";
-import { type Account, type ClosedTrip, createCloudTrip, isOpened } from "@/lib/cloud";
+import { type Account, type ClosedTrip, isOpened } from "@/lib/cloud";
 import type { useAppearance } from "../planner/layout/Appearance";
 import { useProblem } from "../ui/hooks/useProblem";
 import { usePreload } from "../ui/hooks/usePreload";
@@ -35,7 +35,6 @@ export type StartProps = {
   created?: () => void;
 };
 
-/** What somebody can do without an open trip. */
 function StartPage({
   account,
   store,
@@ -77,10 +76,8 @@ function StartPage({
             store.begin();
             await attempt(
               async () => {
-                const saved = await createCloudTrip(trip);
-                store.wrote();
+                const saved = await store.create(trip);
                 setAddress({ trip: saved.trip.id, section: "agenda" }, true);
-                store.setTrips((trips) => [saved, ...trips]);
                 created?.();
               },
               {
@@ -210,7 +207,6 @@ const CrashedTripPage = ({ other, error, ...start }: StartProps & { other?: Trip
   );
 };
 
-/** Keeps a crash caused by one trip away from the others. */
 export const TripPart = catchError(
   ({ other, ...start }: StartProps & { other?: TripToOpen }, { error, reset }: ErrorInfo) => (
     <CrashedTripPage

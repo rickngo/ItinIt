@@ -1,6 +1,8 @@
 import {
-  type Collection,
-  collections,
+  recordsOf,
+  byId,
+  type RecordKind,
+  recordKinds,
   SkippedHourError,
   type Trip,
   validateTrip,
@@ -13,7 +15,8 @@ import { tripDetailKeys } from "./clocks";
 import { joinModes } from "./joinModes";
 import { clockConflict, newOverlap, parentConflict, peopleConflict, reviewIsStale } from "./mergeConflicts";
 import { type Edits, onLatestClock, settleClock } from "./oneClock";
-import { changedRecords, sameRecord, stable } from "./records";
+import { changedRecords, sameRecord, sortById, stable } from "./records";
+import { sure } from "../sure";
 
 export class EditConflict extends Error {
   constructor() {
@@ -27,17 +30,25 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
   const next = joinModes(edits);
   const result = { ...structuredClone(latest) };
   for (const key of tripDetailKeys) if (base[key] !== next[key]) result[key] = next[key];
-  for (const key of collections) {
-    const rows = result[key] as RecordRow[];
+  for (const key of recordKinds) {
+    const rows = recordsOf(result, key);
     for (const id of changedRecords<RecordRow>(base[key], next[key])) {
-      const mine = (next[key] as RecordRow[]).find((row) => row.id === id);
+      const mine = recordsOf(next, key).find((row) => row.id === id);
       const index = rows.findIndex((row) => row.id === id);
       if (index < 0) {
         if (mine) rows.push(structuredClone(mine));
-      } else if (mine) rows[index] = { ...structuredClone(mine), revision: rows[index]!.revision };
+      } else if (mine) rows[index] = { ...structuredClone(mine), revision: sure(rows[index]).revision };
       else rows.splice(index, 1);
     }
   }
+  const nights = changedRecords<RecordRow>(base.nightOverrides, next.nightOverrides);
+  result.nightOverrides = result.nightOverrides.filter(
+    (night) =>
+      nights.has(night.id) ||
+      !next.nightOverrides.some(
+        (mine) => nights.has(mine.id) && mine.day === night.day && mine.travelerId === night.travelerId,
+      ),
+  );
   for (const visit of result.visits) if (visit.pathId && !visitPath(result, visit)) shareVisit(visit);
   settleClock(result, latest);
   validateTrip(result);
@@ -46,8 +57,7 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
 
 export function foreseeEdit(base: Trip, next: Trip, latest: Trip, reviewed?: string[]): Trip {
   const result = mergeEdit(base, next, latest, reviewed);
-  // The database returns these by ID. Use its order now, so that nothing moves when the reply arrives.
-  for (const key of orderedById) result[key].sort((a, b) => a.id.localeCompare(b.id));
+  for (const key of orderedById) sortById<RecordRow>(result[key]);
   return result;
 }
 
@@ -75,14 +85,22 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
     result[key] = next[key];
   }
   const joined = { base: edits.base, next: joinModes(edits) };
-  for (const key of collections) mergeRows(joined, key, result[key]);
+  for (const key of recordKinds) mergeRows(joined, key, result[key]);
   keepHours(result, latest);
-  validateTrip(result);
+  validateTogether(result, next);
   if (newOverlap(edits, result)) throw new EditConflict();
   return result;
 }
 
-/** An hour that a clock change skips in the other time zone can't be kept, so the traveler decides. */
+function validateTogether(merged: Trip, next: Trip) {
+  try {
+    validateTrip(merged);
+  } catch {
+    validateTrip(next);
+    throw new EditConflict();
+  }
+}
+
 function orConflict<T>(settle: () => T): T {
   try {
     return settle();
@@ -93,21 +111,31 @@ function orConflict<T>(settle: () => T): T {
 const comparable = (edits: Edits) => orConflict(() => onLatestClock(edits));
 const keepHours = (result: Trip, latest: Trip) => orConflict(() => settleClock(result, latest));
 
-function mergeRows({ base, next }: { base: Trip; next: Trip }, key: Collection, rows: RecordRow[]) {
+function mergeRows({ base, next }: { base: Trip; next: Trip }, key: RecordKind, rows: RecordRow[]) {
+  const edits = byId<RecordRow>(next[key]);
+  const before = byId<RecordRow>(base[key]);
+  const places = new Map(rows.map((row, i) => [row.id, i]));
+  const removed = new Set<string>();
   for (const previous of base[key]) {
-    const edited = next[key].find((row) => row.id === previous.id);
+    const edited = edits.get(previous.id);
     if (edited && sameRecord(previous, edited)) continue;
-    const index = rows.findIndex((row) => row.id === previous.id);
-    const current = rows[index];
-    if (!current || current.revision !== previous.revision || !sameRecord(current, previous))
+    const index = places.get(previous.id);
+    const current = index === undefined ? undefined : rows[index];
+    if (
+      index === undefined ||
+      !current ||
+      current.revision !== previous.revision ||
+      !sameRecord(current, previous)
+    )
       throw new EditConflict();
     if (edited) rows[index] = { ...edited, revision: previous.revision + 1 };
-    else rows.splice(index, 1);
+    else removed.add(previous.id);
   }
+  if (removed.size) rows.splice(0, rows.length, ...rows.filter((row) => !removed.has(row.id)));
   for (const added of next[key]) {
-    if (base[key].some((row) => row.id === added.id)) continue;
-    if (rows.some((row) => row.id === added.id)) throw new EditConflict();
-    const prior = collections.flatMap((k): RecordRow[] => base[k]).find((row) => row.id === added.id);
+    if (before.has(added.id)) continue;
+    if (places.has(added.id)) throw new EditConflict();
+    const prior = recordKinds.flatMap((k): RecordRow[] => base[k]).find((row) => row.id === added.id);
     rows.push({ ...added, revision: prior ? prior.revision + 1 : 1 });
   }
 }

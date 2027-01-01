@@ -1,5 +1,3 @@
-// Loopback only. The auth shim supplies fictional users. All grants, validation,
-// invitation acceptance, reads and writes run through the actual migrations.
 import { PGlite } from "@electric-sql/pglite";
 import { createServer } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -8,8 +6,11 @@ import type { Page } from "@playwright/test";
 import type { AccountSettings } from "../lib/accountSettings";
 import type { ActivityInterest, CloudTrip, InvitedTrip, Photos } from "../lib/cloud";
 import { type AccountName, type Trip } from "../lib/model";
+import type { z } from "zod";
+import type { DatabaseFunctions } from "../lib/cloud/functions";
+import type { changedTrip } from "../lib/cloud/trips";
+import { databaseStatus } from "./databaseStatus";
 
-// Vitest and Playwright each have their own, so both can run at once.
 const port = Number(process.env.FIXTURE_PORT ?? 3165);
 export const fixtureUrl = "http://127.0.0.1:" + port;
 export const uid = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
@@ -20,7 +21,6 @@ export function session(n: number) {
     access_token: "fictional-" + n,
     refresh_token: "fake",
     token_type: "bearer",
-    // Tests move the clock around the trip.
     expires_at: Date.UTC(2100, 0) / 1000,
     user: {
       id: uid(n),
@@ -35,7 +35,7 @@ export async function rpc<M extends Method>(n: number, method: M, ...args: unkno
     headers: n ? { Authorization: "Bearer fictional-" + n } : {},
     body: JSON.stringify(named(method, args)),
   });
-  const result = await response.json();
+  const result = response.status === 204 ? undefined : await response.json();
   if (!response.ok) throw Error(result.message);
   return result;
 }
@@ -47,7 +47,6 @@ export async function invite(owner: number, id: string, friend: number, ask: typ
 export async function row(n: number, id: string) {
   return (await rpc(n, "load_trips")).find((r) => r.trip.id === id)!;
 }
-/** Breaks the trip’s own dates, or puts one visit on a day outside the trip. */
 export async function damage(id: string, visit?: string) {
   const response = await fetch(fixtureUrl + "/damage", {
     method: "POST",
@@ -66,6 +65,7 @@ export async function login(page: Page, n: number, trip: string) {
   await page.goto("/");
 }
 
+type News = z.infer<typeof changedTrip>;
 type Answers = {
   load_trips: CloudTrip[];
   load_trip: CloudTrip | null;
@@ -76,10 +76,11 @@ type Answers = {
   photos: Photos;
   save_photo: void;
   delete_account: void;
+  create_trip: CloudTrip;
   save_trip: CloudTrip;
-  save_change: { saved: boolean };
-  change_traveler: CloudTrip;
-  assign_traveler: CloudTrip;
+  save_change: News & { saved: boolean };
+  change_traveler: News;
+  assign_traveler: News;
   view_link: string | null;
   change_view_link: string | null;
   read_link: Trip & { plans?: unknown };
@@ -96,7 +97,11 @@ type Answers = {
 };
 type Method = keyof Answers;
 
-const methods: Record<Method, string[]> = {
+type Parameter<Name extends keyof DatabaseFunctions> =
+  Extract<keyof DatabaseFunctions[Name], string> extends `p_${infer Short}` ? Short : never;
+const methods: {
+  [M in Method]: `itinit_${M}` extends keyof DatabaseFunctions ? Parameter<`itinit_${M}`>[] : string[];
+} = {
   load_trips: ["known", "open", "only"],
   load_trip: ["id"],
   account_name: [],
@@ -107,6 +112,7 @@ const methods: Record<Method, string[]> = {
   save_photo: ["photo"],
   delete_account: ["heirs"],
   assign_traveler: ["id", "revision", "traveler", "account"],
+  create_trip: ["trip", "self"],
   save_trip: ["trip", "revision"],
   save_change: ["id", "revision", "change", "exact"],
   remove_editor: ["id", "account"],
@@ -122,7 +128,7 @@ const methods: Record<Method, string[]> = {
   read_link: ["token"],
   activity_interests: ["id", "activities"],
   set_activity_interest: ["id", "activity_id", "interested", "alone"],
-  change_traveler: ["id", "revision", "action", "traveler", "from", "trip", "confirm_bookings"],
+  change_traveler: ["id", "revision", "action", "traveler", "from", "change", "confirm_bookings"],
 };
 
 const named = (method: Method, args: unknown[]) =>
@@ -137,7 +143,6 @@ const migrate = async (db: PGlite, files: string[]) => {
   for (const file of files) await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
 };
 
-// Starting Postgres takes over a second and copying it a fraction of that, so tests get copies.
 const templates = new Map<string, Promise<PGlite>>();
 async function startDatabase(files: string[]) {
   const db = new PGlite();
@@ -163,7 +168,6 @@ export async function database(before?: string) {
         Object.values(args),
       );
       if (!keep) {
-        // Links between records are checked when a transaction ends.
         await tx.exec("reset role; set constraints all immediate");
         await tx.rollback();
       }
@@ -172,7 +176,6 @@ export async function database(before?: string) {
   }
   const rpc = <M extends Method>(n: number, method: M, ...args: unknown[]) =>
     ask(true, n, method, named(method, args));
-  /** Answers like the real call and leaves nothing behind. */
   const trial = <M extends Method>(n: number, method: M, ...args: unknown[]) =>
     ask(false, n, method, named(method, args));
   async function register(n: number) {
@@ -208,12 +211,13 @@ export async function database(before?: string) {
     if (visit)
       await db.query(
         `update itinit_private.visits set starts_at=starts_at+interval '1 year',ends_at=ends_at+interval '1 year',
-          display_day=null where trip_id=$1 and chosen_id in (
-            select id from itinit_private.activities where trip_id=$1 and name=$2)`,
+          display_day=null where trip_id=$1 and id in (
+            select visit_id from itinit_private.visit_options o join itinit_private.activities a
+              on a.trip_id=o.trip_id and a.id=o.activity_id where o.trip_id=$1 and chosen and name=$2)`,
         [id, visit],
       );
     const { affectedRows } = await db.query(
-      `update itinit_private.trips set revision=revision+1${visit ? "" : ", end_date=start_date"} where id=$1`,
+      `update itinit_private.trips set revision=revision+1,changes_since=revision+1${visit ? "" : ", end_date=start_date"} where id=$1`,
       [id],
     );
     if (!affectedRows) throw Error("Trip not found");
@@ -222,6 +226,15 @@ export async function database(before?: string) {
     (
       await db.query<{ name: string; anonymous: boolean }>(
         "select proname as name, has_function_privilege('anon',oid,'execute') as anonymous from pg_proc where pronamespace='public'::regnamespace",
+      )
+    ).rows;
+  const parameters = async () =>
+    (
+      await db.query<{ name: string; parameter: string; type: string; optional: boolean }>(
+        `select proname as name, proargnames[n] as parameter, format_type(proargtypes[n-1],null) as type,
+            n>pronargs-pronargdefaults as optional
+          from pg_proc left join lateral generate_series(1,pronargs) n on true
+          where pronamespace='public'::regnamespace order by proname,n`,
       )
     ).rows;
   const openTables = async () =>
@@ -233,6 +246,46 @@ export async function database(before?: string) {
             and has_table_privilege(r.role,c.oid,'select,insert,update,delete')`,
       )
     ).rows;
+  const functionTexts = async () =>
+    (
+      await db.query<{ name: string; text: string }>(
+        `select proname as name, prosrc as text from pg_proc
+          where pronamespace in ('public'::regnamespace,'itinit_private'::regnamespace) order by 1`,
+      )
+    ).rows;
+  const rulesAndTriggers = async () =>
+    (
+      await db.query<{ text: string }>(
+        `select pg_get_constraintdef(oid) as text from pg_constraint where connamespace='itinit_private'::regnamespace
+          union all select pg_get_triggerdef(oid) from pg_trigger where not tgisinternal`,
+      )
+    ).rows.map((row) => row.text);
+  const linksWithoutIndex = async () =>
+    (
+      await db.query<{ link: string }>(
+        `select conrelid::regclass || ': ' || pg_get_constraintdef(c.oid) as link from pg_constraint c
+          where contype='f' and connamespace='itinit_private'::regnamespace and not exists(
+            select from pg_index i where i.indrelid=c.conrelid and i.indpred is null
+              and (select array_agg(key order by key) from unnest((i.indkey::int2[])[0:cardinality(c.conkey)-1]) key)
+                =(select array_agg(key order by key) from unnest(c.conkey) key))`,
+      )
+    ).rows.map((row) => row.link);
+  const brokenPromises = async () =>
+    (
+      await db.query<{ name: string }>(
+        `with changing as (
+          select proname from pg_proc where pronamespace in ('pg_catalog'::regnamespace,'itinit_private'::regnamespace)
+            group by proname having bool_and(provolatile<>'i'))
+        select p.oid::regprocedure::text as name from pg_proc p
+          where pronamespace='itinit_private'::regnamespace and provolatile='i' and (
+            prosrc ~ '::timestamptz|interval ''' or exists(
+              select from changing where prosrc ~ ('\\m' || proname || '\\(')))`,
+      )
+    ).rows.map((row) => row.name);
+  const fingerprint = async () =>
+    (await db.query<{ hash: string }>(readFileSync(".github/scripts/database-fingerprint.sql", "utf8")))
+      .rows[0].hash;
+  const change = (sql: string) => db.exec(sql);
   const feedback = async () =>
     (
       await db.query<{
@@ -291,16 +344,21 @@ export async function database(before?: string) {
         return void (await deliver());
       }
       const method = req.url?.split("?")[0].replace(/^\/rest\/v1\/rpc\/itinit_/, "") as Method;
-      if (!Object.hasOwn(methods, method)) throw Error("Unexpected fixture request " + req.url);
+      if (!Object.hasOwn(methods, method))
+        throw Object.assign(Error("Unexpected fixture request " + req.url), { code: "PGRST202" });
       const args = JSON.parse(body || "{}");
-      const unknown = Object.keys(args).filter((name) => !methods[method].includes(name.replace("p_", "")));
-      if (unknown.length) throw Error(method + " doesn’t take " + unknown.join(", "));
+      const takes: string[] = methods[method];
+      const unknown = Object.keys(args).filter((name) => !takes.includes(name.replace("p_", "")));
+      if (unknown.length)
+        throw Object.assign(Error(method + " doesn’t take " + unknown.join(", ")), { code: "PGRST202" });
       const result = await ask(true, n, method, args);
-      res.end(JSON.stringify(result ?? null));
+      if (result === "") res.writeHead(204).end();
+      else res.end(JSON.stringify(result ?? null));
       await deliver();
     } catch (e) {
-      res.statusCode = 400;
-      res.end(JSON.stringify({ message: (e as Error).message, code: (e as { code: string }).code }));
+      const { message, code } = e as Error & { code?: string };
+      res.statusCode = databaseStatus(code, !!user(req.headers.authorization));
+      res.end(JSON.stringify({ message, code }));
     }
   });
   new WebSocketServer({ server }).on("connection", (socket) => {
@@ -321,11 +379,19 @@ export async function database(before?: string) {
   });
   return {
     rpc,
+    query: db.query.bind(db) as PGlite["query"],
     trial,
     signals,
     canListen,
     functions,
     openTables,
+    parameters,
+    functionTexts,
+    rulesAndTriggers,
+    linksWithoutIndex,
+    brokenPromises,
+    fingerprint,
+    change,
     feedback,
     settleFeedback,
     steps: migrations.slice(start).map((file) => ({ file, apply: () => migrate(db, [file]) })),

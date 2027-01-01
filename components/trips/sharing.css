@@ -1,0 +1,29 @@
+.share-status {
+  min-height: 1lh;
+}
+
+.share-link,
+.share-people {
+  display: grid;
+  gap: 13px;
+}
+
+.losing-access ul {
+  margin: 5px 0 0;
+  padding-left: 20px;
+}
+
+.form .person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.form .person > span:not(.avatar) {
+  flex: 1;
+}
+.form .person small {
+  display: block;
+  color: var(--muted);
+}

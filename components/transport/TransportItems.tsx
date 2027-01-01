@@ -15,7 +15,6 @@ export function TransportItems({
   disabled,
   onOpen,
 }: {
-  /** Given when it is everyone’s transport, to show who is on it. */
   trip?: Trip;
   rows: TransportRow[];
   full?: boolean;

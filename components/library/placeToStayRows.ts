@@ -1,6 +1,7 @@
 import { nightCount, sameDates } from "@/lib/stays";
-import { type Stay, type SavedActivity } from "@/lib/model";
+import { type ActivityId, type Stay, type SavedActivity } from "@/lib/model";
 import { compare } from "./activityRows";
+import { optionOf } from "@/lib/planning";
 
 export const placeToStayOrders = [
   { value: "name", label: "Name" },
@@ -11,10 +12,10 @@ export const placeToStayOrders = [
 export type PlaceToStayOrder = (typeof placeToStayOrders)[number]["value"];
 export type PlaceToStayRow = { a: SavedActivity; regionName: string; stays: Stay[] };
 
-export const staysAt = (stays: Stay[], placeToStay: string) =>
+export const staysAt = (stays: Stay[], placeToStay: ActivityId) =>
   stays.filter((stay) => stay.options.some((o) => o.activityId === placeToStay));
 
-function roleOf(stay: Stay, placeToStay: string) {
+function roleOf(stay: Stay, placeToStay: ActivityId) {
   if (!stay.primaryActivityId) return "Option";
   return stay.primaryActivityId === placeToStay ? "" : "Backup";
 }
@@ -22,7 +23,7 @@ function roleOf(stay: Stay, placeToStay: string) {
 export function reservations({ a, stays }: PlaceToStayRow) {
   return stays
     .map((stay) => {
-      const { quote, deadline } = stay.options.find((o) => o.activityId === a.id)!;
+      const { quote, deadline } = optionOf(stay, a.id);
       const booked = stay.bookings.some((b) => b.activityId === a.id);
       const status = [roleOf(stay, a.id), booked && "Booked"].filter(Boolean).join(" · ") || "Planned";
       return { stay, booked, status, deadline, quote };

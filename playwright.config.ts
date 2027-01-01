@@ -9,7 +9,6 @@ export default defineConfig({
   globalSetup: "./tests/globalSetup.ts",
   forbidOnly: Boolean(process.env.CI),
   fullyParallel: true,
-  // GitHub's machines are slower with one worker per core, so they keep the default of half.
   workers: process.env.CI ? undefined : "100%",
   retries: process.env.CI ? 2 : 0,
   failOnFlakyTests: Boolean(process.env.CI),
@@ -20,13 +19,12 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     timezoneId: "America/Edmonton",
     trace: "retain-on-failure",
-    // Its requests would bypass page.route. The offline tests turn it on.
+    // Outside: Requests of a service worker bypass Playwright's page.route.
     serviceWorkers: "block",
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        // The offline page exists only in a production build.
         command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
         url: localUrl,
         timeout: 180_000,

@@ -1,5 +1,6 @@
 import type { FacetList } from "../ui/lists/FilterMenu";
 import { type ActivityRow, compare, type Facet, facets, type Filters } from "./activityRows";
+import { keysOf } from "@/lib/keysOf";
 
 type FilterProps = {
   rows: ActivityRow[];
@@ -8,7 +9,7 @@ type FilterProps = {
   viewer: string;
 };
 
-const facetKeys = Object.keys(facets) as Facet[];
+const facetKeys = keysOf(facets);
 
 function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewer: string) {
   const choices = new Set([...rows.flatMap((r) => r.values[facet]), ...(filters[facet] ?? [])]);
@@ -18,7 +19,9 @@ function facetChoices(facet: Facet, rows: ActivityRow[], filters: Filters, viewe
 }
 
 export function activityFacets({ rows, filters, update, viewer }: FilterProps): FacetList {
-  const people = new Map(rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)));
+  const people = new Map<string, string>(
+    rows.flatMap((row) => row.people.map((p) => [p.userId, p.name] as const)),
+  );
   const label = (key: Facet, value: string) => {
     if (key === "people") return value === viewer ? "My interest" : people.get(value) || "Traveler";
     if (key === "count") return value + " interested";

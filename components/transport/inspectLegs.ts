@@ -1,11 +1,12 @@
 import {
+  type TravelerId,
   addDays,
   elapsedTime,
   endpointLabel,
+  groupAt,
   instantOf,
   isCalendarDate,
   leavesDuring,
-  pathFor,
   pendingArrival,
   ticketEndpoint,
   type TimeRange,
@@ -103,7 +104,7 @@ function checkPlaces({ from, mode, to }: LegDraft) {
     throw new LegError("Enter a three-letter airport code at each end.", airportCode(from) ? "to" : "from");
 }
 
-export function inspectLegs(trip: Trip, legs: LegDraft[], person?: string) {
+export function inspectLegs(trip: Trip, legs: LegDraft[], person?: TravelerId) {
   let previous: TimeRange | undefined;
   let earliest = -Infinity;
   return legs.map((l, index) => {
@@ -144,12 +145,14 @@ function legPlan(
   l: LegDraft,
   days: Pick<LegPlan, "date" | "arrivalDate" | "departureZone" | "arrivalZone">,
   time?: TimeRange,
-  person?: string,
+  person?: TravelerId,
 ): LegPlan {
   const walk = l.mode.type === "Walking";
   return {
     travelerIds:
-      l.passengers === undefined ? defaultPassengers(trip, person, time?.start) : (l.passengers ?? undefined),
+      l.passengers === undefined
+        ? time && groupAt(trip, person, time.start.instant)
+        : (l.passengers ?? undefined),
     id: l.id,
     mode: l.mode,
     booked: l.booked,
@@ -163,17 +166,6 @@ function legPlan(
     route: { from: l.from, to: l.to },
     duration: walk && l.duration ? +l.duration : undefined,
   };
-}
-
-function defaultPassengers(t: Trip, person?: string, departure?: TimeRange["start"]) {
-  if (!person || !departure) return;
-  const separatePlans = t.separatePlans.find(
-    (s) =>
-      Date.parse(s.time.start.instant) <= Date.parse(departure.instant) &&
-      Date.parse(s.time.end.instant) > Date.parse(departure.instant),
-  );
-  const path = separatePlans && pathFor(separatePlans, person);
-  return path?.travelerIds;
 }
 
 export type LegCheck = ReturnType<typeof inspectLegs>[number];

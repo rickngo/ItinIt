@@ -104,7 +104,7 @@ export function usePeek({
     edge: {
       ref: edge,
       onPointerMove: (event: PointerEvent) => {
-        // Layout changes under a stationary pointer must not reopen a dismissed peek.
+        // Outside: A browser sends pointer events when the page moves under a still pointer.
         if (dismissedOnEdge.current) return;
         if (event.pointerType === "mouse" && button.current?.contains(event.target as Node)) preview();
         else approach(event);

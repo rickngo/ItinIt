@@ -7,21 +7,23 @@ import { usePreload } from "../ui/hooks/usePreload";
 import { useTask } from "../ui/hooks/useTask";
 import { Dialog } from "../ui/windows/Dialog";
 import { capturePage, loadCapture } from "./capturePage";
-import { changed, emptyDraft, feedbackDrafts } from "./feedbackDraft";
+import { changed, emptyDraft, type FeedbackDrafts } from "./feedbackDraft";
 import { PageScreenshot } from "./PageScreenshot";
 
 export function SendFeedback({
+  drafts,
   trip,
   section,
   close,
   done,
 }: {
+  drafts: FeedbackDrafts;
   trip: string;
   section: TripSection;
   close: () => void;
   done: () => void;
 }) {
-  const [draft, change] = useMemory(feedbackDrafts, "feedback", emptyDraft);
+  const [draft, change] = useMemory(drafts, "feedback", emptyDraft);
   const { busy, error, run } = useTask();
   const capture = useTask();
   const waiting = busy || capture.busy;
@@ -77,6 +79,7 @@ export function SendFeedback({
         </div>
         <footer>
           <button
+            className="outline-new"
             type="button"
             disabled={waiting}
             onClick={() => {

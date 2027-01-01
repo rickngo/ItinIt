@@ -1,0 +1,98 @@
+.dialog {
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .dialog {
+    width: min(510px, calc(100% - 30px));
+    max-height: calc(100dvh - 30px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-popup);
+    box-shadow: var(--shadow-dialog);
+  }
+}
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+.dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  gap: 10px;
+  padding: 15px 21px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.dialog > header h2 {
+  margin: 0;
+  font: 500 1.5rem/1.15 var(--serif);
+  letter-spacing: -0.028em;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .dialog:has(.group-edit) {
+    width: min(540px, calc(100% - 24px));
+  }
+}
+.dialog:has(.group-edit) h2 {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .dialog:has(.traveler-form) {
+    width: min(510px, calc(100% - 24px));
+  }
+}
+@media (max-width: 540px) {
+  .dialog > header {
+    padding-inline: 14px;
+  }
+}
+
+.dialog-header-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.form footer .footer-leading {
+  margin-inline-end: auto;
+}
+
+.form footer .confirm-delete {
+  margin: 0;
+  background: var(--danger);
+  color: var(--on-danger);
+}
+.form footer .confirm-delete:not(:disabled):hover {
+  background: var(--danger-hover);
+}
+
+.overlap-commitments {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+.overlap-commitments span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.group-warning {
+  padding: 12px;
+  background: var(--alert-bg);
+  color: var(--alert);
+  border-radius: var(--radius);
+}
+.traveler-form .group-warning {
+  width: 100%;
+  padding: 10px 12px;
+}
+.traveler-form .group-warning input {
+  flex: none;
+}

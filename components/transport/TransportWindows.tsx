@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Mode, SavedMode } from "@/lib/model";
+import type { LegId, Mode, SavedMode } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EditWindow } from "../ui/windows/EditWindow";
@@ -13,8 +13,9 @@ import { RouteFields, TimeFields } from "./LegFields";
 import ModeDialog from "./ModeDialog";
 import { nightChanges } from "./nightChanges";
 import { transportOf, type TransportWindowProps, type LegDraftState, useLegDraft } from "./useLegDraft";
+import { sure, lastOf } from "@/lib/sure";
 
-type PartWindowProps = TransportWindowProps & { leg: string };
+type PartWindowProps = TransportWindowProps & { leg: LegId };
 
 const timeFields: LegField[] = [
   "date",
@@ -189,7 +190,7 @@ export function KindWindow({ leg: id, ...props }: PartWindowProps) {
 }
 
 export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
-  const [before] = useState(() => props.legs.find((l) => l.id === id)!);
+  const [before] = useState(() => sure(props.legs.find((l) => l.id === id)));
   const adding = !before.booked && !props.unsaved;
   const legs = adding ? props.legs.map((l) => (l.id === id ? { ...l, booked: true } : l)) : props.legs;
   const draft = useLegDraft({ ...props, legs }, id);
@@ -270,7 +271,7 @@ export function NotesWindow({ leg: id, ...props }: PartWindowProps) {
 
 export function ConnectionWindow(props: TransportWindowProps) {
   const [added] = useState<LegDraft>(() => {
-    const last = props.legs.at(-1)!;
+    const last = lastOf(props.legs);
     return props.unsaved ? last : nextLeg(last);
   });
   const legs = props.legs.filter((l) => l.id !== added.id);

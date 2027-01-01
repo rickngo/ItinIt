@@ -1,7 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { dateRange } from "@/lib/stays";
 import type { Trip } from "@/lib/model";
-import { timeGutter } from "../planner/layout/workspaceLayout";
 
 export function ReadOnlyTrip({
   trip,
@@ -15,7 +14,7 @@ export function ReadOnlyTrip({
   children: ReactNode;
 }) {
   return (
-    <main className="planner read-only-trip" style={{ "--time-gutter": timeGutter + "px" } as CSSProperties}>
+    <main className="planner read-only-trip">
       <header>
         <h1>{trip.title}</h1>
         <p>

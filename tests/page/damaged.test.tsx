@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { damage, invite, rpc } from "../cloudFixture";
+import { damage, invite } from "../cloudFixture";
 import {
   act,
   button,
@@ -23,6 +23,7 @@ import {
   visitNotes,
   within,
 } from "./app";
+import { createTrip } from "../saving";
 
 const monday = "2027-04-05";
 const heading = (name: string | RegExp) => screen.findByRole("heading", { name });
@@ -34,7 +35,6 @@ afterEach(() => {
   vi.doUnmock("../../components/planner/dialogs/OverlayDialog");
 });
 
-/** The device gets this answer in place of the trips as they are saved. */
 function loadAs(change: (text: string) => string) {
   intercept((path, ask) =>
     path.endsWith("itinit_load_trips")
@@ -111,7 +111,7 @@ test("an edit of a saved activity in a damaged trip can only be discarded, and t
 test("with only a damaged trip, somebody can still start a new one", async () => {
   await signIn();
   const trip = { ...copyTrip(sampleTrip), title: "Broken trip" };
-  await rpc(person.n, "save_trip", trip, null);
+  await createTrip(person.n, trip);
   await damage(trip.id);
   await load();
   await heading("“Broken trip” is damaged");
@@ -125,7 +125,7 @@ test("a damaged trip stays in My trips and leads back", async () => {
   await open();
   const friend = person.n + 500_000;
   const broken = { ...copyTrip(sampleTrip), title: "Broken trip" };
-  await rpc(friend, "save_trip", broken, null);
+  await createTrip(friend, broken);
   await invite(friend, broken.id, person.n);
   await damage(broken.id);
   await reload();
@@ -199,7 +199,7 @@ test("a panel or window that crashes can be closed", async () => {
 test("a trip that crashes the planner still leads to the others", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   await open();
-  await rpc(person.n, "save_trip", { ...copyTrip(sampleTrip), title: "Another trip" }, null);
+  await createTrip(person.n, { ...copyTrip(sampleTrip), title: "Another trip" });
   vi.doMock("../../components/planner/useTripView", async (original) => {
     const real = await original<typeof import("../../components/planner/useTripView")>();
     return {

@@ -1,15 +1,3 @@
-.ag-leg .ag-event-title {
-  gap: 2px;
-  line-height: 1.1;
-}
-.ag-leg .ag-event-meta {
-  display: block;
-}
-.ag-leg .ag-activity-title span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .ag-leg .ag-leg-times {
   display: flex;
   flex: none;
@@ -21,12 +9,6 @@
   font-size: 0.6875rem;
   white-space: nowrap;
 }
-.ag-leg .ag-leg-endpoints {
-  font-size: 0.6875rem;
-  color: var(--ag-detail);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
 .ag-leg .ag-leg-times span {
   min-width: 0;
   overflow: hidden;
@@ -35,6 +17,29 @@
 .ag-list .ag-leg-times {
   flex-wrap: wrap;
 }
+@container (height < 1.875rem) {
+  .ag-leg .ag-leg-times {
+    display: none;
+  }
+}
+@container (width >= 10.375rem) {
+  .planner .ag-leg .ag-leg-times {
+    margin-left: 18px;
+  }
+}
+
+.ag-leg .ag-leg-endpoints {
+  font-size: 0.6875rem;
+  color: var(--ag-detail);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+@container (height < 6.5rem) or ((height < 8.375rem) and (width < 14.375rem)) or ((height < 12.5rem) and (width < 8.125rem)) {
+  .ag-leg-endpoints {
+    display: none;
+  }
+}
+
 .ag-new-zone {
   flex: none;
   align-self: end;
@@ -44,10 +49,16 @@
   line-height: 1.2;
   white-space: nowrap;
 }
+@container (width < 4.375rem) and (height < 5.625rem) {
+  .ag-new-zone {
+    display: none;
+  }
+}
+
 .ag-landing-time {
   display: none;
 }
-@container (height >= 180px) {
+@container (height >= 11.25rem) {
   .ag-leg .ag-landing-time {
     display: block;
     margin-top: auto;
@@ -56,51 +67,15 @@
     overflow-wrap: anywhere;
   }
 }
-@container (height < 48px) {
-  .ag-leg .ag-event-title {
-    padding-block: 0;
-  }
-  .ag-leg .ag-event-meta {
-    display: none;
-  }
-}
-@container (height < 104px) or ((height < 134px) and (width < 230px)) or ((height < 200px) and (width < 130px)) {
-  .ag-leg-endpoints {
-    display: none;
-  }
-}
-@container (height < 30px) {
-  .ag-leg .ag-leg-times {
-    display: none;
-  }
-}
-@container (width < 196px) {
+
+@container (width < 12.25rem) {
   .ag-leg .ag-leg-duration {
     display: none;
   }
 }
-@container (width < 146px) {
-  .ag-leg .ag-leg-times .ag-event-time {
-    flex-shrink: 1;
-    white-space: normal;
-  }
-  .ag-leg-times .ag-event-time span {
-    display: inline-block;
-    white-space: nowrap;
-  }
-}
-@container (width < 146px) and (height < 90px) {
+
+@container (width < 9.125rem) and (height < 5.625rem) {
   .ag-leg .ag-leg-times .ag-leg-other {
-    display: none;
-  }
-}
-@container (width < 70px) {
-  .ag-leg-times .ag-event-time span {
-    white-space: normal;
-  }
-}
-@container (width < 70px) and (height < 90px) {
-  .ag-new-zone {
     display: none;
   }
 }

@@ -8,7 +8,7 @@ import { changeDay, type LegDraft, newLeg } from "../transport/transportDraft";
 import { windowFor } from "../transport/TransportWindows";
 import { findZones } from "../transport/useAirportZones";
 import { type TransportWindowName, useLegDraft } from "../transport/useLegDraft";
-import { useTyping } from "../ui/windows/DetailLine";
+import { useTyping } from "../ui/windows/typing";
 import type { Pasting, StartedTransport } from "./adding";
 import { PasteRow } from "./PasteRow";
 import { TransportKinds } from "./TransportKinds";
@@ -16,6 +16,7 @@ import { TransportRoute } from "./TransportRoute";
 import { useAddWindow } from "./useAddWindow";
 import { useProblem } from "./useProblem";
 import { WindowActions, WindowForm } from "./WindowForm";
+import { firstOf, sure } from "@/lib/sure";
 
 const shownIn = (form: HTMLFormElement, field?: LegField) =>
   !!field && !!form.querySelector(`[data-field="${field}"]`);
@@ -64,13 +65,14 @@ export function AddTransportWindow({
     if (check.field === "date") problem.show(check.error, "date");
     else state.finish(() => openDetails({ entered: dirty, legs, window }));
   };
-  const dated = () => (check.field === "date" ? { ...leg, ...changeDay(leg, editor.initial.date!) } : leg);
+  const dated = () =>
+    check.field === "date" ? { ...leg, ...changeDay(leg, sure(editor.initial.date)) } : leg;
 
   async function submit() {
     const legs = [await findZones(leg)];
     const form = state.form.current;
     if (!form) return;
-    const wrong = inspectLegs(trip, legs, person)[0]!;
+    const wrong = firstOf(inspectLegs(trip, legs, person));
     if (!wrong.error) return state.finish(() => save({ entered: true, legs }));
     if (shownIn(form, wrong.field)) return problem.show(wrong.error, wrong.field);
     details(windowFor(wrong.field), legs);

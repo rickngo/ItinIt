@@ -1,5 +1,6 @@
 "use client";
 
+import type { ActivityId } from "@/lib/model";
 import { use } from "react";
 import { CalendarDays } from "lucide-react";
 import { categoryColor, colorStyle, TripPalette } from "../ui/marks/CategoryColors";
@@ -15,7 +16,7 @@ export function SavedChoices({
   groups: ChoiceGroup[];
   noun: string;
   planned: Set<string>;
-  choose: (id: string) => void;
+  choose: (id: ActivityId) => void;
 }) {
   const colors = use(TripPalette);
   return (

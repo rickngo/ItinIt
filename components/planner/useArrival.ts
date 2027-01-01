@@ -1,3 +1,4 @@
+import type { TripId } from "@/lib/model";
 import { type Place, setAddress } from "@/lib/address";
 import { isOpened, type ListedTrip } from "@/lib/cloud";
 import type { TripsStore } from "../trips/useTrips";
@@ -5,7 +6,6 @@ import type { useNotices } from "./header/useNotices";
 import { goneMessage, type Page } from "./usePage";
 import { useBackButton } from "./usePlace";
 
-/** Follows the browser's Back and Forward, unless something here needs an answer first. */
 export function useArrival({
   place,
   page: { navigate, setActive, visitTrip },
@@ -17,7 +17,7 @@ export function useArrival({
 }: {
   place: Place;
   page: Page;
-  shownTrip: string;
+  shownTrip: TripId;
   cloud: ListedTrip[];
   store: TripsStore;
   notices: ReturnType<typeof useNotices>;

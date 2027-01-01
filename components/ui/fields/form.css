@@ -1,0 +1,213 @@
+.form {
+  display: grid;
+  gap: 13px;
+  padding: 17px 21px 21px;
+}
+.form h3,
+.form p {
+  margin: 0;
+}
+.form h3 {
+  font-size: 1rem;
+}
+.form p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.form textarea {
+  min-height: 65px;
+  resize: vertical;
+}
+.form details {
+  padding: 8px 0 3px;
+  border-top: 1px solid var(--line);
+}
+.form summary {
+  padding-block: 4px;
+  color: var(--action);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.form footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 7px;
+}
+.form hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  margin: 5px 0;
+}
+.form.palette-form label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.form.palette-form input[type="color"] {
+  width: 44px;
+  height: 32px;
+  min-height: 32px;
+  padding: 3px;
+  cursor: pointer;
+}
+.activity-panel > .form {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+@media (max-width: 540px) {
+  .form :is(input, select, textarea):not([type="checkbox"]) {
+    font-size: 1rem;
+  }
+}
+.activity-panel .form label,
+.activity-panel .form summary {
+  font-size: 0.75rem;
+}
+.activity-panel .form h3 {
+  font-size: 0.8125rem;
+}
+@media (max-width: 540px) {
+  .form {
+    padding-inline: 14px;
+  }
+}
+
+.form .fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+}
+.group-body .fields {
+  align-items: start;
+}
+.add-when > .fields {
+  display: contents;
+}
+@media (max-width: 450px) {
+  .activity-panel .ticket-fields .fields {
+    grid-template-columns: 1fr;
+  }
+}
+.add-transport > .fields:first-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 450px) {
+  .activity-panel .panel-inputs > .fields:has(button) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form .check {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 28px;
+  font-weight: 550;
+}
+.traveler-form .group-warning .check {
+  color: var(--alert);
+  margin-top: 4px;
+}
+.add-when > :is(small, .check) {
+  grid-column: 1 / -1;
+}
+
+.form :is(input, select, textarea):not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 8px;
+  color: var(--ink);
+  background-color: var(--paper);
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  font-weight: 450;
+}
+.form select:not([type="checkbox"]) {
+  padding-right: 30px;
+}
+.form input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--action);
+}
+.form input[readonly] {
+  background: var(--selected);
+}
+.activity-panel .form select:not([type="checkbox"]) {
+  padding-right: 25px;
+}
+.activity-panel .form :is(input, select, textarea):not([type="checkbox"]) {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 7px;
+}
+.activity-panel > .form > footer {
+  padding: 10px 0 13px;
+  border-top: 1px solid var(--line);
+}
+.form.paste-reply textarea {
+  height: 100%;
+  min-height: 0;
+  font-size: 0.75rem;
+  resize: none;
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .activity-panel .form :is(input, select, textarea):not([type="checkbox"]) {
+    font-size: 1rem;
+  }
+}
+
+@media (hover: hover) and (min-width: 601px) {
+  .detail-window .fields input[type="date"] {
+    padding-inline: 5px;
+    font-size: 0.75rem;
+  }
+}
+
+.form .extra {
+  display: grid;
+  gap: 10px;
+}
+.form details[open] .extra {
+  margin-top: 8px;
+}
+
+.ticket-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 0.5rem;
+}
+.ticket-fields legend,
+.ticket-summary strong {
+  font-weight: 600;
+}
+
+.ticket-summary {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

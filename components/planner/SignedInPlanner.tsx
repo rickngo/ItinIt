@@ -29,7 +29,6 @@ function Trips() {
   );
 }
 
-/** The page for someone who has an account, or an invitation to make one for. */
 export function SignedInPlanner() {
   return useOnDevice() ? <Trips /> : <Opening />;
 }

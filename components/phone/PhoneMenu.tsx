@@ -22,13 +22,13 @@ export function PhoneMenu({
   agenda,
   group,
   openers,
-  saves,
+  saving,
   recovery,
-}: Pick<Planner, "view" | "page" | "agenda" | "group" | "openers" | "saves"> & { recovery: RecoveryState }) {
+}: Pick<Planner, "view" | "page" | "agenda" | "group" | "openers" | "saving"> & { recovery: RecoveryState }) {
   const { cloudTrip, colors, trip } = view;
   const { tab } = page;
   const { addTransport, show } = openers;
-  const { busy } = saves;
+  const { busy } = saving;
   const planning = busy || group.active || page.readOnly;
   const icon = { size: 16, "aria-hidden": true } as const;
   return (

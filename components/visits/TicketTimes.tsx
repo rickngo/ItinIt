@@ -1,7 +1,8 @@
-import { endpointLabel, ticketEndpoint, type TimeRange } from "@/lib/model";
+import { endpointLabel, happensTwice, type TimeRange } from "@/lib/model";
 import { RequiredLabel } from "../ui/fields/RequiredLabel";
 import { TimeZoneField } from "../ui/fields/TimeZoneField";
 import type { LocalTime } from "./ticket";
+import { DateInput } from "../ui/fields/DateInput";
 
 export function TicketFields({
   label,
@@ -18,26 +19,17 @@ export function TicketFields({
   showZone: boolean;
   suggestedZones?: string[];
 }) {
-  let repeated = false;
-  try {
-    repeated =
-      ticketEndpoint(value.date, value.time, value.zone).instant !==
-      ticketEndpoint(value.date, value.time, value.zone, true).instant;
-  } catch {
-    /* Incomplete inputs are validated on save. */
-  }
   return (
     <fieldset className="ticket-fields">
       <legend>{label}</legend>
       <div className="fields">
         <label>
           <RequiredLabel>{label} date</RequiredLabel>
-          <input
-            type="date"
+          <DateInput
             data-field={field + "Date"}
             required
             value={value.date}
-            onChange={(e) => onChange({ ...value, date: e.target.value })}
+            onChange={(day) => onChange({ ...value, date: day })}
           />
         </label>
         <label>
@@ -60,7 +52,7 @@ export function TicketFields({
           onChange={(zone) => onChange({ ...value, zone })}
         />
       )}
-      {repeated && (
+      {happensTwice(value) && (
         <label>
           Repeated hour
           <select

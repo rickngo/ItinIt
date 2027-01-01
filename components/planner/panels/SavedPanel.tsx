@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { SavedActivity } from "@/lib/model";
+import type { ItemId, SavedActivity } from "@/lib/model";
 import ActivityPanel from "../../library/ActivityPanel";
 import { PlaceToStayPanel } from "../../library/PlaceToStayPanel";
 import { RemoveSaved } from "../removals/RemoveSaved";
@@ -14,20 +14,20 @@ export function SavedPanel({
   page,
   panels,
   openers,
-  saves,
+  saving,
   library,
   interest,
   status,
   activity,
   target,
-}: Pick<Planner, "view" | "page" | "panels" | "openers" | "saves" | "library" | "interest" | "status"> & {
+}: Pick<Planner, "view" | "page" | "panels" | "openers" | "saving" | "library" | "interest" | "status"> & {
   activity: SavedActivity;
   target: DetailsTarget;
 }) {
   const { colors, items, trip } = view;
   const { showOnAgenda } = page;
   const { edit } = openers;
-  const { busy } = saves;
+  const { busy } = saving;
   const { actions } = library;
   const { renderInterest } = interest;
   const [removing, setRemoving] = useState(false);
@@ -42,20 +42,20 @@ export function SavedPanel({
     focusField: target.focus,
     close: panels.close,
     interest: renderInterest(activity.id),
-    edit: (item: { id: string }) => edit(item.id),
+    edit: (item: { id: ItemId }) => edit(item.id),
     view: showOnAgenda,
     status: <PanelStatus status={status.panel} />,
     remove: () => setRemoving(true),
   };
   return (
-    <aside className="activity-panel" aria-label={activity.name}>
+    <aside className="sheet activity-panel" aria-label={activity.name}>
       <MarksSaved status={status.panel}>
         {activity.kind === "stay" ? <PlaceToStayPanel {...props} /> : <ActivityPanel {...props} />}
       </MarksSaved>
       {removing && (
         <RemoveSaved
           view={view}
-          saves={saves}
+          saving={saving}
           library={library}
           activity={activity}
           close={() => setRemoving(false)}

@@ -12,7 +12,7 @@ What must always work, and the cheapest kind of test that can prove it. Rick app
 | Browser | Uses a real browser. Only for dragging, scrolling, size, position, the look, and what browsers do themselves | `tests/*.spec.ts` |
 | Lint | Reads the code and the styles without running them | `eslint.config.mjs`, `stylelint.config.mjs` |
 
-Every Monday, [Planted mistakes](../.github/workflows/mistakes.yml) changes the rules in `lib/model/` in small ways, one at a time, and lists the changes that no rule test notices. It fails when they notice less than 78%. GitHub runs it only once it is on `main`. Start it by hand on another branch, under Actions.
+Every Monday, [Planted mistakes](../.github/workflows/mistakes.yml) changes the rules in `lib/model/` and `lib/planning/` in small ways, one at a time, and lists the changes that no rule test notices. It fails when they notice less than 90%. Add a test for a change that travelers would notice or that would save something else. Leave the harmless ones, without a list of them. GitHub runs it only once it is on `main`. Start it by hand on another branch, under Actions.
 
 Choose the first kind in this table that can prove the requirement. A simulated page has no layout, no scrolling and no real dragging, and its pop-up windows are stand-ins.
 
@@ -32,6 +32,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 1.10 | A trip with a damaged plan can only be read until somebody removes that plan. Only the plans they saw are removed. | Page |
 | 1.11 | A trip that this browser or this version of the app is too old for is not called damaged. | Page |
 | 1.12 | The app and the database have the same rules. What one takes, the other can save and open. | Database |
+| 1.13 | Pressing anywhere in a date field opens the calendar, on desktop and phone. Every date field is the shared one. | Browser, lint |
 
 ## 2. Saving
 
@@ -241,6 +242,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 12.11 | Now uses the destination’s time and never scrolls the calendar while planning. | Page |
 | 12.12 | The day window follows its day and stays inside the screen. | Browser |
 | 12.13 | Every one of several quick clicks on Next day counts. | Browser |
+| 12.14 | A parent activity is as long as what it holds, so its edge can be dragged and free time starts below it. | Rule, browser |
 
 ## 13. Nothing jumps
 
@@ -263,6 +265,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 14.6 | The same thing looks the same everywhere: the Booked mark, toggles, category colors, written times, toolbar icons and panel width. | Browser |
 | 14.7 | A new device starts in its own light or dark, and follows it until somebody chooses. | Page |
 | 14.8 | Every screen and window on desktop and phone follows WCAG 2.2, levels A and AA: contrast, names, headings and the size of what can be clicked. | Browser |
+| 14.9 | With larger text in the browser, hours get taller and days wider, and the hours and the menu names fit. | Browser |
 
 ## 15. The browser itself
 

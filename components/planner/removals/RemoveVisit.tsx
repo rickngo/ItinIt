@@ -7,11 +7,11 @@ import type { Planner } from "../usePlanner";
 
 export function RemoveVisit({
   view: { labels, trip },
-  saves: { busy },
+  saving: { busy },
   changes: { removeVisit },
   placed,
   close,
-}: Pick<Planner, "view" | "saves" | "changes"> & { placed: PlacedActivity; close: () => void }) {
+}: Pick<Planner, "view" | "saving" | "changes"> & { placed: PlacedActivity; close: () => void }) {
   const { inside } = useParents(trip, placed.id);
   const quick = !!placed.itineraryOnly;
   return (

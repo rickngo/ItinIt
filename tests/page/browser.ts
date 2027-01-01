@@ -1,9 +1,8 @@
-// What a browser has and jsdom lacks. The stand-ins do what the app relies on and draw nothing.
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import WebSocket from "ws";
 
-// jsdom's own would refuse the made-up cloud's messages.
+// Outside: jsdom's own refuses messages from elsewhere.
 Object.assign(globalThis, { WebSocket });
 configure({ asyncUtilTimeout: 5000, getElementError: (text) => Error(text?.slice(0, 600)) });
 
@@ -12,7 +11,6 @@ export function resize(width: number, height = 900) {
   window.dispatchEvent(new Event("resize"));
 }
 
-// Without this, a drag would have no position.
 Object.assign(window, { DragEvent: class DragEvent extends MouseEvent {} });
 
 class Observer {
@@ -41,7 +39,7 @@ Object.assign(Element.prototype, {
   animate: () => ({ finished: Promise.resolve(), cancel() {}, addEventListener() {} }),
 });
 
-// Pop-ups. jsdom hides them, and knows the selector but never matches it.
+// Outside: jsdom hides pop-ups, and knows the selector but never matches it.
 const open = "data-popover-open";
 const style = document.createElement("style");
 style.textContent = `[${open}] { display: block }`;
@@ -59,13 +57,16 @@ for (const name of ["matches", "closest", "querySelector", "querySelectorAll"] a
   }
 const before = new WeakMap<Element, Element | null>();
 const giveBack = (closed: Element) => (before.get(closed) as HTMLElement | null)?.focus();
-function show(popup: Element, shown: boolean) {
+function show(popup: Element, shown: boolean, makesWay = false) {
   if (popup.hasAttribute(open) === shown) return;
   if (shown) before.set(popup, document.activeElement);
-  else if (popup.contains(document.activeElement)) giveBack(popup);
+  else if (popup.contains(document.activeElement)) {
+    if (makesWay) (document.activeElement as HTMLElement).blur();
+    else giveBack(popup);
+  }
   if (shown && popup.getAttribute("popover") === "auto")
     for (const other of document.querySelectorAll(`[popover=auto][${open}]`))
-      if (!other.contains(popup)) show(other, false);
+      if (!other.contains(popup)) show(other, false, true);
   const state = { oldState: shown ? "closed" : "open", newState: shown ? "open" : "closed" };
   popup.dispatchEvent(Object.assign(new Event("beforetoggle"), state));
   popup.toggleAttribute(open, shown);
@@ -92,9 +93,10 @@ document.addEventListener("click", ({ target, defaultPrevented }) => {
 document.addEventListener("pointerdown", ({ target }) => {
   const own = invoker(target)?.getAttribute("popovertarget");
   for (const popup of document.querySelectorAll(`[popover=auto][${open}]`))
-    if (popup.id !== own && !popup.contains(target as Node)) show(popup, false);
+    if (popup.id !== own && !popup.contains(target as Node)) show(popup, false, true);
 });
 
+Object.assign(HTMLInputElement.prototype, { showPicker() {} });
 Object.assign(HTMLDialogElement.prototype, {
   showModal(this: HTMLDialogElement) {
     before.set(this, document.activeElement);

@@ -1,4 +1,5 @@
 import { isCalendarDate } from "./model";
+import { firstOf, sure } from "./sure";
 
 const fields = {
   stay: [
@@ -95,7 +96,11 @@ function readTime(text: string) {
 }
 
 const readKind = (text: string) =>
-  Object.keys(kinds).find((kind) => kinds[kind]!.split(" ").includes(text.toLowerCase().split(" ")[0]!));
+  Object.keys(kinds).find((kind) =>
+    sure(kinds[kind])
+      .split(" ")
+      .includes(firstOf(text.toLowerCase().split(" "))),
+  );
 
 const readCode = (text: string) => (/^[a-z]{3}$/i.test(text) ? text.toUpperCase() : undefined);
 
@@ -116,14 +121,13 @@ const plain = (line: string) =>
     .replace(/^[\s>*•·#-]+/, "")
     .trim();
 
-/** Reads an AI's reply, also with chat text around it. What can't be read is left out. */
 export function readBookings(reply: string): { bookings: PastedBooking[]; cutOff: boolean } {
   const read: { kind: Kind; values: Record<string, string> }[] = [];
   let open = false;
   for (const line of reply.split(/\r?\n/).map(plain)) {
     const heading = /^\[?\s*(stay|transport)\s*\d*\s*\]?:?$/i.exec(line);
     if (heading) {
-      read.push({ kind: heading[1]!.toLowerCase() as Kind, values: {} });
+      read.push({ kind: sure(heading[1]).toLowerCase() as Kind, values: {} });
       open = true;
     } else if (line === END) {
       open = false;
@@ -131,8 +135,10 @@ export function readBookings(reply: string): { bookings: PastedBooking[]; cutOff
     const pair = open && /^([^:：]+)[:：](.*)$/.exec(line);
     const now = read.at(-1);
     if (!pair || !now) continue;
-    const text = pair[2]!.trim().replace(/^["“”]|["“”]$/g, "");
-    const name = fields[now.kind].find((field) => letters(field) === letters(pair[1]!));
+    const text = sure(pair[2])
+      .trim()
+      .replace(/^["“”]|["“”]$/g, "");
+    const name = fields[now.kind].find((field) => letters(field) === letters(sure(pair[1])));
     if (!name || !text || nothing.test(text) || text === kindChoices) continue;
     const value = readValue(name, text);
     if (value) now.values[name] = value;

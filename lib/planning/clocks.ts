@@ -40,7 +40,7 @@ function settleAssumedZones(trip: Trip) {
       const after = legs.slice(i + 1).find((l) => !l.zoneAssumed);
       const { date, time } = link.time
         ? localEndpoint(link.time.start)
-        : { date: link.pending!.date, time: "12:00" };
+        : { date: link.pending.date, time: "12:00" };
       const zone =
         before?.time?.end.zone ??
         before?.pending?.arrivalZone ??
@@ -62,7 +62,6 @@ export function finishTravelEdit(before: Trip, next: Trip) {
   if (stable(old) !== stable(clock)) applyTravelClock(next, clock, old);
 }
 
-/** What moves along with a plan keeps its distance to it, on the clock of the day it lands on. */
 export function moveAlong(
   range: TimeRange,
   { before, after, clock }: { before: TimeRange; after: TimeRange; clock: TravelClock },

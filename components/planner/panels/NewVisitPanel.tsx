@@ -5,7 +5,7 @@ import type { ItemDraft } from "@/lib/model";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
 import { NameHeading, NewNameHeading } from "../../library/NameHeading";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import { lookOf } from "../../ui/items";
 import { SuggestField } from "../../ui/fields/SuggestField";
 import { useNewVisit } from "../../visits/useNewVisit";
@@ -14,17 +14,18 @@ import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";
+import { sure } from "@/lib/sure";
 
 export function NewVisitPanel({
   view,
   panels,
   openers,
-  saves,
+  saving,
   changes,
   library,
   interest,
   editor,
-}: Pick<Planner, "view" | "panels" | "openers" | "saves" | "changes" | "library" | "interest"> & {
+}: Pick<Planner, "view" | "panels" | "openers" | "saving" | "changes" | "library" | "interest"> & {
   editor: VisitEditor;
 }) {
   const { colors, travelerId, trip } = view;
@@ -40,7 +41,7 @@ export function NewVisitPanel({
   const window = useOpenWindow<VisitWindowName>(editor.open, () => setPlacing(false));
   const visit = useNewVisit(trip, draft, revise);
   const settled = visit.settle(draft);
-  const form = useDraftSave({ panels, saves }, editor, "visit", window.name);
+  const form = useDraftSave({ panels, saving }, editor, "visit", window.name);
   const { busy } = form;
   const [opened, openOption] = useState<string>();
   const option = draft.options?.find((o) => o.id === opened);
@@ -86,7 +87,9 @@ export function NewVisitPanel({
               else if (name.trim())
                 revise((item) => ({
                   ...item,
-                  options: item.options!.map((o) => (o.id === option.id ? { ...o, title: name.trim() } : o)),
+                  options: sure(item.options).map((o) =>
+                    o.id === option.id ? { ...o, title: name.trim() } : o,
+                  ),
                 }));
             }}
           />
@@ -115,7 +118,7 @@ export function NewVisitPanel({
         )
       }
       state={form}
-      action={addTo(draft.date!)}
+      action={addTo(sure(draft.date))}
       placing={placing}
       submit={submit}
       problem={activity && <EditProblem activity={activity} edits={edits} busy={busy} />}

@@ -1,6 +1,8 @@
 import { CalendarDays, ChevronRight, GripVertical, Square, SquareCheck } from "lucide-react";
 import { dateRange, formatNightly, quoteAmounts, sameDates } from "@/lib/stays";
 import {
+  type StayId,
+  type ActivityId,
   areaLabel,
   differentStayDates,
   formatDate,
@@ -105,10 +107,10 @@ export function PlaceToStayLine({
   checked: boolean;
   disabled: boolean;
   pick: () => void;
-  edit: (id: string) => void;
-  fill: (id: string, part: PlaceFillTarget) => void;
-  add: (id: string) => void;
-  open: (id: string, property: string) => void;
+  edit: (id: ActivityId) => void;
+  fill: (id: ActivityId, part: PlaceFillTarget) => void;
+  add: (id: ActivityId) => void;
+  open: (id: StayId, placeToStay: ActivityId) => void;
 }) {
   const { a, regionName } = row;
   const stays = reservations(row);

@@ -1,4 +1,9 @@
 import {
+  type ItemId,
+  type TravelerId,
+  type VisitId,
+  type SeparatePlansId,
+  type PathId,
   activityVisit,
   attendees,
   fitsSeparatePlans,
@@ -15,8 +20,9 @@ import {
   visitPath,
 } from "../model";
 import { copyVisit } from "./records";
+import { firstOf, sure } from "../sure";
 
-export function setVisitPath(t: Trip, visit: TimedVisit, pathId?: string | null) {
+export function setVisitPath(t: Trip, visit: TimedVisit, pathId?: PathId | null) {
   if (!pathId) delete visit.pathId;
   else if (visitPath(t, { pathId })) visit.pathId = pathId;
   else throw Error("This path is no longer available.");
@@ -27,9 +33,9 @@ export function assignVisit(
   visit: TimedVisit,
   separatePlans: SeparatePlans,
   host: Path,
-  ids: string[],
+  ids: TravelerId[],
   crossing = false,
-  pinned: string[] = [],
+  pinned: TravelerId[] = [],
 ) {
   if (!ids.length) throw Error("Choose at least one traveler.");
   if (!fitsSeparatePlans(separatePlans.time, visit.time) && !crossing)
@@ -40,7 +46,6 @@ export function assignVisit(
   setAttendance(visit, { include, exclude, crossing: crossing || undefined });
 }
 
-/** Saved only when it says something. The database keeps no empty one, and saved plans are compared as text. */
 export function setAttendance(visit: TimedVisit, attendance: NonNullable<TimedVisit["attendance"]>) {
   const { include, exclude, crossing } = attendance;
   if (include.length || exclude.length || crossing) visit.attendance = attendance;
@@ -52,7 +57,7 @@ export function shareVisit(visit: TimedVisit) {
   delete visit.attendance;
 }
 
-export function shareOutside(t: Trip, visitId: string) {
+export function shareOutside(t: Trip, visitId: ItemId) {
   const visit = t.visits.find((v) => v.id === visitId);
   const separatePlans = t.separatePlans.find((s) => s.paths.some((p) => p.id === visit?.pathId));
   if (visit && separatePlans && !staysInSeparatePlans(separatePlans, visit)) shareVisit(visit);
@@ -66,7 +71,7 @@ export function visitsInSeparatePlans(trip: Trip, separatePlans: SeparatePlans) 
   );
 }
 
-export function affectedVisits(trip: Trip, time: TimeRange, forId: string) {
+export function affectedVisits(trip: Trip, time: TimeRange, forId: TravelerId) {
   return trip.visits
     .filter(
       (v) =>
@@ -77,9 +82,9 @@ export function affectedVisits(trip: Trip, time: TimeRange, forId: string) {
 
 export function changeAttendance(
   trip: Trip,
-  separatePlansId: string,
-  visitId: string,
-  ids: string[],
+  separatePlansId: SeparatePlansId,
+  visitId: VisitId,
+  ids: TravelerId[],
   independent = false,
 ) {
   const t = structuredClone(trip);
@@ -89,9 +94,11 @@ export function changeAttendance(
     throw Error("Choose attendees for a visit during these separate plans.");
   const host = visitPath(t, v);
   const crossing = !fitsSeparatePlans(separatePlans.time, v.time);
-  const bestPlan = (people: string[]) =>
+  const bestPlan = (people: TravelerId[]) =>
     separatePlans.paths.find((p) => samePeople(p.travelerIds, people)) ??
-    (host && host.travelerIds.some((id) => people.includes(id)) ? host : pathFor(separatePlans, people[0]!)!);
+    (host && host.travelerIds.some((id) => people.includes(id))
+      ? host
+      : sure(pathFor(separatePlans, firstOf(people))));
   if (independent) {
     const before = attendees(t, v, host);
     const remaining = before.filter((id) => !ids.includes(id));

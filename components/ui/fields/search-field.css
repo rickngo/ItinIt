@@ -1,27 +1,116 @@
-.area-field {
-  display: contents;
+#planning-sidebar :is(.search-input, select) {
+  min-height: 32px;
 }
-.search-field {
-  position: relative;
+.search-input {
+  width: 100%;
   min-width: 0;
-}
-.search-field:not([data-above="true"]) input,
-.search-field[data-above="true"] {
-  anchor-name: var(--suggest);
-}
-.search-field[data-dropdown="true"] input[role="combobox"] {
-  padding-right: 28px;
-  text-overflow: ellipsis;
-}
-.search-field:has(input:disabled) {
-  opacity: 0.58;
-}
-.search-field[data-dropdown="true"] > svg {
-  position: absolute;
-  right: 8px;
-  bottom: 10px;
+  min-height: 36px;
+  padding: 6px 7px;
+  background-color: var(--paper);
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
   color: var(--muted);
-  pointer-events: none;
+}
+.list-tools > .search-input {
+  flex: 1 1 180px;
+  max-width: 300px;
+  margin: 0;
+}
+.search-input > svg {
+  flex: none;
+}
+.search-input > input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+}
+.search-input:focus-within {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+.search-input > input:focus-visible {
+  outline: none;
+}
+.activity-toolbar .search-input {
+  margin: 0;
+}
+.activity-toolbar > .search-input {
+  flex: 0 1 350px;
+}
+.add-window .search-input > input {
+  flex: 1;
+}
+@container (max-width: 699px) {
+  .activity-toolbar > .search-input {
+    flex: 1 1 185px;
+  }
+}
+@container (max-width: 530px) {
+  .activity-toolbar > .search-input {
+    flex: 1 1 58%;
+  }
+}
+@media (max-width: 540px) {
+  .search-input > input {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .add-window :is(.search-input, .form) input {
+    font-size: 1rem;
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-toolbar > .search-input {
+    flex: 1 1 180px;
+    max-width: 300px;
+  }
+  #planning-sidebar .search-input {
+    border-radius: var(--radius);
+    min-height: 36px;
+  }
+  #planning-sidebar .library-search:has(.library-options) .search-input {
+    padding-right: 68px;
+  }
+  @container (max-width: 930px) {
+    .activity-toolbar > .search-input {
+      flex-basis: 140px;
+    }
+  }
+}
+.add-window .search-input {
+  flex: none;
+  width: auto;
+  min-height: 36px;
+  margin: 0 10px;
+}
+#planning-sidebar .search-input {
+  margin-top: 0;
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .add-window .search-input {
+    min-height: 44px;
+    margin-inline: 16px;
+  }
+  .activity-controls .activity-toolbar > .search-input,
+  .section-view .list-tools > .search-input {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+}
+@media (hover: none) and (max-height: 500px) and (orientation: landscape) {
+  .activity-controls .activity-toolbar > .search-input,
+  .section-view .list-tools > .search-input {
+    flex: 1 1 150px;
+  }
 }
 
 .search-field-list {
@@ -52,7 +141,6 @@
   top: auto;
   bottom: calc(anchor(top) + 4px);
 }
-
 .search-field-list li {
   display: flex;
   align-items: center;
@@ -60,17 +148,61 @@
   padding: 0.35rem 0.6rem;
   overflow-wrap: anywhere;
 }
-
 .search-field-list [role="option"] {
   cursor: pointer;
 }
-
 .search-field-list [role="option"]:is(:hover, [aria-selected="true"]) {
   border-radius: var(--radius);
   background: var(--selected);
 }
-
 .search-field-list small {
   margin-left: auto;
   color: var(--muted);
+}
+@supports not (anchor-name: --a) {
+  .search-field-list {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 4px);
+    left: 0;
+    width: max(100%, 180px);
+  }
+  [data-above="true"] > .search-field-list {
+    bottom: calc(100% + 4px);
+  }
+}
+
+.list-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block: 15px 12px;
+}
+
+.area-field {
+  display: contents;
+}
+
+.search-field {
+  position: relative;
+  min-width: 0;
+}
+.search-field:not([data-above="true"]) input,
+.search-field[data-above="true"] {
+  anchor-name: var(--suggest);
+}
+.search-field[data-dropdown="true"] input[role="combobox"] {
+  padding-right: 28px;
+  text-overflow: ellipsis;
+}
+.search-field:has(input:disabled) {
+  opacity: 0.58;
+}
+.search-field[data-dropdown="true"] > svg {
+  position: absolute;
+  right: 8px;
+  bottom: 10px;
+  color: var(--muted);
+  pointer-events: none;
 }

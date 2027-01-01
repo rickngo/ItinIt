@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  nameKey,
+  type ActivityId,
   formatDate,
   formatTime,
   type AgendaItem,
@@ -11,6 +13,8 @@ import {
 } from "@/lib/model";
 import type { ActivityInterest } from "@/lib/cloud";
 import { categoryNames } from "../ui/items";
+import { sure } from "@/lib/sure";
+import { keysOf } from "@/lib/keysOf";
 
 export const columns = {
   name: "Activity",
@@ -22,11 +26,11 @@ export const columns = {
 };
 export type Column = keyof typeof columns;
 export const sortChoices = (headings: Record<Column, string> = columns) =>
-  (Object.keys(columns) as Column[]).map((value) => ({
+  keysOf(columns).map((value) => ({
     value,
     label: value === "name" ? "Name" : value === "status" ? facets.status : headings[value],
   }));
-const column = z.enum(Object.keys(columns) as Column[]);
+const column = z.enum(keysOf(columns));
 export const columnSettings = z.object({
   hidden: z.array(column),
   widths: z.partialRecord(column, z.number()),
@@ -69,19 +73,19 @@ function placedActivityIds(plan: PlacedActivity) {
   return plan.activityId ? [plan.activityId] : [];
 }
 
-export const visitsTo = (items: AgendaItem[], id: string) =>
+export const visitsTo = (items: AgendaItem[], id: ActivityId) =>
   items.filter(isPlacedActivity).filter((visit) => placedActivityIds(visit).includes(id));
 
 export function isOption(plan: PlacedActivity) {
   return plan.kind === "visit" && !!plan.options;
 }
 
-export function bookedActivity(plan: PlacedActivity, id: string) {
+export function bookedActivity(plan: PlacedActivity, id: ActivityId) {
   if (plan.kind === "idea") return false;
   return plan.options ? !!plan.optionBookings?.some((b) => b.activityId === id) : plan.booked;
 }
 
-export function mismatchedActivity(plan: PlacedActivity, id: string) {
+export function mismatchedActivity(plan: PlacedActivity, id: ActivityId) {
   return plan.kind === "visit" && plan.mismatchedBookings.some((b) => b.activityId === id);
 }
 
@@ -143,36 +147,39 @@ export function activityRows(trip: Trip, items: AgendaItem[], interests: Map<str
     });
 }
 export type ActivityRow = ReturnType<typeof activityRows>[number];
+
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 export const compare = (a: string | number, b: string | number) => collator.compare(String(a), String(b));
 export const compareColumn = (a: string | number, b: string | number, descending: boolean) =>
   Number(a === "") - Number(b === "") || (descending ? -1 : 1) * compare(a, b);
 
-const groupKey = (value: string) => value.trim().toLowerCase();
+export const hasMultipleRegions = (rows: { region?: string }[]) =>
+  new Set(rows.map(({ region }) => nameKey(region))).size > 1;
 
-export function hasMultipleRegions(rows: ActivityRow[]) {
-  return new Set(rows.map((row) => groupKey(row.region))).size > 1;
-}
+type Group<Row> = { key: string; label: string; items: Row[] };
 
-export function activityGroups(rows: ActivityRow[], field: ActivityGroup) {
-  const groups = new Map<string, { key: string; label: string; items: ActivityRow[] }>();
+export function groupRows<Row>(rows: Row[], field: string, nameOf: (row: Row) => string): Group<Row>[] {
+  const groups = new Map<string, Group<Row>>();
   for (const row of rows) {
-    const label = field ? row[field].trim() : "";
-    const key = JSON.stringify([field, groupKey(label)]);
-    const section = groups.get(key) ?? { key, label, items: [] };
-    section.items.push(row);
-    groups.set(key, section);
+    const label = field && nameOf(row).trim();
+    const key = JSON.stringify([field, nameKey(label)]);
+    const group = groups.get(key) ?? { key, label, items: [] };
+    group.items.push(row);
+    groups.set(key, group);
   }
   return [...groups.values()].sort(
     (a, b) => Number(!a.label) - Number(!b.label) || compare(a.label, b.label),
   );
 }
 
+export const activityGroups = (rows: ActivityRow[], field: ActivityGroup) =>
+  groupRows(rows, field, (row) => (field ? row[field] : ""));
+
 export function matches(row: ActivityRow, query: string, filters: Filters = {}) {
   return (
-    row.search.includes(query.trim().toLowerCase()) &&
-    (Object.keys(filters) as Facet[]).every(
-      (k) => !filters[k]?.length || filters[k]!.some((value) => row.values[k].includes(value)),
+    row.search.includes(nameKey(query)) &&
+    keysOf(filters).every(
+      (k) => !filters[k]?.length || sure(filters[k]).some((value) => row.values[k].includes(value)),
     )
   );
 }

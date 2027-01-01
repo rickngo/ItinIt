@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import { ListFilter } from "lucide-react";
 import { ViewMenu } from "./ViewMenu";
+import { sure } from "@/lib/sure";
 
 export type FacetList = {
   key: string;
@@ -18,26 +19,19 @@ function FilterPanes({ facets, clear }: Filters) {
   const id = useId();
   const [picked, pick] = useState("");
   const current = facets.find((f) => f.key === picked) ?? facets[0];
-  function move(e: KeyboardEvent<HTMLDivElement>) {
+  function move(e: KeyboardEvent<HTMLButtonElement>) {
     const at = facets.findIndex((f) => f.key === current?.key);
     const to = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: facets.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     const next = (to + facets.length) % facets.length;
-    pick(facets[next]!.key);
-    e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[next]?.focus();
+    pick(sure(facets[next]).key);
+    e.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[role=tab]")[next]?.focus();
   }
   return (
     <>
       <div className="filter-panes">
-        {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- The chosen tab takes the focus. */}
-        <div
-          className="filter-fields"
-          role="tablist"
-          aria-label="Fields"
-          aria-orientation="vertical"
-          onKeyDown={move}
-        >
+        <div className="filter-fields" role="tablist" aria-label="Fields" aria-orientation="vertical">
           {facets.map(({ key, label, chosen }) => (
             <button
               key={key}
@@ -47,6 +41,7 @@ function FilterPanes({ facets, clear }: Filters) {
               aria-selected={key === current?.key}
               aria-controls={id}
               tabIndex={key === current?.key ? 0 : -1}
+              onKeyDown={move}
               onClick={() => pick(key)}
             >
               {label}

@@ -34,7 +34,6 @@ function StayName({
   );
 }
 
-/** A row for each stay, with who is there on which night. */
 export function StaysTable({ trip, nights, disabled, selected, onEdit, onAdd }: NightsProps) {
   const labels = useItineraryNames();
   const byDay = new Map(nights.map((night) => [night.day, night]));

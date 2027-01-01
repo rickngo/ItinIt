@@ -1,30 +1,41 @@
 "use client";
 
 import { useState } from "react";
-import { MAX_SUGGESTED_DURATION, sameName, type Trip } from "@/lib/model";
+import {
+  type SelectedId,
+  MAX_SUGGESTED_DURATION,
+  sameName,
+  suggestedDurations,
+  type Trip,
+} from "@/lib/model";
 import { type ActivityChanges, editActivities, personalEdit } from "@/lib/planning";
 import { AreaField } from "../library/AreaField";
 import { SubcategorySelect } from "../library/SubcategorySelect";
 import { Dialog } from "../ui/windows/Dialog";
 import { categoryNames } from "../ui/items";
 import { ConfirmChange, Lines } from "./ConfirmChange";
+import { firstOf } from "@/lib/sure";
+import { chosen } from "../ui/fields/chosen";
 
 export type EditProps = {
   base: Trip;
-  ids: string[];
+  ids: SelectedId[];
   busy: boolean;
   close: () => void;
   save: (next: Trip, label: string, guard: string[]) => Promise<void>;
   error: string;
 };
 
-function edited(base: Trip, ids: string[], fields: ActivityChanges) {
+function edited(base: Trip, ids: SelectedId[], fields: ActivityChanges) {
   try {
     return editActivities(base, ids, fields);
   } catch {
     return;
   }
 }
+
+const categories = ["activity", "food"] as const;
+const categoryChoices = ["", ...categories] as const;
 
 export function ActivityChangesForm({ base, ids, busy, close, save, error }: EditProps) {
   const [entered, set] = useState<ActivityChanges>({});
@@ -33,7 +44,7 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
   const region = entered.region ?? (others.every((other) => sameName(other, first)) ? first : "");
   const fields = region || !entered.subRegion ? entered : { ...entered, subRegion: undefined };
   const kinds = new Set(activities.map((a) => a.kind));
-  const kind = fields.category ?? (kinds.size === 1 ? activities[0]!.kind : undefined);
+  const kind = fields.category ?? (kinds.size === 1 ? firstOf(activities).kind : undefined);
   const general = activities.some((a) => fields.category && a.kind !== fields.category && a.subcategory);
   const next = edited(base, ids, fields);
   const valid = next && personalEdit(base, next, "Activities");
@@ -86,14 +97,17 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
                 onChange={(e) =>
                   set({
                     ...fields,
-                    category: (e.target.value as ActivityChanges["category"]) || undefined,
+                    category: chosen(e, categoryChoices) || undefined,
                     subcategory: undefined,
                   })
                 }
               >
                 <option value="">Keep current</option>
-                <option value="activity">{categoryNames.activity}</option>
-                <option value="food">{categoryNames.food}</option>
+                {categories.map((name) => (
+                  <option key={name} value={name}>
+                    {categoryNames[name]}
+                  </option>
+                ))}
               </select>
             </label>
             <label htmlFor="edit-subcategory">
@@ -151,7 +165,7 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
           button="Apply changes"
           disabled={busy || !valid}
           close={close}
-          error={!next ? "Use 1 to 1,439 whole minutes." : error}
+          error={!next ? "Use " + suggestedDurations + "." : error}
           submit={() => next && save(next, "Edit " + ids.length + " activities", ids)}
         />
       </div>

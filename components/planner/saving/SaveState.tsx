@@ -2,7 +2,7 @@
 
 import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
-import { AllSaved } from "../../ui/windows/DetailLine";
+import { AllSaved } from "../../ui/windows/savedMark";
 import type { SaveStatus } from "./saveStatus";
 
 export function SaveState({ status: { problem, saving, words } }: { status: SaveStatus }) {

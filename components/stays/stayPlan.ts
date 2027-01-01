@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { Stay, ItemDraft, Trip } from "@/lib/model";
+import type { Stay, ActivityDraft, Trip } from "@/lib/model";
 import type { VisitWindowName } from "../visits/VisitLines";
 
-export type StayPlan = { stay: Stay; added: ItemDraft[] };
+export type StayPlan = { stay: Stay; added: ActivityDraft[] };
 
 export type StayWindowName =
   | Extract<VisitWindowName, "address" | "website" | "type" | "booking" | "notes">

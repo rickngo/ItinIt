@@ -1,5 +1,6 @@
 "use client";
 
+import type { TravelerId } from "@/lib/model";
 import { useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -10,9 +11,8 @@ import {
   getViewLink,
   removeEditor,
 } from "@/lib/cloud";
-import { attempt } from "@/lib/attempt";
-import { message } from "../ui/message";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
+import { useTask } from "../ui/hooks/useTask";
 import { useLoaded } from "../ui/hooks/useLoaded";
 import { RemoveDialog } from "../ui/windows/RemoveDialog";
 import { ShareLink } from "./ShareLink";
@@ -24,19 +24,15 @@ export function Sharing({ cloudTrip, onRevoke }: { cloudTrip: CloudTrip; onRevok
   const view = useLoaded(() => getViewLink(trip.id), owner);
   const invite = useLoaded(() => getInviteLink(trip.id), owner);
   const [status, setStatus] = useState("");
-  const [pending, setPending] = useState(false);
+  const { busy: pending, error, run: start } = useTask();
   const photos = useTravelerPhotos();
   const [me, ...editors] = members;
-  const photo = (person: { travelerId: string | null }) => photos.get(person.travelerId ?? "");
-  async function run(action: () => Promise<string | void>) {
-    if (pending) return;
-    setPending(true);
-    setStatus("");
-    await attempt(async () => setStatus((await action()) ?? ""), {
-      failed: (e) => setStatus(message(e)),
-      done: () => setPending(false),
+  const photo = (person: { travelerId: TravelerId | null }) => photos.get(person.travelerId ?? "");
+  const run = (action: () => Promise<string | void>) =>
+    start(async () => {
+      setStatus("");
+      setStatus((await action()) ?? "");
     });
-  }
   const copy = (text: string, done: string) =>
     void run(async () => {
       await navigator.clipboard.writeText(text);
@@ -97,16 +93,10 @@ export function Sharing({ cloudTrip, onRevoke }: { cloudTrip: CloudTrip; onRevok
           busy={pending}
           close={() => setRemoving(undefined)}
           remove={async () => {
-            setPending(true);
-            await attempt(
-              async () => {
-                await removeEditor(trip.id, removing.id);
-                invite.set(await getInviteLink(trip.id));
-                await onRevoke();
-                setRemoving(undefined);
-              },
-              { done: () => setPending(false) },
-            );
+            await removeEditor(trip.id, removing.id);
+            invite.set(await getInviteLink(trip.id));
+            await onRevoke();
+            setRemoving(undefined);
           }}
         >
           <p>
@@ -126,7 +116,7 @@ export function Sharing({ cloudTrip, onRevoke }: { cloudTrip: CloudTrip; onRevok
         turnOff={async () => view.set(await changeViewLink(trip.id, "off"))}
       />
       <p role="status" className="share-status">
-        {status || view.error || invite.error}
+        {error || status || view.error || invite.error}
       </p>
     </div>
   );

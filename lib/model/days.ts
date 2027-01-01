@@ -1,29 +1,22 @@
 import { landsEarlier, type TravelClock, zoneAtInstant } from "./clock";
 import { addDays, timeMinutes } from "./dates";
 import { localEndpoint } from "./time";
+import { firstOf } from "../sure";
 
-/**
- * A day on the calendar. A flight that lands before it leaves gives a date a second time, in the zone it
- * lands in. The second one is named by its date and that zone, so that both can stand side by side.
- */
 export type CalendarDay = {
   day: string;
   date: string;
-  /** Only on a date that comes twice. */
   zone?: string;
-  /** The minute of the landing, on the day that starts with one. */
   from?: number;
-  /** The minute of the departure, on the day that ends with one. */
   until?: number;
   since: number;
   before: number;
 };
 
-/** A flight that leaves this early belongs to the night before, unless that day is over by then. */
 const nightEnds = 5 * 60;
 
 export const dayIn = (date: string, zone?: string) => (zone ? date + "@" + zone : date);
-export const dateOf = (day: string) => day.split("@")[0]!;
+export const dateOf = (day: string) => firstOf(day.split("@"));
 export const zoneOf = (day: string) => day.split("@")[1];
 
 export const duringTrip = (trip: { startDate: string; endDate: string }, day: string) =>
@@ -70,7 +63,6 @@ export function calendarDays(
   return days;
 }
 
-/** The day that shows a moment, and how many minutes to add when that is the day before, after midnight. */
 export function dayAt(days: CalendarDay[], date: string, instant: string) {
   const at = Date.parse(instant);
   const shown = (date: string) => days.find((d) => d.date === date && d.since <= at && at < d.before);
@@ -80,6 +72,5 @@ export function dayAt(days: CalendarDay[], date: string, instant: string) {
   return night?.until === undefined ? { day: date, shift: 0 } : { day: night.day, shift: 1440 };
 }
 
-/** The zone to save with a plan that has no time, on a date that comes twice. */
 export const zoneToKeep = (days: CalendarDay[], date: string, zone?: string) =>
   days.some(({ day }) => day === dayIn(date, zone)) ? zone : undefined;

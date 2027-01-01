@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { useScoped } from "../ui/hooks/useScoped";
 import { useStored } from "../ui/hooks/useStored";
 import {
   type ActivityGroup,
@@ -11,27 +9,9 @@ import {
   hasMultipleRegions,
   matches,
 } from "./activityRows";
+import { useFolding } from "./useFolding";
 import type { LibraryView } from "./libraryMemory";
 
-const nothing = new Set<string>();
-
-function useFolding(library: LibraryView) {
-  const [folded, setFolded] = useState(nothing);
-  const scope = JSON.stringify([library.query, library.activities.filters]);
-  const [searchFolded, setSearchFolded] = useScoped(scope, nothing);
-  const collapsed = library.filtered ? searchFolded : folded;
-  function fold(keys: string[], close: boolean) {
-    const next = new Set(collapsed);
-    for (const key of keys) {
-      if (close) next.add(key);
-      else next.delete(key);
-    }
-    (library.filtered ? setSearchFolded : setFolded)(next);
-  }
-  return { collapsed, fold };
-}
-
-/** What the page of activities shows, in which order and under which headings. */
 export function useActivityGroups(
   rows: ActivityRow[],
   library: LibraryView,
@@ -58,7 +38,7 @@ export function useActivityGroups(
     (a, b) => compareColumn(sortValue(a), sortValue(b), sortOrder === "za") || compare(a.name, b.name),
   );
   const groups = activityGroups(sorted, field);
-  const { collapsed, fold } = useFolding(library);
+  const { collapsed, fold, foldAll } = useFolding(groups, library.filtered, [query, filters]);
   const order = [...pinned, ...groups.flatMap((g) => (collapsed.has(g.key) ? [] : g.items))].map(
     (row) => row.a.id,
   );
@@ -73,11 +53,7 @@ export function useActivityGroups(
     choices: groupFields.filter((k) => k !== "region" || canGroupRegions),
     collapsed,
     fold,
-    foldAll: (close: boolean) =>
-      fold(
-        groups.map((g) => g.key),
-        close,
-      ),
+    foldAll,
     order,
     bulkIds: order.filter((id) => matching.has(id)),
     failed: stored.failed,

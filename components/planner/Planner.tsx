@@ -44,7 +44,6 @@ function Start() {
   return account ? <SignedInPlanner /> : <SignedOut />;
 }
 
-/** The page for someone who isn't known to have an account. The planner loads only when they do. */
 export default function Planner() {
   return useOnDevice() ? <Start /> : <Opening />;
 }

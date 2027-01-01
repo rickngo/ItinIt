@@ -1,6 +1,6 @@
 "use client";
 
-import { leadPlaceToStay, travelerNames } from "@/lib/model";
+import { type ActivityId, leadPlaceToStay, travelerNames } from "@/lib/model";
 import { useState } from "react";
 import { MoonStar } from "lucide-react";
 import { changeNights, choosePlaceToStay } from "@/lib/planning";
@@ -12,30 +12,32 @@ import { StayComparison } from "../../stays/StayComparison";
 import { StayLines } from "../../stays/StayLines";
 import type { StayWindowName } from "../../stays/stayPlan";
 import { useNewStay } from "../../stays/useNewStay";
-import { DetailAction, useOpenWindow } from "../../ui/windows/DetailLine";
+import { DetailAction } from "../../ui/windows/DetailAction";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import { SuggestField } from "../../ui/fields/SuggestField";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";
+import { sure } from "@/lib/sure";
 
 export function NewStayPanel({
   view,
   panels,
-  saves,
+  saving,
   changes,
   library,
   editor,
-}: Pick<Planner, "view" | "panels" | "saves" | "changes" | "library"> & { editor: VisitEditor }) {
+}: Pick<Planner, "view" | "panels" | "saving" | "changes" | "library"> & { editor: VisitEditor }) {
   const { colors, labels } = view;
   const { comparison } = panels;
   const { saveNewStay, saveNights } = changes;
   const { edits } = library;
   const { base, initial } = editor;
-  const day = initial.date!;
+  const day = sure(initial.date);
   const [fromSaved] = useState(!!initial.activityId);
-  const [placeToStay, openPlaceToStay] = useState<string>();
+  const [placeToStay, openPlaceToStay] = useState<ActivityId>();
   const window = useOpenWindow<StayWindowName>(editor.stay?.open);
-  const form = useDraftSave({ panels, saves }, editor, "stay", window.name);
+  const form = useDraftSave({ panels, saving }, editor, "stay", window.name);
   const draft = useNewStay(editor, () => {
     form.clearError();
     panels.touch(editor);
@@ -47,7 +49,8 @@ export function NewStayPanel({
       : undefined;
   const about = several ? shown : leadPlaceToStay(plan.stay);
   const activity = about ? edits.find(about) : undefined;
-  const detailsOf = (id: string) => draft.newDetails(id) ?? savedDetails(base, edits.find(id)!, edits);
+  const detailsOf = (id: ActivityId) =>
+    draft.newDetails(id) ?? savedDetails(base, sure(edits.find(id)), edits);
   const details = about ? detailsOf(about) : undefined;
 
   const { busy } = form;

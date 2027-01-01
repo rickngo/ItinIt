@@ -1,10 +1,11 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { coverage } from "../lib/stays";
-import { addDays, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
-import { addTravelers, planSeparately, resizeSeparatePlans, saveTransport } from "../lib/planning";
+import { addDays, clockFields, emptyTrip, makeRange, newRow, timedLegs } from "../lib/model";
+import { planSeparately, saveTransport } from "../lib/planning";
 import { sampleTrip } from "../lib/sampleTrip";
 import { hourTop, line, open, read, test, tick } from "./app";
-import { apart, lisbon } from "./trips";
+import { apart, exploreGion } from "./trips";
+import { idFor } from "./ids";
 
 test.use({ reducedMotion: "reduce" });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -43,7 +44,6 @@ test("a drop leaves the calendar where it is, also while it is being saved", asy
   const feedback = page.locator(".saved-feedback");
   await expect(feedback).toContainText(/Kyoto Railway Museum.*Apr 6/);
 
-  // Hold the save so the pending layout is visible even on fast devices.
   const addButton = page.locator('[data-ag-header="2027-04-08"] .ag-add');
   const banner = () => page.locator(".trip-art").boundingBox();
   const initialBanner = await banner();
@@ -162,7 +162,7 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
   await open(page);
   const cells = page.locator(".ag-anytime .ag-strip-cell");
   const coffee = visit(page, "Morning coffee");
-  const id = (await coffee.getAttribute("data-ag-entry"))!;
+  const id = (await coffee.getAttribute("data-ag-item"))!;
   await button(page, "Anytime").click();
   await coffee.hover();
   await page.mouse.down();
@@ -173,7 +173,7 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
   await page.mouse.up();
   await expect(page.locator('.ag-strip-cell[data-drop="true"]')).toHaveCount(0);
   await expect(button(page, "Anytime")).toHaveAttribute("aria-expanded", "true");
-  const chip = cells.nth(1).locator(`[data-ag-entry="${id}"]`);
+  const chip = cells.nth(1).locator(`[data-ag-item="${id}"]`);
   await expect(chip).toHaveText("Morning coffee");
   await expect(coffee).toHaveCount(0);
 
@@ -182,10 +182,10 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
     targetPosition: { x: 60, y: (await hourTop(page, "7 AM")) + 20 },
   });
   await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/7:00–8:00 AM/);
-  await expect(coffee).toHaveAttribute("data-ag-entry", id);
+  await expect(coffee).toHaveAttribute("data-ag-item", id);
 
   await saved(page);
-  const parent = page.locator('[data-ag-entry="explore-gion"]');
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
   await parent.scrollIntoViewIfNeeded();
   const box = (await parent.boundingBox())!;
   const museum = idea(page, "Kyoto Railway Museum");
@@ -200,7 +200,7 @@ test("a plan goes into closed Anytime, back out to a time and into a parent acti
     .poll(async () => {
       const trip = await read(page);
       const museum = trip.activities.find((a) => a.name === "Kyoto Railway Museum")!.id;
-      const inside = trip.visits.filter((v) => v.parentId === "explore-gion");
+      const inside = trip.visits.filter((v) => v.parentId === exploreGion.id);
       return inside.some((v) => v.plan.kind === "activity" && v.plan.activityId === museum);
     })
     .toBe(true);
@@ -212,8 +212,8 @@ test("a parent activity never goes inside another, and none lights up for it", a
   const second = trip.visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === temple)!;
   second.holds = true;
   await open(page, trip);
-  const parent = page.locator('[data-ag-entry="explore-gion"]');
-  const other = page.locator(`[data-ag-entry="${second.id}"]`);
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
+  const other = page.locator(`[data-ag-item="${second.id}"]`);
   await parent.scrollIntoViewIfNeeded();
   const from = (await other.boundingBox())!;
   const to = (await parent.boundingBox())!;
@@ -245,7 +245,6 @@ test("a place to stay is dropped on its first night, and both of its ends can be
     .dragTo(night(0));
   await edit.getByLabel("Checkout").fill("2027-04-07");
   await edit.getByRole("button", { name: "Add stay" }).click();
-  // A stay can't be dragged while an earlier change is still saving.
   await saved(page);
   await night(0).getByRole("button").dragTo(night(2));
   const planned = async () => (await read(page)).stays.map((stay) => [stay.checkIn, stay.checkOut]);
@@ -278,9 +277,9 @@ test("a booked stay dragged on the calendar asks first, and keeps its reservatio
 });
 
 test("a route saved without times lands once when dropped, with its details", async ({ page }) => {
-  const trip = emptyTrip({ ...sampleTrip, id: "fictional", title: "Tokyo connections" });
+  const trip = emptyTrip({ ...sampleTrip, id: idFor("fictional"), title: "Tokyo connections" });
   const mode = {
-    ...newRow(trip, "rail"),
+    ...newRow(trip, idFor("rail")),
     kind: "transport",
     name: "Train",
     subcategory: "Train",
@@ -290,7 +289,7 @@ test("a route saved without times lands once when dropped, with its details", as
     page,
     saveTransport(trip, undefined, [
       {
-        id: "leg",
+        id: idFor("leg"),
         mode,
         route: { from: "Tokyo", to: "Kyoto" },
         date,
@@ -319,110 +318,6 @@ test("a route saved without times lands once when dropped, with its details", as
   expect(JSON.stringify(after.transport)).toContain("Test 21");
 });
 
-test("dragging an edge resizes a visit and a separate plan, and names what it overlaps", async ({ page }) => {
-  const people = ["local-traveler", "Maya"].map((id) => ({ ...newRow(sampleTrip, id), name: id }));
-  const trip = planSeparately(addTravelers(sampleTrip, people), {
-    time: makeRange("2027-04-08", "16:00", "17:00", sampleTrip.timeZone),
-    forId: "local-traveler",
-    joining: ["local-traveler"],
-    guests: [],
-    action: "fresh",
-    choices: {},
-    keepBookings: true,
-  });
-  await open(page, trip);
-  const coffee = visit(page, "Morning coffee");
-  const handle = button(page, "Resize Morning coffee");
-  await button(page, "View settings").click();
-  await page.getByLabel("Grid zoom").selectOption("Compact");
-  await page.keyboard.press("Escape");
-  const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
-  const grip = (await handle.boundingBox())!;
-  await page.mouse.move(grip.x + 10, grip.y + 3);
-  await page.mouse.down();
-  await page.mouse.move(grip.x + 10, grip.y + 3 + hour * 1.25, { steps: 8 });
-  await expect(page.locator(".ag-feedback")).toHaveText(/8:00–10:15 AM.*Kiyomizu-dera.*15m/);
-  await page.mouse.up();
-  await button(page, "Keep overlap").click();
-  await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/10:15 AM.*Time conflict/);
-  const first = (await coffee.boundingBox())!;
-  const second = (await visit(page, "Kiyomizu-dera").boundingBox())!;
-  expect(first.x + first.width).toBeLessThanOrEqual(second.x);
-
-  const booked = button(page, "Resize Pottery studio visit");
-  await booked.scrollIntoViewIfNeeded();
-  const end = (await booked.boundingBox())!;
-  await page.mouse.move(end.x + 10, end.y + 3);
-  await page.mouse.down();
-  await page.mouse.move(end.x + 10, end.y + 3 + hour, { steps: 8 });
-  await expect(page.locator(".ag-feedback")).toContainText("Booked");
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".ag-feedback")).toHaveCount(0);
-  await page.mouse.up();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect((await booked.boundingBox())!.y).toBeCloseTo(end.y, 0);
-  await page.mouse.move(end.x + 10, end.y + 3);
-  await page.mouse.down();
-  await page.mouse.move(end.x + 10, end.y + 3 + hour, { steps: 8 });
-  await page.mouse.up();
-  await page
-    .getByRole("dialog", { name: "Move a booked visit?" })
-    .getByRole("button", { name: "Cancel" })
-    .click();
-
-  const period = button(page, "Resize separate plans");
-  await period.scrollIntoViewIfNeeded();
-  const edge = (await period.boundingBox())!;
-  await page.mouse.move(edge.x + 10, edge.y + 3);
-  await page.mouse.down();
-  await page.mouse.move(edge.x + 10, edge.y + 3 + hour, { steps: 8 });
-  await page.mouse.up();
-  await expect(page.getByRole("button", { name: /^Separate plans for.*6:00 PM/ }).first()).toBeVisible();
-  await saved(page);
-  await page.reload();
-  await expect(coffee.locator(".ag-event-title")).toHaveAccessibleName(/10:15 AM.*Time conflict/);
-  expect((await read(page)).separatePlans[0].time.end.instant).toBe(
-    makeRange("2027-04-08", "16:00", "18:00", sampleTrip.timeZone).end.instant,
-  );
-});
-
-test("separate plans move by their edge or free time, also while open, and carry what is inside", async ({
-  page,
-}) => {
-  const [separatePlans] = apart.separatePlans;
-  await open(page, resizeSeparatePlans(apart, separatePlans.id, "12:00"));
-  const card = page.locator(".ag-separate-plans");
-  await card.scrollIntoViewIfNeeded();
-  const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
-  const walk = visit(page, "Bamboo grove walk").locator(".ag-event-title");
-  async function drag(from: { x: number; y: number }, hours: number) {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(from.x + 4, from.y + 8, { steps: 3 });
-    await page.mouse.move(from.x + 4, from.y + hour * hours, { steps: 8 });
-  }
-  let box = (await card.boundingBox())!;
-  await drag({ x: box.x + 12, y: box.y + box.height - 20 }, 6);
-  await expect(page.locator(".ag-proposal .ag-feedback")).toHaveText(/4:00–6:00 PM/);
-  await page.mouse.up();
-  const ask = page.getByRole("dialog", { name: "Move separate plans?" });
-  await expect(ask).toContainText("Moves 1 visit with them.");
-  await ask.getByRole("button", { name: "Move", exact: true }).click();
-  await expect(walk).toHaveAccessibleName(/4:00–5:30 PM/);
-
-  await page.getByRole("button", { name: /^Separate plans for/ }).click();
-  await expect(page.getByText("Nothing planned")).toBeVisible();
-  box = (await card.boundingBox())!;
-  await drag({ x: box.x + box.width / 2, y: box.y + box.height - 16 }, 1);
-  await page.mouse.up();
-  await ask.getByRole("button", { name: "Move", exact: true }).click();
-  await expect(walk).toHaveAccessibleName(/5:00–6:30 PM/);
-  await saved(page);
-  expect((await read(page)).separatePlans[0].time.start.instant).toBe(
-    makeRange("2027-04-06", "17:00", "19:00", apart.timeZone).start.instant,
-  );
-});
-
 const shownLines = (page: Page) =>
   page
     .locator(".ag-resize")
@@ -431,29 +326,6 @@ const shownLines = (page: Page) =>
         .filter((handle) => getComputedStyle(handle.firstElementChild!).opacity !== "0")
         .map((handle) => handle.getAttribute("aria-label")),
     );
-
-test("separate plans show the same resize line as other cards, clear of the words in free time", async ({
-  page,
-}) => {
-  await open(page, resizeSeparatePlans(apart, apart.separatePlans[0].id, "12:00"));
-  const place = async (card: Locator, name: string) => {
-    const box = (await card.boundingBox())!;
-    const line = (await button(page, name).locator("span").boundingBox())!;
-    return { center: line.x + line.width / 2 - box.x - box.width / 2, up: box.y + box.height - line.y };
-  };
-  const card = page.locator(".ag-separate-plans");
-  await card.scrollIntoViewIfNeeded();
-  const plans = await place(card, "Resize separate plans");
-  expect(plans).toEqual(await place(visit(page, "Riverside soba"), "Resize Riverside soba"));
-  const box = (await card.boundingBox())!;
-  const middle = box.x + box.width / 2;
-  await page.mouse.move(middle, box.y + box.height - plans.up - 5, { steps: 3 });
-  await expect.poll(() => shownLines(page)).toEqual(["Resize separate plans"]);
-  const choose = (await page.locator('.ag-gap[data-separate="true"] .ag-gap-choose').boundingBox())!;
-  expect(choose.y + choose.height).toBeLessThanOrEqual(box.y + box.height - plans.up);
-  await page.mouse.move(middle, box.y + 40, { steps: 3 });
-  await expect.poll(() => shownLines(page)).toEqual(["Resize Bamboo grove walk"]);
-});
 
 test("where cards end together, the lowest cursor resizes the outer one and a higher one the card inside", async ({
   page,
@@ -464,13 +336,13 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
       ...apart,
       separatePlans: [],
       visits: apart.visits.map(({ pathId: _, ...v }) =>
-        v.parentId === "explore-gion" ? { ...v, time: { ...v.time, end: time.end } } : v,
+        v.parentId === exploreGion.id ? { ...v, time: { ...v.time, end: time.end } } : v,
       ),
     },
     {
       time,
-      forId: "Maya",
-      joining: ["Maya"],
+      forId: idFor("Maya"),
+      joining: [idFor("Maya")],
       guests: [],
       action: "fresh",
       choices: {},
@@ -482,7 +354,7 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
   await walk.scrollIntoViewIfNeeded();
   const box = (await walk.boundingBox())!;
   const plans = (await page.locator(".ag-separate-plans").boundingBox())!;
-  const parent = (await page.locator('[data-ag-entry="explore-gion"]').boundingBox())!;
+  const parent = (await page.locator(`[data-ag-item="${exploreGion.id}"]`).boundingBox())!;
   expect([parent.y, parent.height]).toEqual([plans.y, plans.height]);
   const x = box.x + box.width / 2 - 8;
   const bottom = box.y + box.height;
@@ -498,61 +370,62 @@ test("where cards end together, the lowest cursor resizes the outer one and a hi
   }
 });
 
-test("a press on free time in separate plans adds an activity there, for that side only", async ({
+test("a parent activity made longer by a visit inside can still be resized, and never ends before that visit", async ({
   page,
 }) => {
-  const trip = lisbon("Friends in Lisbon");
-  const friends = ["local-traveler", "Maya"].map((id) => ({ ...newRow(trip, id), name: id }));
-  const separate = {
-    time: makeRange("2027-05-05", "10:00", "16:00", trip.timeZone),
-    forId: "Maya",
-    joining: ["Maya"],
-    guests: [],
-    action: "fresh" as const,
-    choices: {},
-    keepBookings: true,
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  const hours = makeRange("2027-04-05", "15:00", "17:00", sampleTrip.timeZone);
+  await open(page, {
+    ...sampleTrip,
+    separatePlans: [],
+    visits: sampleTrip.visits.map(({ pathId: _, ...v }) =>
+      v.id === exploreGion.id || v.parentId === exploreGion.id ? { ...v, time: hours } : v,
+    ),
+  });
+  const parent = page.locator(`[data-ag-item="${exploreGion.id}"]`);
+  const visit = page.locator(".ag-region-visit").filter({ hasText: "Walk through Gion" });
+  await visit.scrollIntoViewIfNeeded();
+  const hour = (await hourTop(page, "5 PM")) - (await hourTop(page, "4 PM"));
+  const pull = async (up: number, hours: number) => {
+    const { x, y, width, height } = (await parent.boundingBox())!;
+    const [middle, bottom] = [x + width / 2, y + height];
+    await page.mouse.move(middle, bottom + 30);
+    await page.mouse.move(middle, bottom - up, { steps: 6 });
+    await page.mouse.down();
+    await page.mouse.move(middle, bottom - up + hours * hour, { steps: 6 });
+    await page.mouse.up();
+    await saved(page);
   };
-  await open(page, planSeparately(addTravelers(trip, friends), separate));
-  const card = page.locator(".ag-separate-plans");
-  await card.scrollIntoViewIfNeeded();
-  await page.getByRole("button", { name: /^Separate plans for/ }).click();
-  const box = (await card.boundingBox())!;
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  const choices = page.getByRole("group", { name: /^Choose activity for/ });
-  await choices.getByRole("textbox", { name: "Name" }).fill("Tea tasting");
-  await choices.getByRole("button", { name: "Quick item" }).click();
-  await expect(visit(page, "Tea tasting")).toBeVisible();
-  await saved(page);
-  const { activities, visits, separatePlans } = await read(page);
-  const activity = activities.find(({ name }) => name === "Tea tasting")!;
-  const added = visits.find(({ plan }) => plan.kind === "activity" && plan.activityId === activity.id)!;
-  const sides = separatePlans[0].paths.filter(({ id }) => id === added.pathId);
-  expect(sides.map(({ travelerIds }) => travelerIds)).toEqual([["local-traveler"]]);
+  const inside = sampleTrip.visits.find((v) => v.parentId === exploreGion.id)!.id;
+  const ends = async () => {
+    const { visits } = await read(page);
+    return [exploreGion.id, inside].map((id) => clockFields(visits.find((v) => v.id === id)!.time).endTime);
+  };
+  await pull(12, 1);
+  await expect(visit).toContainText("3:00–6:00 PM");
+  const { y, height } = (await parent.boundingBox())!;
+  const free = page
+    .locator(".ag-gap")
+    .filter({ has: page.getByRole("button", { name: /^Choose activity on .* at 6:00 PM/ }) })
+    .first();
+  expect((await free.boundingBox())!.y).toBeGreaterThanOrEqual(y + height - 1);
+  await pull(3, 1);
+  await expect.poll(ends).toEqual(["19:00", "18:00"]);
+  await pull(3, -3);
+  await expect.poll(ends).toEqual(["18:00", "18:00"]);
 });
 
-test("an activity dragged out of separate plans asks before it is shared with everyone", async ({ page }) => {
-  await open(page, apart);
-  const walk = visit(page, "Bamboo grove walk");
-  await walk.scrollIntoViewIfNeeded();
-  const before = await walk.locator(".ag-event-title").getAttribute("aria-label");
-  const ask = page.getByRole("dialog", { name: "Share Bamboo grove walk with everyone?" });
-  const hour = (await page.locator(".ag-tick").first().boundingBox())!.height;
-  async function drag() {
-    const box = (await walk.boundingBox())!;
-    const from = { x: box.x + box.width / 2, y: box.y + 14 };
-    await page.mouse.move(from.x, from.y);
+for (const name of ["Add transport", "Plan separately"])
+  test(`dragging ${name} near an edge scrolls the calendar too`, async ({ page }) => {
+    await open(page, { ...sampleTrip, endDate: "2027-04-14" });
+    const board = grid(page);
+    const right = await board.evaluate((el) => el.getBoundingClientRect().left + el.clientWidth);
+    const y = (await tick(page, "7 AM").boundingBox())!.y + 25;
+    await button(page, name).first().hover();
     await page.mouse.down();
-    await page.mouse.move(from.x, from.y + 8, { steps: 3 });
-    await page.mouse.move(from.x, from.y + hour * 6, { steps: 8 });
+    await page.mouse.move(right - 200, y, { steps: 4 });
+    await page.mouse.move(right - 20, y, { steps: 4 });
+    await expect.poll(() => board.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
+    await page.keyboard.press("Escape");
     await page.mouse.up();
-  }
-  await drag();
-  await ask.getByRole("button", { name: "Cancel" }).click();
-  expect(await walk.locator(".ag-event-title").getAttribute("aria-label")).toBe(before);
-  await drag();
-  await ask.getByRole("button", { name: "Share", exact: true }).click();
-  await saved(page);
-  const trip = await read(page);
-  expect(trip.visits.filter((v) => v.pathId)).toEqual([]);
-  await expect(page.getByRole("button", { name: "Undo", exact: true }).first()).toBeEnabled();
-});
+  });

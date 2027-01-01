@@ -1,7 +1,15 @@
 import { useState } from "react";
-import { addDays, type Stay, staysFor, type Trip, leadPlaceToStay } from "@/lib/model";
+import {
+  type TravelerId,
+  type ActivityId,
+  addDays,
+  type Stay,
+  staysFor,
+  type Trip,
+  leadPlaceToStay,
+} from "@/lib/model";
 
-function stayBeside(trip: Trip, travelerId: string | undefined, day: string, placeToStay: string) {
+function stayBeside(trip: Trip, travelerId: TravelerId | undefined, day: string, placeToStay: ActivityId) {
   const stays = staysFor(trip, travelerId).filter(
     (stay) => stay.primaryActivityId === placeToStay && stay.options.length === 1,
   );
@@ -12,7 +20,7 @@ function stayBeside(trip: Trip, travelerId: string | undefined, day: string, pla
 
 export function useLongerStay(
   trip: Trip,
-  travelerId: string | undefined,
+  travelerId: TravelerId | undefined,
   day: string,
   { stay, added }: { stay: Stay; added: unknown[] },
 ) {

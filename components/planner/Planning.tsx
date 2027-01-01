@@ -10,7 +10,7 @@ import { ClosedTripPage } from "../trips/StartPage";
 import { TravelerPhotos } from "../ui/marks/Avatar";
 import { usePreload } from "../ui/hooks/usePreload";
 import { TripPalette } from "../ui/marks/CategoryColors";
-import { Typing } from "../ui/windows/DetailLine";
+import { Typing } from "../ui/windows/typing";
 import { DialogPart, Part } from "../ui/windows/Part";
 import { AgendaView } from "./AgendaView";
 import { ListMenu } from "./ListMenu";
@@ -48,27 +48,27 @@ function Contexts({
 }
 
 function Stage({ planner }: { planner: Planner }) {
-  const { view, page, agenda, group, panels, openers, saves, changes, notices } = planner;
+  const { view, page, agenda, group, panels, openers, saving, changes, notices } = planner;
   const { drafts, library, interest, adding, status } = planner;
   const { tab } = page;
   return (
     <div className="activity-stage">
       {tab !== "agenda" && (
         <div
-          className="collection-view"
+          className="section-view"
           onClickCapture={(event) => {
             if (tab === "stay") panels.panelFocus.rememberStay(event.target as Element);
           }}
         >
           <Part key={view.trip.id + tab} name="This page">
-            <ListMenu {...{ view, page, group, openers, saves, changes, library }}>
+            <ListMenu {...{ view, page, group, openers, saving, changes, library }}>
               <SectionPage
                 view={view}
                 page={page}
                 agenda={agenda}
                 panels={panels}
                 openers={openers}
-                saves={saves}
+                saving={saving}
                 changes={changes}
                 notices={notices}
                 library={library}
@@ -85,7 +85,7 @@ function Stage({ planner }: { planner: Planner }) {
         group={group}
         panels={panels}
         openers={openers}
-        saves={saves}
+        saving={saving}
         changes={changes}
         library={library}
         interest={interest}
@@ -98,7 +98,7 @@ function Stage({ planner }: { planner: Planner }) {
         page={page}
         panels={panels}
         openers={openers}
-        saves={saves}
+        saving={saving}
         changes={changes}
         notices={notices}
         drafts={drafts}
@@ -111,40 +111,66 @@ function Stage({ planner }: { planner: Planner }) {
   );
 }
 
+function TopBar({ planner }: { planner: Planner }) {
+  const { app, view, page, agenda, group, openers, dialogs, saving, drafts, recovery, status } = planner;
+  return page.compact ? (
+    <PhoneHeader
+      app={app}
+      view={view}
+      page={page}
+      agenda={agenda}
+      group={group}
+      openers={openers}
+      saving={saving}
+      drafts={drafts}
+      status={status}
+      recovery={recovery}
+    />
+  ) : (
+    <TripHeader
+      app={app}
+      view={view}
+      page={page}
+      group={group}
+      openers={openers}
+      dialogs={dialogs}
+      saving={saving}
+      drafts={drafts}
+      status={status}
+      recovery={recovery}
+    />
+  );
+}
+
+function Dialogs({ planner }: { planner: Planner }) {
+  const { app, view, page, group, panels, dialogs, saves, saving, travelers, notices, palette } = planner;
+  return (
+    <DialogPart close={() => dialogs.open(null)}>
+      <PlannerDialogs
+        app={app}
+        view={view}
+        page={page}
+        group={group}
+        panels={panels}
+        dialogs={dialogs}
+        saves={saves}
+        saving={saving}
+        travelers={travelers}
+        notices={notices}
+        palette={palette}
+      />
+    </DialogPart>
+  );
+}
+
 function Workspace({ planner }: { planner: Planner }) {
-  const { app, view, page, agenda, group, panels, openers, dialogs, saves } = planner;
-  const { travelers, notices, drafts, library, interest, palette, work, recovery, status } = planner;
+  const { view, page, agenda, panels, openers, dialogs, saves, saving } = planner;
+  const { travelers, notices, drafts, library, interest, work, recovery } = planner;
   const { compact, layout } = page;
   return (
     <>
       <div className="planner" data-navigation={layout.navigation} style={layout.style}>
-        {compact ? (
-          <PhoneHeader
-            app={app}
-            view={view}
-            page={page}
-            agenda={agenda}
-            group={group}
-            openers={openers}
-            saves={saves}
-            drafts={drafts}
-            status={status}
-            recovery={recovery}
-          />
-        ) : (
-          <TripHeader
-            app={app}
-            view={view}
-            page={page}
-            group={group}
-            openers={openers}
-            dialogs={dialogs}
-            saves={saves}
-            drafts={drafts}
-            status={status}
-            recovery={recovery}
-          />
-        )}
+        <TopBar planner={planner} />
         <main className="workspace">
           <TripMessages
             view={view}
@@ -154,6 +180,7 @@ function Workspace({ planner }: { planner: Planner }) {
             openers={openers}
             dialogs={dialogs}
             saves={saves}
+            saving={saving}
             travelers={travelers}
             notices={notices}
             library={library}
@@ -173,20 +200,7 @@ function Workspace({ planner }: { planner: Planner }) {
         )}
       </div>
       <RecoveryDialogs recovery={recovery} />
-      <DialogPart close={() => dialogs.open(null)}>
-        <PlannerDialogs
-          app={app}
-          view={view}
-          page={page}
-          group={group}
-          panels={panels}
-          dialogs={dialogs}
-          saves={saves}
-          travelers={travelers}
-          notices={notices}
-          palette={palette}
-        />
-      </DialogPart>
+      <Dialogs planner={planner} />
     </>
   );
 }
@@ -194,7 +208,7 @@ function Workspace({ planner }: { planner: Planner }) {
 export function Planning(props: PlannerProps) {
   const planner = usePlanner(props);
   usePreload(loadParts);
-  const { app, view, page, panels, dialogs, saves, travelers, notices, adding, work } = planner;
+  const { app, view, page, panels, dialogs, saves, saving, travelers, notices, adding, work } = planner;
   const { account, appearance, store } = app;
   const { cloudTrip, trip } = view;
   const { closed, open, overlay } = dialogs;
@@ -212,7 +226,7 @@ export function Planning(props: PlannerProps) {
         }}
       />
     );
-  if (cloudTrip.trouble && !work.unsaved && !notices.failing && !saves.busy)
+  if (cloudTrip.trouble && !work.unsaved && !notices.failing && !saving.busy)
     return (
       <>
         <DamagedTrip
@@ -232,6 +246,7 @@ export function Planning(props: PlannerProps) {
             panels={panels}
             dialogs={dialogs}
             saves={saves}
+            saving={saving}
             travelers={travelers}
             notices={notices}
             overlay={overlay}

@@ -3,14 +3,14 @@ import { z } from "zod";
 import { cloudConfigured } from "@/lib/cloud/config";
 import { databaseMessage, SignInError } from "@/lib/cloud/errors";
 import { requestDatabase } from "@/lib/cloud/server";
-import { decodeTrip } from "@/lib/model";
+import { decodeTrip, idKinds } from "@/lib/model";
 import { noteProblem } from "@/lib/problems";
 
 export const savedTrip = z
   .object({
     trip: z.unknown().transform(decodeTrip),
     revision: z.int(),
-    access: z.object({ linkedIds: z.array(z.string()) }),
+    access: z.object({ linkedIds: z.array(idKinds.traveler) }),
   })
   .nullable();
 

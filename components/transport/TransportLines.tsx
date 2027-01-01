@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { BadgeCheck, Clock3, ClockFading, MapPin, Plus, Route as RouteIcon, Users } from "lucide-react";
 import {
+  type TravelerId,
+  type LegId,
   differentTicketTime,
   elapsedTime,
   periodLabel,
@@ -18,14 +20,10 @@ import {
 import { isTimeZone, zoneName } from "@/lib/timeZones";
 import { useItineraryNames } from "../travelers/ItineraryNames";
 import { BookingMark } from "../ui/marks/BookingMark";
-import {
-  BackLine,
-  DetailAction,
-  DetailLine,
-  ListHeading,
-  type OpenWindow,
-  RemoveLine,
-} from "../ui/windows/DetailLine";
+import { BackLine, DetailLine } from "../ui/windows/DetailLine";
+import { DetailAction, RemoveLine } from "../ui/windows/DetailAction";
+import { LineHeading } from "../ui/windows/LineHeading";
+import type { OpenWindow } from "../ui/windows/useOpenWindow";
 import { NotesLine } from "../ui/windows/NotesLine";
 import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
@@ -42,12 +40,13 @@ import {
   windowFor,
 } from "./TransportWindows";
 import { transportOf, type TransportWindowName, type TransportWindowProps } from "./useLegDraft";
+import { firstOf, sure, lastOf } from "@/lib/sure";
 
 export type TransportLinesProps = {
   trip: Trip;
   legs: LegDraft[];
-  legId?: string;
-  person?: string;
+  legId?: LegId;
+  person?: TravelerId;
   placed: boolean;
   window: OpenWindow<TransportWindowName>;
   unsaved?: { legs: LegDraft[]; base: Trip };
@@ -55,9 +54,9 @@ export type TransportLinesProps = {
   disabled: boolean;
   save: TransportWindowProps["save"];
   saveMode: TransportWindowProps["saveMode"];
-  openLeg: (id?: string) => void;
+  openLeg: (id?: LegId) => void;
   remove?: () => void;
-  removeLeg: (id: string) => void;
+  removeLeg: (id: LegId) => void;
 };
 
 const longDate = (day: string) => formatDate(day, { weekday: "short", month: "short", day: "numeric" });
@@ -83,7 +82,7 @@ export function TransportLines(props: TransportLinesProps) {
   const { trip, legs, person, placed, window, unsaved, disabled, openLeg } = props;
   const checks = inspectLegs(trip, legs, person);
   const several = legs.length > 1;
-  const one = several ? legs.find((l) => l.id === props.legId) : legs[0]!;
+  const one = several ? legs.find((l) => l.id === props.legId) : firstOf(legs);
   const form: TransportWindowProps = {
     trip: unsaved?.base ?? trip,
     legs: unsaved?.legs ?? legs,
@@ -100,7 +99,7 @@ export function TransportLines(props: TransportLinesProps) {
     return (
       <div className="detail-lines">
         <Total legs={legs} checks={checks} />
-        <ListHeading
+        <LineHeading
           words="Legs"
           add={{
             label: "Add connection",
@@ -110,7 +109,7 @@ export function TransportLines(props: TransportLinesProps) {
           }}
         >
           {connection}
-        </ListHeading>
+        </LineHeading>
         <LegList legs={legs} checks={checks} open={openLeg} />
         <TravelersLine {...props} form={form} checks={checks} />
         {props.remove && (
@@ -118,7 +117,7 @@ export function TransportLines(props: TransportLinesProps) {
         )}
       </div>
     );
-  const check = checks.find((c) => c.plan.id === one.id)!;
+  const check = sure(checks.find((c) => c.plan.id === one.id));
   const lines = { ...props, form, one, check };
   return (
     <div className="detail-lines">
@@ -179,9 +178,9 @@ export function TransportLines(props: TransportLinesProps) {
 }
 
 function Total({ legs, checks }: { legs: LegDraft[]; checks: LegCheck[] }) {
-  const { start } = legs[0]!;
-  const last = checks.at(-1)!;
-  const { end } = clocks(legs.at(-1)!, last);
+  const { start } = firstOf(legs);
+  const last = lastOf(checks);
+  const { end } = clocks(lastOf(legs), last);
   const timed = checks.filter((c) => c.time).length;
   return (
     <div className="detail-line" data-two="true">
@@ -194,7 +193,7 @@ function Total({ legs, checks }: { legs: LegDraft[]; checks: LegCheck[] }) {
           {timed === checks.length
             ? localHours(start, end) +
               " · " +
-              elapsedTime(checks[0]!.time!.start, last.time!.end) +
+              elapsedTime(sure(firstOf(checks).time).start, sure(last.time).end) +
               " in total"
             : timed
               ? "Times pending"
@@ -212,13 +211,13 @@ function LegList({
 }: {
   legs: LegDraft[];
   checks: LegCheck[];
-  open: (id: string) => void;
+  open: (id: LegId) => void;
 }) {
   return (
     <ul className="detail-list" aria-label="Legs">
       {legs.map((l, i) => {
-        const { time, connection } = checks[i]!;
-        const { start, end } = clocks(l, checks[i]!);
+        const { time, connection } = sure(checks[i]);
+        const { start, end } = clocks(l, sure(checks[i]));
         const flights = [legs[i - 1], l].every((leg) => leg?.mode.type === "Flight");
         return (
           <li key={l.id}>
@@ -227,7 +226,7 @@ function LegList({
                 {connection + (flights ? " between flights" : " between legs") + " in " + l.from}
               </small>
             )}
-            <button type="button" className="detail-entry" onClick={() => open(l.id)}>
+            <button type="button" className="detail-item" onClick={() => open(l.id)}>
               <ItemIcon kind="transport" subcategory={l.mode.type} size={16} />
               <strong>{routeName(l) || l.mode.name}</strong>
               <span>
@@ -355,7 +354,7 @@ function TravelersLine({
   if (trip.travelers.length < 2) return null;
   const everyone = trip.travelers.map((person) => person.id);
   const shown = one ? checks.filter((c) => c.plan.id === one.id) : checks;
-  const ids = shown[0]!.plan.travelerIds;
+  const ids = firstOf(shown).plan.travelerIds;
   const varies = shown.some(({ plan }) => !samePeople(plan.travelerIds ?? everyone, ids ?? everyone));
   return (
     <DetailLine
@@ -368,7 +367,7 @@ function TravelersLine({
       {...opens(props, "travelers")}
     >
       {props.window.name === "travelers" && (
-        <TravelersWindow {...form} leg={(one ?? legs[0]!).id} all={!one} />
+        <TravelersWindow {...form} leg={(one ?? firstOf(legs)).id} all={!one} />
       )}
     </DetailLine>
   );

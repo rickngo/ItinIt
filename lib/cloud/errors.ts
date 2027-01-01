@@ -23,13 +23,12 @@ export class SignInError extends Error {
 }
 
 export class DamagedTripError extends Error {
-  constructor() {
-    super("This trip is damaged, so changes can’t be saved.");
+  constructor(options?: ErrorOptions) {
+    super("This trip is damaged, so changes can’t be saved.", options);
     this.name = "DamagedTripError";
   }
 }
 
-/** Trying again can’t save this change. */
 export const isFinal = (e: unknown) => e instanceof TripAccessError || e instanceof DamagedTripError;
 
 export class ConnectionError extends Error {

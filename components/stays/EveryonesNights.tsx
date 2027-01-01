@@ -1,11 +1,20 @@
 import { type ReactNode, useRef } from "react";
-import { daysBetween, formatDate, guests, type Stay, stayStatus, type Trip } from "@/lib/model";
+import {
+  type TravelerId,
+  daysBetween,
+  formatDate,
+  guests,
+  type Stay,
+  stayStatus,
+  type Trip,
+} from "@/lib/model";
 import { inParts } from "../travelers/PeopleMarks";
 import { useColumns } from "../ui/hooks/useColumns";
 import { type Night, NightCell } from "./NightCell";
 import { checkOutsOn, Departure, leavesAfter, type NightsProps, useNightDrag } from "./NightStrip";
+import { firstOf, sure } from "@/lib/sure";
 
-type Block = { id: string; column: number; nights: Night[]; stay?: Stay; people: string[] };
+type Block = { id: string; column: number; nights: Night[]; stay?: Stay; people: TravelerId[] };
 
 function blocksOf(trip: Trip, week: Night[]): Block[] {
   const stays = week.flatMap((night, column) =>
@@ -30,7 +39,6 @@ function blocksOf(trip: Trip, week: Night[]): Block[] {
   return [...stays, ...gaps];
 }
 
-/** Puts blocks on the first lane that is free, and stretches each down over the lanes that stay empty. */
 function inLanes(blocks: Block[]) {
   const lanes: Set<number>[] = [];
   const columnsOf = ({ column, nights }: Block) => nights.map((_, i) => column + i);
@@ -38,17 +46,16 @@ function inLanes(blocks: Block[]) {
     const taken = columnsOf(block);
     let lane = lanes.findIndex((used) => taken.every((column) => !used.has(column)));
     if (lane < 0) lane = lanes.push(new Set()) - 1;
-    for (const column of taken) lanes[lane]!.add(column);
+    for (const column of taken) sure(lanes[lane]).add(column);
     return { ...block, lane };
   });
   return placed.map((block) => {
     let end = block.lane + 1;
-    while (end < lanes.length && columnsOf(block).every((column) => !lanes[end]!.has(column))) end++;
+    while (end < lanes.length && columnsOf(block).every((column) => !sure(lanes[end]).has(column))) end++;
     return { ...block, height: end - block.lane };
   });
 }
 
-/** Every stay of the group, with those of the same night below each other. */
 export function EveryonesNights({ onDeparture, ...props }: NightsProps) {
   const { trip, nights, disabled, selected, onEdit, onDates, onAdd } = props;
   const strip = useRef<HTMLDivElement>(null);
@@ -78,7 +85,7 @@ export function EveryonesNights({ onDeparture, ...props }: NightsProps) {
                 key={id}
                 className="night-segment"
                 data-stay={stay?.id}
-                data-status={stay ? stayStatus(stay) : nights[0]!.status}
+                data-status={stay ? stayStatus(stay) : firstOf(nights).status}
                 data-selected={!!stay && selected === stay.id}
                 style={{
                   gridColumn: column + 1 + " / span " + nights.length,

@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { changedPlans, movedPlans } from "../../components/agenda/motion/changedPlans";
 import { agendaItems, type Trip } from "../../lib/model";
-import { applyItem, moveEntry, moveSeparatePlans, resizeSeparatePlans } from "../../lib/planning";
+import { applyItem, moveItem, moveSeparatePlans, resizeSeparatePlans } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { apart } from "../trips";
+import { editableItems, apart } from "../trips";
 
 const plans = (trip: Trip) => ({ items: agendaItems(trip), separatePlans: trip.separatePlans });
 const compare = (before: Trip, after: Trip) => ({
@@ -11,7 +11,7 @@ const compare = (before: Trip, after: Trip) => ({
   changed: changedPlans(plans(before), plans(after)),
 });
 const [coffee] = sampleTrip.visits;
-const item = agendaItems(sampleTrip).find((i) => i.id === coffee!.id)!;
+const item = editableItems(sampleTrip).find((i) => i.id === coffee!.id)!;
 const renamed = {
   ...sampleTrip,
   activities: sampleTrip.activities.map((a) => (a.name === item.title ? { ...a, name: "Espresso" } : a)),
@@ -21,7 +21,7 @@ const edited = (fields: object) => applyItem(sampleTrip, { ...item, ...fields })
 test("a plan moved when its day or both of its times are different", () => {
   const moved = { moved: [coffee!.id], changed: [coffee!.id] };
   expect(
-    compare(sampleTrip, moveEntry(sampleTrip, coffee!.id, { date: "2027-04-09", time: "08:00" })),
+    compare(sampleTrip, moveItem(sampleTrip, coffee!.id, { date: "2027-04-09", time: "08:00" })),
   ).toEqual(moved);
   expect(compare(sampleTrip, edited({ time: "07:00", endTime: "08:00" }))).toEqual(moved);
 });

@@ -2,8 +2,10 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { newId, newRow, ticketEndpoint, validateTrip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { timeZoneNames } from "../../lib/timeZones";
-import { database, row, rpc } from "../cloudFixture";
+import { database, row } from "../cloudFixture";
 import { allApart, copyTrip } from "../trips";
+import { idFor } from "../ids";
+import { createTrip, saveTrip } from "../saving";
 
 const owner = 24;
 let db: Awaited<ReturnType<typeof database>>;
@@ -13,7 +15,7 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 async function saved(trip = copyTrip(sampleTrip)) {
-  await rpc(owner, "save_trip", trip, null);
+  await createTrip(owner, trip);
   return row(owner, trip.id);
 }
 
@@ -34,14 +36,14 @@ test("the database refuses a trip whose records don't fit together", async () =>
     ["no title", { title: " " }],
     ["dates the wrong way around", { startDate: trip.endDate, endDate: trip.startDate }],
     ["a missing list", { nightOverrides: undefined }],
-    ["another trip's record", { travelers: [{ ...trip.travelers[0], tripId: "other" }] }],
+    ["another trip's record", { travelers: [{ ...trip.travelers[0], tripId: idFor("other") }] }],
     ["the same ID twice", { visits: [...trip.visits, trip.visits[0]] }],
-    ["an unknown plan", visit({ pathId: "nobody" })],
-    ["an unknown activity", visit({ plan: { kind: "activity", activityId: "nobody" } })],
+    ["an unknown plan", visit({ pathId: idFor("nobody") })],
+    ["an unknown activity", visit({ plan: { kind: "activity", activityId: idFor("nobody") } })],
     ["no activity", visit({ plan: { kind: "activity" } })],
     ["a visit that ends first", visit({ time: { start: first.time.end, end: first.time.start } })],
     ["a visit without times", visit({ time: undefined })],
-    ["a booking for something else", visit({ bookings: [{ activityId: "nobody" }] })],
+    ["a booking for something else", visit({ bookings: [{ activityId: idFor("nobody") }] })],
     [
       "attendance without separate plans",
       visit({ attendance: { include: [trip.travelers[0].id], exclude: [] } }),
@@ -75,19 +77,19 @@ test("the database refuses a trip whose records don't fit together", async () =>
       "a stay that isn't in a place to stay",
       inStay({ options: [{ activityId: trip.activities[0].id }], primaryActivityId: trip.activities[0].id }),
     ],
-    ["an unknown guest", inStay({ travelerIds: ["nobody"] })],
+    ["an unknown guest", inStay({ travelerIds: [idFor("nobody")] })],
     ["a stay for nobody", inStay({ travelerIds: [] })],
     ["an unknown night", { nightOverrides: [{ ...newRow(trip), day: trip.startDate, status: "Other" }] }],
     ["transport without legs", { transport: [{ ...transport, legs: [] }] }],
     ["a leg without its ride", { transport: [{ ...transport, legs: [{ id: newId() }] }] }],
-    ["an unknown passenger", onLeg({ travelerIds: ["nobody"] })],
+    ["an unknown passenger", onLeg({ travelerIds: [idFor("nobody")] })],
     ["transport for nobody", onLeg({ travelerIds: [] })],
-    ["an unknown mode", onLeg({ type: undefined, modeId: "nobody" })],
+    ["an unknown mode", onLeg({ type: undefined, modeId: idFor("nobody") })],
     ["transport without a mode", onLeg({ type: undefined })],
   ];
   for (const [name, change] of wrong) {
     const request = JSON.parse(JSON.stringify({ ...trip, ...change }));
-    await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
+    await expect(createTrip(owner, copyTrip(request)), name).rejects.toThrow();
   }
   expect(await row(owner, trip.id)).toMatchObject({ revision, trip });
 });
@@ -99,16 +101,16 @@ test("over the date line, a flight may leave the day after the trip when it land
       start: ticketEndpoint(day, "00:30", "Asia/Shanghai"),
       end: ticketEndpoint(arrivalDay, "21:25", "America/Vancouver"),
     };
-    const legs = [{ id: newId(), type: "Flight", route: { from: "CAN", to: "YVR" }, time }];
+    const legs = [{ id: newId(), type: "Flight" as const, route: { from: "CAN", to: "YVR" }, time }];
     return { ...trip, transport: [...trip.transport, { ...newRow(trip), legs }] };
   };
   for (const wrong of [flying("2027-04-11", "2027-04-11"), flying("2027-04-12", "2027-04-11")]) {
     expect(() => validateTrip(wrong)).toThrow(/departure date within the trip/);
-    await expect(rpc(owner, "save_trip", wrong, revision)).rejects.toThrow("Transport outside the trip");
+    await expect(saveTrip(owner, wrong, revision)).rejects.toThrow("Transport outside the trip");
   }
   const home = flying("2027-04-11", "2027-04-10");
   validateTrip(home);
-  await rpc(owner, "save_trip", home, revision);
+  await saveTrip(owner, home, revision);
   expect((await row(owner, trip.id)).trip.transport).toHaveLength(trip.transport.length + 1);
 });
 
@@ -168,8 +170,8 @@ test("the database refuses what the app would not open", async () => {
         ],
       },
     ],
-    ...([["nobody"], []] as string[][]).map((travelerIds): [string, object] => [
-      "an Anytime item for " + (travelerIds[0] ?? "no one"),
+    ...([[idFor("nobody")], []] as string[][]).map((travelerIds): [string, object] => [
+      "an Anytime item for " + (travelerIds[0] ? "nobody" : "no one"),
       {
         dayIdeas: [
           {
@@ -209,7 +211,7 @@ test("the database refuses what the app would not open", async () => {
   for (const [name, values] of wrong) {
     const request = JSON.parse(JSON.stringify({ ...trip, ...values }));
     expect(() => validateTrip(request), name).toThrow();
-    await expect(rpc(owner, "save_trip", request, revision), name).rejects.toThrow();
+    await expect(createTrip(owner, copyTrip(request)), name).rejects.toThrow();
   }
   expect(await row(owner, trip.id)).toMatchObject({ revision, trip });
 });
@@ -227,6 +229,6 @@ test("the database takes every time zone the app offers", async () => {
   }));
   const next = { ...trip, visits: [...trip.visits, ...visits] };
   validateTrip(structuredClone(next));
-  await rpc(owner, "save_trip", next, revision);
+  await saveTrip(owner, next, revision);
   expect((await row(owner, trip.id)).trip.visits).toHaveLength(next.visits.length);
 });

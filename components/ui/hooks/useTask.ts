@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../attempt";
 import { message } from "../message";
 
 export function useTask() {

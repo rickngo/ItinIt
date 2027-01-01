@@ -1,21 +1,26 @@
 import { type DragEvent, useRef } from "react";
-import { ACTIVITY_DRAG_TYPE, ITEM_DRAG_TYPE } from "../agendaDrag";
+import { ACTIVITY_DRAG_TYPE, DRAFT_DRAG_TYPE, ITEM_DRAG_TYPE } from "../agendaDrag";
+import { eachFrame } from "../../ui/timers";
 import { panelCover } from "../scrolling/agendaViewport";
-import { nextStep, startPace } from "./scrollPace";
+import { nextStep, type ScrollPace, startPace } from "./scrollPace";
 
 export function useEdgeScroll(canMove: boolean) {
-  const edgeScroll = useRef({ frame: 0, speed: 0, pace: startPace(0) });
+  const edgeScroll = useRef<{ stop?: () => void; speed: number; pace: ScrollPace }>({
+    speed: 0,
+    pace: startPace(0),
+  });
 
   function stopEdgeScroll() {
     const state = edgeScroll.current;
-    cancelAnimationFrame(state.frame);
-    state.frame = 0;
+    state.stop?.();
+    state.stop = undefined;
     state.speed = 0;
   }
 
   function scrollWhileDragging(event: DragEvent<HTMLDivElement>) {
-    const types = event.dataTransfer.types;
-    if (!canMove || !(types.includes(ACTIVITY_DRAG_TYPE) || types.includes(ITEM_DRAG_TYPE))) return;
+    const { types } = event.dataTransfer;
+    const moving = types.includes(ACTIVITY_DRAG_TYPE) || types.includes(ITEM_DRAG_TYPE);
+    if (!types.includes(DRAFT_DRAG_TYPE) && !(canMove && moving)) return;
     const box = event.currentTarget;
     const bounds = box.getBoundingClientRect();
     const left = bounds.left + box.clientLeft + (box.querySelector(".ag-pager")?.clientWidth ?? 0);
@@ -31,22 +36,17 @@ export function useEdgeScroll(canMove: boolean) {
       return;
     }
     state.speed = speed;
-    if (state.frame) return;
+    if (state.stop) return;
 
     function pan(now: number) {
       if (!box.isConnected) return stopEdgeScroll();
       const step = nextStep(state.pace, state.speed, now);
       if (step) box.scrollLeft += step;
-      if (state.speed < 0 ? box.scrollLeft <= 0 : box.scrollLeft + box.clientWidth >= box.scrollWidth - 1) {
+      if (state.speed < 0 ? box.scrollLeft <= 0 : box.scrollLeft + box.clientWidth >= box.scrollWidth - 1)
         stopEdgeScroll();
-        return;
-      }
-      // eslint-disable-next-line no-restricted-globals -- The calendar scrolls a little in each frame.
-      state.frame = requestAnimationFrame(pan);
     }
     state.pace = startPace(performance.now());
-    // eslint-disable-next-line no-restricted-globals -- The calendar scrolls a little in each frame.
-    state.frame = requestAnimationFrame(pan);
+    state.stop = eachFrame(pan);
   }
 
   return { scrollWhileDragging, stopEdgeScroll };

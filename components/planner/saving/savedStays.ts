@@ -1,5 +1,7 @@
 import { dateRange } from "@/lib/stays";
 import {
+  type TransportId,
+  type StayId,
   agendaItems,
   formatDate,
   type Transport,
@@ -10,8 +12,8 @@ import {
 } from "@/lib/model";
 import { saveTransport } from "@/lib/planning";
 import type { EditContext } from "./editContext";
+import { firstOf, sure } from "@/lib/sure";
 
-/** What the panels of a stay and of transport can do to the plan. */
 export function savedStays({
   trip,
   names: { travelerId },
@@ -25,11 +27,11 @@ export function savedStays({
   const changeStay = async (
     next: Trip,
     base: Trip,
-    id: string,
+    id: StayId,
     { afterShown, day, reopen }: { afterShown?: () => void; day?: string; reopen?: () => void } = {},
   ): Promise<void> => {
     const stayIn = (trip: Trip) =>
-      agendaItems(trip).find((row): row is StayItem => row.kind === "stay" && row.id === id)!;
+      sure(agendaItems(trip).find((row): row is StayItem => row.kind === "stay" && row.id === id));
     const before = stayIn(base);
     const after = stayIn(next);
     const moved = before.date !== after.date || before.endDate !== after.endDate;
@@ -55,7 +57,7 @@ export function savedStays({
   const changeTransport = async (
     next: Trip,
     base: Trip,
-    id: string,
+    id: TransportId,
     { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
     const legsIn = (trip: Trip) =>
@@ -65,7 +67,7 @@ export function savedStays({
       leg && [leg.date, leg.departure?.instant, leg.arrival?.instant].join();
     const moved = legsIn(next).find((leg) => when(leg) !== when(before.find((old) => old.id === leg.id)));
     await keepChange(next, base, {
-      name: before[0]!.label,
+      name: firstOf(before).label,
       afterShown,
       reveal: () => {
         if (!moved || tab !== "agenda") return;
@@ -81,7 +83,7 @@ export function savedStays({
   };
   const removeTransport = async (transport: Transport) => {
     const subject = "remove/" + transport.id;
-    const name = transportLeg(trip, transport.legs[0]!).label;
+    const name = transportLeg(trip, firstOf(transport.legs)).label;
     forget(subject);
     try {
       const next = saveTransport(trip, transport, []);

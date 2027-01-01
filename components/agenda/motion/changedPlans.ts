@@ -1,23 +1,21 @@
-import { type AgendaItem, dayOf, type SeparatePlans, type Trip } from "@/lib/model";
+import { byId, type AgendaItem, dayOf, type SeparatePlans, type Trip } from "@/lib/model";
 
 export type OwnEdit = { trip: Trip; kind: "edited" | "returned" };
 type Plans = { items: AgendaItem[]; separatePlans: SeparatePlans[] };
 
 const day = (item: AgendaItem) => [item.kind, dayOf(item), "parentId" in item && item.parentId];
 const times = (item: AgendaItem) => [item.time, item.endTime];
-const look = ({ title, location, region, subRegion, booked }: AgendaItem) => [
-  title,
-  location,
-  region,
-  subRegion,
-  booked,
+const look = (item: AgendaItem) => [
+  item.title,
+  item.booked,
+  ...(item.kind === "leg" ? [item.route] : [item.location, item.region, item.subRegion]),
 ];
 const people = (separatePlans: SeparatePlans) => separatePlans.paths.map((path) => path.travelerIds);
 
 const differ = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
 
 function changed<T extends { id: string }>(before: T[], after: T[], isChange: (old: T, row: T) => boolean) {
-  const known = new Map(before.map((row) => [row.id, row]));
+  const known = byId(before);
   return after
     .filter((row) => {
       const old = known.get(row.id);
@@ -26,7 +24,6 @@ function changed<T extends { id: string }>(before: T[], after: T[], isChange: (o
     .map((row) => row.id);
 }
 
-// Both ends move together. When only one does, the traveler is dragging or typing that end.
 export function movedPlans(before: Plans, after: Plans) {
   return [
     ...changed(

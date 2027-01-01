@@ -1,7 +1,7 @@
 import { Dialog } from "../../ui/windows/Dialog";
-import type { TripSaves } from "../saving/useTripSaves";
+import type { Saving } from "../saving/useSaving";
 
-export function ClashDialog({ theirs, resolve }: NonNullable<TripSaves["clash"]>) {
+export function ClashDialog({ theirs, resolve }: NonNullable<Saving["saving"]["clash"]>) {
   return (
     <Dialog title="Someone else changed this too" onClose={() => resolve()}>
       <div className="form">
@@ -16,7 +16,7 @@ export function ClashDialog({ theirs, resolve }: NonNullable<TripSaves["clash"]>
           </>
         )}
         <footer>
-          <button type="button" onClick={() => resolve("theirs")}>
+          <button className="outline-new" type="button" onClick={() => resolve("theirs")}>
             Use theirs
           </button>
           <button type="button" className="primary" onClick={() => resolve("mine")}>

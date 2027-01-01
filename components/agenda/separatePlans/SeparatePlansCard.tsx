@@ -11,29 +11,22 @@ import {
   SeparatePlansMark,
 } from "./SeparatePlansParts";
 import { SeparatePlansSwitch } from "./SeparatePlansSwitch";
-import { type SeparatePlansSpan, separatePlansEdge } from "../agendaLayout";
-import { panelCover } from "../scrolling/agendaViewport";
+import type { SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
 import { useLiftScroll } from "../dragging/useLiftScroll";
-import { type OpenSeparatePlans, showsOpen } from "./useSeparatePlans";
-import { useEscape, useListener } from "../../ui/hooks/useListener";
+import { useOpenCard } from "./useOpenCard";
+import { picking } from "../pickItem";
 
-const narrowestPlan = 130 + separatePlansEdge;
-
-function findRoom(column: HTMLElement, others: number): Pick<OpenSeparatePlans, "side" | "width"> {
-  const box = column.closest<HTMLElement>(".ag-scroll")!;
-  const day = column.getBoundingClientRect();
-  const view = box.getBoundingClientRect();
-  const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
-  const right = view.left + box.clientWidth - panelCover(box) - day.right;
-  const left = day.left - view.left - gutter;
-  const wanted = others * Math.max(narrowestPlan, Math.min(240 + separatePlansEdge, day.width));
-  if (right >= wanted) return { side: "right", width: wanted };
-  if (left >= wanted) return { side: "left", width: wanted };
-  const most = Math.max(left, right);
-  if (most >= others * narrowestPlan) return { side: right >= left ? "right" : "left", width: most };
-  if (day.width >= (others + 1) * narrowestPlan) return { side: "over", width: 0 };
-  return { side: "switch", width: 0 };
+function ResizeHandles({ agenda, span }: { agenda: AgendaState; span: SeparatePlansSpan }) {
+  if (!agenda.canResize || !agenda.onResizeSeparatePlans) return null;
+  return (
+    <>
+      {agenda.held === span.separatePlans.id && span.first && (
+        <ResizeHandle agenda={agenda} span={span} edge="start" />
+      )}
+      {span.last && <ResizeHandle agenda={agenda} span={span} />}
+    </>
+  );
 }
 
 export function SeparatePlansCard({
@@ -47,72 +40,32 @@ export function SeparatePlansCard({
   aimed: boolean;
   topMinute: number;
 }) {
-  const {
-    dayStart,
-    hourHeight,
-    onEditSeparatePlans,
-    onMenu,
-    onPublicGroup,
-    onResizeSeparatePlans,
-    opened,
-    openSeparatePlans,
-  } = agenda;
-  const { canResize, dragProps, held, lifted } = agenda;
-  const { overview, pick, readOnly, selecting, settings, shownPath, showPath } = agenda;
-  const { separatePlans, start, day, last } = span;
+  const { dayStart, hourHeight, onEditSeparatePlans, onMenu } = agenda;
+  const { dragProps, held, lifted } = agenda;
+  const { overview, readOnly, selecting, shownPath } = agenda;
+  const { separatePlans, start } = span;
   const card = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLDivElement>(null);
-  const open = showsOpen(opened, span);
+  const { shown, close, toggle } = useOpenCard(agenda, span, card, edge);
+  const open = !!shown;
   const { start: top, end } = shownHours(agenda, span);
   const height = ((end - top) / 60) * hourHeight;
   const drag = span.first ? dragProps(separatePlans) : {};
-  const resizes = canResize && !!onResizeSeparatePlans;
   const names = overview ? "Everyone" : planNames(agenda, shownPath(separatePlans));
   const period = periodLabel(agenda, span);
   const label = `Separate plans for ${names} · ${period}`;
-  const canEdit = !readOnly && !!onEditSeparatePlans;
+  const edit = readOnly || !onEditSeparatePlans ? undefined : () => onEditSeparatePlans(separatePlans.id);
   useLiftScroll(header, edge, open);
-
-  function close(focus: boolean) {
-    openSeparatePlans(undefined);
-    if (!onPublicGroup) showPath(separatePlans);
-    if (focus) edge.current?.focus({ preventScroll: true });
-  }
-  useEscape(() => close(true), open);
-  useListener("document", "dragstart", () => close(false), { active: open });
-  useListener("window", "resize", () => close(false), { active: open });
-  useListener(
-    "document",
-    "click",
-    ({ target, clientX: x, clientY: y }) => {
-      if (card.current!.contains(target as Node)) return;
-      const { left, right, top, bottom } = card.current!.getBoundingClientRect();
-      const onCard =
-        (target as Element).closest(".ag-scroll") && x >= left && x <= right && y >= top && y <= bottom;
-      if (!onCard) close(false);
-    },
-    { active: open, capture: true },
-  );
-
-  function toggle() {
-    if (open) return close(true);
-    const column = card.current!.closest<HTMLElement>(".ag-column")!;
-    const place =
-      settings.phone || onPublicGroup
-        ? ({ side: "switch", width: 0 } as const)
-        : findRoom(column, separatePlans.paths.length - 1);
-    openSeparatePlans({ id: separatePlans.id, day, ...place });
-  }
 
   const initialsThatFit = Math.floor((height - 24) / 21);
   const mark = <SeparatePlansMark agenda={agenda} span={span} initialsThatFit={initialsThatFit} />;
-  const side = open ? opened!.side : undefined;
+  const { side, width = 0 } = shown ?? {};
   return (
     <div
       ref={card}
       className="ag-separate-plans"
-      data-ag-entry={separatePlans.id}
+      data-ag-item={separatePlans.id}
       onContextMenu={(event) => onMenu(event, { kind: "separatePlans", id: separatePlans.id })}
       data-minute={start}
       data-side={side}
@@ -125,7 +78,7 @@ export function SeparatePlansCard({
           height,
           "--rise": ((start - topMinute) / 60) * hourHeight + "px",
           "--share": 100 / separatePlans.paths.length + "%",
-          "--others": (open ? opened!.width : 0) + "px",
+          "--others": width + "px",
         } as CSSProperties
       }
     >
@@ -143,7 +96,7 @@ export function SeparatePlansCard({
           data-hint={names}
           aria-expanded={selecting ? undefined : open}
           {...drag}
-          {...pick(separatePlans.id)}
+          {...picking(agenda, separatePlans.id)}
           onClick={toggle}
         >
           {mark}
@@ -153,18 +106,13 @@ export function SeparatePlansCard({
         <div className="ag-separate-plans-top" ref={header}>
           <div className="ag-separate-plans-header">
             {side === "switch" ? (
-              <SeparatePlansSwitch
-                agenda={agenda}
-                span={span}
-                onEdit={canEdit ? () => onEditSeparatePlans!(separatePlans.id) : undefined}
-                onClose={() => close(true)}
-              />
-            ) : canEdit ? (
+              <SeparatePlansSwitch agenda={agenda} span={span} onEdit={edit} onClose={() => close(true)} />
+            ) : edit ? (
               <button
                 type="button"
                 aria-label="Edit separate plans"
                 data-hint="Edit separate plans"
-                onClick={() => onEditSeparatePlans!(separatePlans.id)}
+                onClick={edit}
               >
                 {period}
               </button>
@@ -180,10 +128,7 @@ export function SeparatePlansCard({
           {side !== "left" && <CloseSeparatePlans onClose={() => close(true)} />}
         </OtherPlans>
       )}
-      {resizes && held === separatePlans.id && span.first && (
-        <ResizeHandle agenda={agenda} span={span} edge="start" />
-      )}
-      {resizes && last && <ResizeHandle agenda={agenda} span={span} />}
+      <ResizeHandles agenda={agenda} span={span} />
     </div>
   );
 }

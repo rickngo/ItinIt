@@ -1,9 +1,5 @@
 import { type RefObject, useLayoutEffect } from "react";
 
-/**
- * Marks what lies more than a screen away with `data-far`, which the styles use to skip drawing it.
- * Searching the page and moving to it by keyboard still work. `again` names what the list shows now.
- */
 export function useFar(ref: RefObject<HTMLElement | null>, parts: string, again?: unknown) {
   useLayoutEffect(() => {
     const box = ref.current;

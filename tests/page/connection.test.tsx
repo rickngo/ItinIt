@@ -32,6 +32,7 @@ import {
   within,
   pickType,
 } from "./app";
+import { saveTrip } from "../saving";
 
 const [monday, thursday] = ["2027-04-05", "2027-04-08"];
 const noDialog = () => gone(() => document.querySelector("dialog[open]"));
@@ -243,9 +244,10 @@ test("a change keeps its Retry when a friend changed the same thing and the conn
   const { trip, revision } = await cloudRow(person.n, person.id);
   const { id } = agendaItems(trip).find((item) => item.title === "Morning coffee")!;
   const visits = trip.visits.map((v) => (v.id === id ? { ...v, notes: "From a friend" } : v));
-  await act(() => rpc(person.n, "save_trip", { ...trip, visits }, revision));
+  await act(() => saveTrip(person.n, { ...trip, visits }, revision));
   await act(() => void window.dispatchEvent(new Event("focus")));
   await screen.findByText("From a friend");
+  intercept(noConnection);
   await click("Retry");
   await says(alert, "Couldn’t change Morning coffee.");
   expect(closing()).toBe(true);

@@ -1,7 +1,9 @@
 import { Moon, Sun } from "lucide-react";
-import { type Design, designs } from "@/lib/accountSettings";
+import { designs } from "@/lib/accountSettings";
 import type { useAppearance } from "../planner/layout/Appearance";
 import { hasArtwork } from "./TripArtwork";
+import { keysOf } from "@/lib/keysOf";
+import { chosen } from "../ui/fields/chosen";
 
 export function ProfileAppearance({
   appearance,
@@ -20,9 +22,9 @@ export function ProfileAppearance({
           aria-label="Theme"
           disabled={disabled}
           value={design}
-          onChange={(event) => preview({ design: event.target.value as Design })}
+          onChange={(event) => preview({ design: chosen(event, keysOf(designs)) })}
         >
-          {(Object.keys(designs) as Design[]).map((id) => (
+          {keysOf(designs).map((id) => (
             <option key={id} value={id}>
               {designs[id]}
             </option>

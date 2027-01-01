@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatDate, type Traveler } from "@/lib/model";
+import { type TravelerId, formatDate, type Traveler } from "@/lib/model";
 import { useAgendaSettings } from "../../agenda/controls/AgendaSettings";
 import type { PlannerTab } from "../usePage";
 import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
@@ -28,13 +28,13 @@ export function useDrafts({
   resumed,
 }: {
   tab: PlannerTab;
-  travelerId: string;
+  travelerId: TravelerId;
   travelers: Traveler[];
   labels: Map<string, string>;
   panels: ReturnType<typeof useVisitPanels>;
   agenda: ReturnType<typeof useAgendaSettings>;
   navigate: (tab: PlannerTab) => void;
-  switchProfile: (id: string) => void;
+  switchProfile: (id: TravelerId) => void;
   resumed: () => void;
 }) {
   const [resumeId, setResumeId] = useState("");

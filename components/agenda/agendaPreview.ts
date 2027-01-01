@@ -1,4 +1,8 @@
 import {
+  asId,
+  type SelectedId,
+  type TravelerId,
+  type VisitId,
   agendaItems,
   clockFields,
   dateOf,
@@ -19,23 +23,24 @@ import {
 } from "@/lib/model";
 import {
   applyItem,
-  moveEntry,
+  moveItem,
   moveSeparatePlans,
   resizeSeparatePlans,
   visitsInSeparatePlans,
-  startEntry,
+  startItem,
 } from "@/lib/planning";
 import { message } from "../ui/message";
 import { quickItem } from "../visits/quickItems";
 import { durationLabel } from "./cards/AgendaCard";
-import { QUICK_ITEM } from "./agendaDrag";
+import { type DraggedId, QUICK_ITEM } from "./agendaDrag";
+import { sure } from "@/lib/sure";
 
 type Change =
-  | { id: string; start?: number; end: number }
-  | { id?: string; day: string; minute: number; parentId?: string };
+  | { id: SelectedId; start?: number; end: number }
+  | { id?: DraggedId; day: string; minute: number; parentId?: VisitId };
 
-function carriedConflicts(planned: AgendaItem[], carried: Set<string>) {
-  const others = new Set(
+function carriedConflicts(planned: AgendaItem[], carried: ReadonlySet<string>) {
+  const others = new Set<string>(
     planned
       .filter(isTimed)
       .filter((row) => carried.has(row.id))
@@ -44,26 +49,33 @@ function carriedConflicts(planned: AgendaItem[], carried: Set<string>) {
   return planned.filter((row) => others.has(row.id)).map(itemTitle);
 }
 
-export function placementPreview(trip: Trip, items: AgendaItem[], change: Change, travelerId?: string) {
+export function placementPreview(trip: Trip, items: AgendaItem[], change: Change, travelerId?: TravelerId) {
   const { id } = change;
   const source = items.find((item) => item.id === id);
+  const separatePlansBefore = trip.separatePlans.find((row) => row.id === id);
   try {
     let next = trip;
-    let target = id;
+    let target: string | undefined = id;
     if ("end" in change) {
       const edge = change.start === undefined ? "end" : "start";
-      const time = minuteTime(change[edge]!);
-      if (!source) next = resizeSeparatePlans(trip, change.id, time, edge);
-      else if (edge === "start") next = startEntry(trip, change.id, time);
-      else next = applyItem(trip, { ...source, endTime: time });
+      const time = minuteTime(sure(change[edge]));
+      if (separatePlansBefore) next = resizeSeparatePlans(trip, separatePlansBefore.id, time, edge);
+      else if (edge === "start") next = startItem(trip, sure(source).id, time);
+      else if (source && source.kind !== "leg") next = applyItem(trip, { ...source, endTime: time });
     } else if (id === QUICK_ITEM) {
       const item = quickItem(change.day, minuteTime(change.minute), "Quick item", change.parentId);
       next = applyItem(trip, item, travelerId);
       target = next.visits.at(-1)?.id;
-    } else if (trip.separatePlans.some((row) => row.id === id)) {
-      next = moveSeparatePlans(trip, id!, dateOf(change.day), minuteTime(change.minute), zoneOf(change.day));
+    } else if (separatePlansBefore) {
+      next = moveSeparatePlans(
+        trip,
+        separatePlansBefore.id,
+        dateOf(change.day),
+        minuteTime(change.minute),
+        zoneOf(change.day),
+      );
     } else if (id) {
-      next = moveEntry(trip, id, {
+      next = moveItem(trip, asId(id), {
         date: dateOf(change.day),
         zone: zoneOf(change.day),
         time: minuteTime(change.minute),

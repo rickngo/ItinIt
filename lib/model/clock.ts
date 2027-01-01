@@ -1,5 +1,7 @@
+import { byId } from "./trip";
 import { addDays } from "./dates";
 import { modeOf, timedLegs } from "./transport";
+import type { TravelerId } from "./ids";
 import type { Leg, TimedVisit, TimeRange, Trip } from "./schema";
 import {
   arrivesEarlier,
@@ -9,6 +11,7 @@ import {
   instantOf,
   localEndpoint,
 } from "./time";
+import { sure } from "../sure";
 
 export type ZoneChange = {
   leg: string;
@@ -31,14 +34,14 @@ type Ride = Pick<ZoneChange, "leg" | "from" | "zone" | "flight"> & {
 type Departure = { leg: string; zone: string; date: string; timed: boolean; instant: string };
 
 function rideOf(trip: Trip, link: Leg, counts: boolean): Ride {
-  const { id, time, pending } = link;
+  const { id } = link;
   const flight = modeOf(trip, link).type === "Flight";
   const ride = { leg: id, counts, assumed: !!link.zoneAssumed, flight };
-  if (!pending) {
-    const { start, end } = time!;
+  if (link.time) {
+    const { start, end } = link.time;
     return { ...ride, from: start.zone, zone: end.zone, departure: start.instant, arrival: end.instant };
   }
-  const { date, arrivalDate, departureZone, arrivalZone } = pending;
+  const { date, arrivalDate, departureZone, arrivalZone } = link.pending;
   return { ...ride, from: departureZone, zone: arrivalZone, date, arrivalDate };
 }
 
@@ -79,12 +82,10 @@ function clockOf(rides: Ride[][], timeZone: string): TravelClock {
   return clock;
 }
 
-/** Transport that leaves from another zone than the itinerary is in shows that transport to that zone is missing. */
 function placeDeparture(clock: TravelClock, { leg, zone, date, timed, instant }: Departure) {
   const from = zoneAtInstant(clock, instant);
   if (from === zone) return;
   const today = clock.changes.filter((c) => localEndpoint(c).date === date);
-  // Without a time, either one could come first.
   const unordered = timed ? today.filter((c) => !c.timed && !c.departs) : today;
   if (unordered.some((c) => c.zone === zone || zoneBefore(clock, c) === zone)) return;
   const movedToday = today.some((c) => Date.parse(c.instant) <= Date.parse(instant));
@@ -93,7 +94,7 @@ function placeDeparture(clock: TravelClock, { leg, zone, date, timed, instant }:
   clock.changes.sort(byInstant);
 }
 
-export function travelClock(trip: Trip, person?: string, without?: ReadonlySet<string>): TravelClock {
+export function travelClock(trip: Trip, person?: TravelerId, without?: ReadonlySet<string>): TravelClock {
   const counts = ({ id, travelerIds }: Leg) =>
     !without?.has(id) && (!travelerIds || (!!person && travelerIds.includes(person)));
   const read = (legs: Leg[]) => legs.map((link) => rideOf(trip, link, counts(link)));
@@ -111,7 +112,7 @@ export type SharedLeg = {
 };
 
 export function sharedClock(trip: Trip, transport: SharedLeg[][]): TravelClock {
-  const shown = new Map(timedLegs(trip).map((l) => [l.id, l]));
+  const shown = byId(timedLegs(trip));
   const read = ({ id, counts, assumed, pending }: SharedLeg): Ride[] => {
     if (pending) return [{ leg: id, counts, assumed: !!assumed, ...pending }];
     const leg = shown.get(id);
@@ -130,7 +131,6 @@ export function zoneAtInstant({ first, changes }: TravelClock, instant: string) 
 export const landsEarlier = (change: ZoneChange): change is ZoneChange & { leaves: string } =>
   !!change.leaves && arrivesEarlier({ instant: change.leaves, zone: change.from }, change);
 
-/** A time that comes twice, before a flight and again after it lands, is the first one unless `chosen` says so. */
 export function zoneForClock(
   { first, changes }: TravelClock,
   date: string,
@@ -138,7 +138,7 @@ export function zoneForClock(
   chosen?: string,
 ): string {
   for (let i = changes.length - 1; i >= 0; i--) {
-    const change = changes[i]!;
+    const change = sure(changes[i]);
     const { zone, instant } = change;
     if (Date.parse(instantAt(date, time, zone)) < Date.parse(instant)) continue;
     if (chosen === zone || !landsEarlier(change)) return zone;
@@ -148,7 +148,6 @@ export function zoneForClock(
   return first;
 }
 
-/** The zone a plan was put in, when its time comes twice and the later one was chosen. */
 const chosenZone = (clock: TravelClock, { date, time }: { date: string; time: string }, zone: string) =>
   zoneForClock(clock, date, time) === zone ? undefined : zone;
 
@@ -183,8 +182,9 @@ export function inZone(range: TimeRange, zone: string): TimeRange {
 
 export function clocksDiffer(instant: string, a: string, b: string) {
   if (a === b) return false;
-  const [one, other] = [a, b].map((zone) => localEndpoint({ instant, zone }));
-  return one!.date !== other!.date || one!.time !== other!.time;
+  const one = localEndpoint({ instant, zone: a });
+  const other = localEndpoint({ instant, zone: b });
+  return one.date !== other.date || one.time !== other.time;
 }
 
 export function bookingZoneKept(
@@ -196,11 +196,10 @@ export function bookingZoneKept(
 
 export function fixedByBooking(visit: TimedVisit) {
   return visit.bookings.some(
-    (b) => bookingZoneKept(visit, b) && !differentTicketTime(b.ticketTime!, visit.time),
+    (b) => bookingZoneKept(visit, b) && !differentTicketTime(sure(b.ticketTime), visit.time),
   );
 }
 
-/** Where transport stands on the calendar, which stays in the zone it leaves from until it arrives. */
 export function calendarTime(clock: TravelClock, time: TimeRange): TimeRange {
   const zone = zoneAtInstant(clock, time.start.instant);
   const { displayDay, end } = time;

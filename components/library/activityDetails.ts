@@ -1,15 +1,10 @@
 import { savedKind } from "@/lib/planning";
 import { useState } from "react";
-import { type ItemDraft, newRow, type SavedActivity, type Trip } from "@/lib/model";
+import { asId, type ItemDraft, newRow, type SavedActivity, type Trip } from "@/lib/model";
 import type { FieldSource } from "./ActivityFields";
-import {
-  type ActivityEdits,
-  type Field,
-  itemValues,
-  problemWith,
-  type Values,
-  valuesToItem,
-} from "./useActivityEdits";
+import { type Field, itemValues, problemWith, type Values, valuesToItem } from "./activityValues";
+import type { ActivityEdits } from "./useActivityEdits";
+import { keysOf } from "@/lib/keysOf";
 
 export type ActivityDetails = {
   trip: Trip;
@@ -30,7 +25,7 @@ export function savedDetails(trip: Trip, activity: SavedActivity, edits: Activit
     change: (changes) => {
       const { category, ...rest } = changes;
       if (category !== undefined) edits.change(activity, "category", category, true);
-      for (const [field, value] of Object.entries(rest)) edits.change(activity, field as Field, value, true);
+      for (const field of keysOf(rest)) edits.change(activity, field, rest[field] ?? "", true);
     },
   };
 }
@@ -38,11 +33,11 @@ export function savedDetails(trip: Trip, activity: SavedActivity, edits: Activit
 export function draftDetails(
   trip: Trip,
   draft: ItemDraft,
-  revise: (change: (draft: ItemDraft) => ItemDraft) => void,
+  revise: (change: <Draft extends ItemDraft>(draft: Draft) => Draft) => void,
 ): ActivityDetails {
   return {
     trip,
-    activity: { ...newRow(trip, draft.id), name: draft.title, kind: savedKind(draft.category) },
+    activity: { ...newRow(trip, asId(draft.id)), name: draft.title, kind: savedKind(draft.category) },
     values: itemValues(draft),
     isNew: true,
     change: (changes) =>
@@ -54,11 +49,20 @@ export function draftDetails(
   };
 }
 
-export function useDetailsDraft(details?: ActivityDetails) {
+type DetailsDraft<Source> = {
+  source: Source;
+  commit: (leaving: boolean, last?: Partial<Values>) => boolean;
+  error?: string;
+  dirty: boolean;
+};
+
+export function useDetailsDraft(details: ActivityDetails): DetailsDraft<FieldSource>;
+export function useDetailsDraft(details?: ActivityDetails): DetailsDraft<FieldSource | undefined>;
+export function useDetailsDraft(details?: ActivityDetails): DetailsDraft<FieldSource | undefined> {
   const [changes, setChanges] = useState<Partial<Values>>({});
   const [problem, setProblem] = useState<{ message: string; field: Field }>();
-  const source: FieldSource = {
-    values: () => ({ ...details!.values, ...changes }),
+  const source: FieldSource | undefined = details && {
+    values: () => ({ ...details.values, ...changes }),
     change: (_, field, value) => {
       setProblem(undefined);
       setChanges((now) => ({
@@ -67,7 +71,7 @@ export function useDetailsDraft(details?: ActivityDetails) {
         ...(field === "category" ? { subcategory: "" } : {}),
       }));
     },
-    draft: () => ({ invalid: problem?.field ?? details!.wrong }),
+    draft: () => ({ invalid: problem?.field ?? details.wrong }),
   };
   function commit(leaving: boolean, last: Partial<Values> = {}) {
     const all = { ...changes, ...last };

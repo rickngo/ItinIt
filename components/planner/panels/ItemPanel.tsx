@@ -5,7 +5,7 @@ import type { Planner } from "../usePlanner";
 
 export function ItemPanel({
   panels,
-  saves,
+  saving,
   status,
   id,
   label,
@@ -13,7 +13,7 @@ export function ItemPanel({
   problem,
   beside,
   children,
-}: Pick<Planner, "panels" | "saves" | "status"> & {
+}: Pick<Planner, "panels" | "saving" | "status"> & {
   id: string;
   label: string;
   title: ReactNode;
@@ -27,9 +27,9 @@ export function ItemPanel({
       aria-modal="false"
       aria-label={label}
       data-entry={id}
-      className="activity-panel visit-panel"
+      className="sheet activity-panel visit-panel"
     >
-      <PanelHeader title={title} close={panels.close} disabled={saves.busy} />
+      <PanelHeader title={title} close={panels.close} disabled={saving.busy} />
       <div className="form">
         <div className="panel-inputs">
           <MarksSaved status={status.panel}>{children}</MarksSaved>

@@ -4,8 +4,8 @@ import { type Dispatch, type SetStateAction, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft } from "lucide-react";
 import { readBookings } from "@/lib/bookingFormat";
-import type { Trip } from "@/lib/model";
-import { useTyping } from "../../ui/windows/DetailLine";
+import type { TravelerId, Trip } from "@/lib/model";
+import { useTyping } from "../../ui/windows/typing";
 import { useAddWindow } from "../useAddWindow";
 import { useProblem } from "../useProblem";
 import { WindowForm } from "../WindowForm";
@@ -16,6 +16,7 @@ import { FoundList } from "./FoundList";
 import { checkLegs, legProblem, stayProblem } from "./foundChecks";
 import { PasteReply } from "./PasteReply";
 import { readFound } from "./readFound";
+import { sure } from "@/lib/sure";
 
 const counted = (count: number) => count + (count === 1 ? " booking" : " bookings");
 
@@ -32,7 +33,7 @@ export function PasteWindow({
   add,
 }: {
   trip: Trip;
-  person: string;
+  person: TravelerId;
   paste: Paste;
   setPaste: Dispatch<SetStateAction<Paste>>;
   anchor: string;
@@ -49,7 +50,7 @@ export function PasteWindow({
   useTyping(!!text);
   const checks = checkLegs(trip, found, person);
   const problemOf = (each: Found) =>
-    each.kind === "stay" ? stayProblem(trip, each) : legProblem(each, checks.get(each.id)!);
+    each.kind === "stay" ? stayProblem(trip, each) : legProblem(each, sure(checks.get(each.id)));
   const picked = found.filter((each) => each.picked);
   const opened = found.find((each) => each.id === paste.opened);
   const update = (changes: Partial<Paste>) => {
@@ -151,7 +152,7 @@ export function PasteWindow({
             key={opened.id}
             trip={trip}
             found={opened}
-            check={checks.get(opened.id)!}
+            check={sure(checks.get(opened.id))}
             change={(update) =>
               revise(opened.id, (each) => (each.kind === "transport" ? update(each) : each))
             }

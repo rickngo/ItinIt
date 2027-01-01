@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { CircleDot, MapPinPlus, Pencil } from "lucide-react";
 import type { ItemDraft } from "@/lib/model";
 import { categoryColor, colorStyle, type Palette } from "../ui/marks/CategoryColors";
-import { useTyping } from "../ui/windows/DetailLine";
+import { useTyping } from "../ui/windows/typing";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import type { Look } from "../ui/items";
 

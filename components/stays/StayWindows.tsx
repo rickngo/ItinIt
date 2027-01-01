@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { dateRange, datesOf, defaultCurrency, nightCount, nightsLabel, sameDates } from "@/lib/stays";
-import type { StayOption } from "@/lib/model";
-import { changePlaceToStay } from "@/lib/planning";
+import type { ActivityId, StayOption } from "@/lib/model";
+import { changePlaceToStay, optionOf } from "@/lib/planning";
+import { priceProblem } from "@/lib/price";
 import { isWebsite } from "@/lib/website";
 import { type ActivityDetails, useDetailsDraft } from "../library/activityDetails";
 import { ActivityField } from "../library/ActivityFields";
@@ -15,8 +16,9 @@ import { missingNights } from "./missingNights";
 import { PriceFields } from "./PriceFields";
 import { StayDates } from "./StayDates";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
+import { DateInput } from "../ui/fields/DateInput";
 
-type PlaceToStayWindowProps = StayWindowProps & { placeToStay: string };
+type PlaceToStayWindowProps = StayWindowProps & { placeToStay: ActivityId };
 
 function OpenNights({ draft, placed }: { draft: ReturnType<typeof useStayDraft>; placed: boolean }) {
   const { trip, original, stay } = draft;
@@ -80,7 +82,7 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
 export function BookingWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   const [adding] = useState(() => {
     const { stay } = props.plan;
-    const { link } = stay.options.find((o) => o.activityId === placeToStay)!;
+    const { link } = optionOf(stay, placeToStay);
     return !props.unsaved && !link && !stay.bookings.some((b) => b.activityId === placeToStay);
   });
   const [original] = useState(props.plan.stay);
@@ -94,7 +96,7 @@ export function BookingWindow({ placeToStay, ...props }: PlaceToStayWindowProps)
       : props.plan,
   });
   const { stay } = draft;
-  const option = stay.options.find((o) => o.activityId === placeToStay)!;
+  const option = optionOf(stay, placeToStay);
   const booking = stay.bookings.find((b) => b.activityId === placeToStay);
   const before = original.bookings.find((b) => b.activityId === placeToStay);
   const update = (changes: Parameters<typeof changePlaceToStay>[2]) =>
@@ -153,7 +155,7 @@ export function CancellationWindow({
 }: PlaceToStayWindowProps & { details: ActivityDetails }) {
   const draft = useStayDraft(props);
   const shared = useDetailsDraft(details);
-  const option = draft.stay.options.find((o) => o.activityId === placeToStay)!;
+  const option = optionOf(draft.stay, placeToStay);
   return (
     <EditWindow
       label="Cancellation"
@@ -170,13 +172,10 @@ export function CancellationWindow({
       />
       <label>
         Cancel by
-        <input
-          type="date"
+        <DateInput
           value={option.deadline ?? ""}
-          onChange={(event) =>
-            draft.change((now) =>
-              changePlaceToStay(now, placeToStay, { deadline: event.target.value || undefined }),
-            )
+          onChange={(day) =>
+            draft.change((now) => changePlaceToStay(now, placeToStay, { deadline: day || undefined }))
           }
         />
       </label>
@@ -189,7 +188,7 @@ type Quote = NonNullable<StayOption["quote"]>;
 export function PriceWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   const draft = useStayDraft(props);
   const { stay } = draft;
-  const quote = stay.options.find((o) => o.activityId === placeToStay)!.quote;
+  const quote = optionOf(stay, placeToStay).quote;
   const [amount, setAmount] = useState(quote?.amount.toString() ?? "");
   const [currency, setCurrency] = useState(() => quote?.currency ?? defaultCurrency(draft.trip, stay));
   const [basis, setBasis] = useState<Quote["basis"]>(quote?.basis ?? "total");
@@ -200,11 +199,10 @@ export function PriceWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   function keep() {
     const trimmed = amount.trim();
     const price = Number(trimmed);
-    if (trimmed && (!(price >= 0) || price >= 1e12)) throw new FieldProblem("price", "Enter a price.");
-    if (trimmed && !/^[A-Z]{3}$/.test(currency))
-      throw new FieldProblem("currency", "Enter a three-letter currency, such as JPY.");
+    const wrong = priceProblem(amount, currency);
+    if (wrong) throw new FieldProblem(wrong.field === "amount" ? "price" : "currency", wrong.problem);
     const dates = quote && !confirmed && price === quote.amount ? quote.dates : datesOf(stay);
-    const next = trimmed ? { amount: price, currency, basis, fees, dates } : undefined;
+    const next = trimmed ? { amount: price, currency: currency.trim(), basis, fees, dates } : undefined;
     return draft.keep(changePlaceToStay(stay, placeToStay, { quote: next }));
   }
   const change =

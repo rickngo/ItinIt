@@ -10,7 +10,8 @@ import {
   itemTitle,
   type StayItem,
   travelerNames,
-  type VisitItem,
+  isTimed,
+  type TimedItem,
 } from "@/lib/model";
 import { inParts } from "../../travelers/PeopleMarks";
 import { BookingMark } from "../../ui/marks/BookingMark";
@@ -21,6 +22,7 @@ import { PeopleCount } from "./PeopleCount";
 import { itemColor } from "./itemColor";
 import { placeLabel } from "./visitDetails";
 import type { AgendaState } from "../useAgenda";
+import { picking } from "../pickItem";
 
 export function CompactItem({
   agenda,
@@ -30,29 +32,28 @@ export function CompactItem({
   stayAction,
 }: {
   agenda: AgendaState;
-  item: StayItem | IdeaItem | VisitItem;
+  item: StayItem | IdeaItem | TimedItem;
   minute?: number;
   night?: string;
   stayAction?: "Check in" | "Check out";
 }) {
-  const { canEdit, closeStops, dragProps, labels, lifted, onEdit, onMenu, openRegion, pick, trip } = agenda;
+  const { canEdit, closeStops, dragProps, labels, lifted, onEdit, onMenu, openRegion, trip } = agenda;
   const icon =
     stayAction === "Check in"
       ? LogIn
       : stayAction === "Check out"
         ? LogOut
         : itemIcon(lookOf(item), item.subcategory);
-  const title = item.kind === "visit" && item.route ? placeLabel(item) : itemTitle(item);
-  const named = item.kind !== "visit" && stayAction !== "Check out" ? item.attendeeIds : undefined;
+  const title = item.kind === "leg" ? placeLabel(item) : itemTitle(item);
+  const named = !isTimed(item) && stayAction !== "Check out" ? item.attendeeIds : undefined;
   const people = named && inParts(trip, named) ? named : undefined;
   const reserved = item.kind === "stay" ? item.reservedStay : undefined;
-  const mismatch = item.kind === "visit" ? !!item.mismatchedBookings[0]?.ticketTime : !!reserved;
-  const booking =
-    item.kind === "visit"
-      ? visitBookingLabel(item)
-      : reserved
-        ? "Check booking · Booked for " + dateRange(reserved)
-        : item.booked && "Booked";
+  const mismatch = isTimed(item) ? !!item.mismatchedBookings[0]?.ticketTime : !!reserved;
+  const booking = isTimed(item)
+    ? visitBookingLabel(item)
+    : reserved
+      ? "Check booking · Booked for " + dateRange(reserved)
+      : item.booked && "Booked";
   const time = minute === undefined ? undefined : clockLabel(minute);
   const name = [stayAction ?? time, title].filter(Boolean).join(" ");
   const description = [
@@ -79,7 +80,7 @@ export function CompactItem({
     <div
       className={`ag-chip ag-${item.category}`}
       style={itemColor(agenda, item)}
-      data-ag-entry={time ? undefined : item.id}
+      data-ag-item={time ? undefined : item.id}
       data-people={people?.join(" ")}
       data-lifted={lifted === item.id}
       onContextMenu={(event) => onMenu(event, { kind: "item", id: item.id })}
@@ -88,7 +89,7 @@ export function CompactItem({
       {canEdit ? (
         <button
           type="button"
-          {...pick(item.id)}
+          {...picking(agenda, item.id)}
           className="ag-chip-title"
           data-hint={stayAction}
           aria-label={name}

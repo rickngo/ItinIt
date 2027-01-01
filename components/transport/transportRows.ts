@@ -10,14 +10,15 @@ import {
   type Trip,
 } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
+import { firstOf, sure, lastOf } from "@/lib/sure";
 
 export type TransportRow = ReturnType<typeof transportRow>;
 export type LegDetails = ReturnType<typeof transportLeg>;
 
 export function transportRow(trip: Trip, transport: Transport) {
   const legs = transport.legs.map((l) => transportLeg(trip, l));
-  const first = legs[0]!,
-    last = legs.at(-1)!;
+  const first = firstOf(legs),
+    last = lastOf(legs);
   const title = first.route.from + " → " + last.route.to;
   const modes = [...new Set(legs.map((l) => l.mode.name))].join(" + ");
   const bookings = legs.filter((l) => l.booking).length;
@@ -25,7 +26,7 @@ export function transportRow(trip: Trip, transport: Transport) {
   const original = trip.transport.find((j) => j.id === transport.id)?.legs ?? transport.legs;
   const adjacent = legs
     .slice(1)
-    .map((leg, i) => original[original.findIndex((l) => l.id === leg.id) - 1]?.id === legs[i]!.id);
+    .map((leg, i) => original[original.findIndex((l) => l.id === leg.id) - 1]?.id === sure(legs[i]).id);
   const status =
     bookings === legs.length ? "Booked" : bookings ? bookings + " of " + legs.length + " booked" : "Planned";
   const timed = legs.every((l) => l.departure);
@@ -40,7 +41,10 @@ export function transportRow(trip: Trip, transport: Transport) {
         formatTime(end.time) +
         (different ? " · " + zoneName(end.zone) : ""),
   ];
-  const elapsed = timed && adjacent.every(Boolean) ? elapsedTime(first.departure!, last.arrival!) : undefined;
+  const elapsed =
+    timed && first.departure && last.arrival && adjacent.every(Boolean)
+      ? elapsedTime(first.departure, last.arrival)
+      : undefined;
   const remaining = timed ? "Separate legs" : legs.every((l) => l.pending) ? "Anytime" : "Times pending";
   const schedule = [
     start && end
@@ -66,7 +70,7 @@ export function transportRow(trip: Trip, transport: Transport) {
       ),
     )
     .join(" ");
-  const order = first.departure?.instant ?? instantAt(first.date, "23:59", first.pending!.departureZone);
+  const order = first.departure?.instant ?? instantAt(first.date, "23:59", first.departureZone);
   return {
     transport,
     first,
@@ -89,10 +93,7 @@ export function transportRow(trip: Trip, transport: Transport) {
 export function transportZones(rows: TransportRow[]) {
   return new Set(
     rows.flatMap(({ legs }) =>
-      legs.flatMap((l) => [
-        l.departure?.zone ?? l.pending?.departureZone,
-        l.arrival?.zone ?? l.pending?.arrivalZone,
-      ]),
+      legs.flatMap(({ departureZone, arrivalZone }) => [departureZone, arrivalZone]),
     ),
   );
 }

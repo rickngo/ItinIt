@@ -7,6 +7,7 @@ import { VisitsOneByOne, VisitsTogether } from "./NewPlanVisits";
 import { type Companions, companions, visitsInside } from "./planChoices";
 import { GuestField, People, PeriodFields, PlanDialog } from "./SeparatePlansParts";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
+import { sure } from "@/lib/sure";
 
 function Joining({ form, who }: { form: SeparatePlansFormState; who: Companions }) {
   const { fill, mine, names, people, selfId, viewer, viewerName } = form;
@@ -63,7 +64,7 @@ export function NewPlan({ form }: { form: SeparatePlansFormState }) {
       submit={saving(
         () =>
           planSeparately(trip, {
-            time: time!,
+            time: sure(time),
             joining: chosen,
             guests,
             forId: viewer.id,

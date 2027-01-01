@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { asId, type TransportId, type ItemId, type ActivityId } from "@/lib/model";
+import { useRef, useState } from "react";
+import { useWhenReady } from "../../ui/hooks/useWhenReady";
 import { useListener } from "../../ui/hooks/useListener";
 import {
   focusActivity,
@@ -20,10 +22,10 @@ type FocusTarget =
   | "resume"
   | "visit"
   | "retry"
-  | { transport: string | undefined }
-  | { card: string }
-  | { added: string; night?: string }
-  | { activity: string; visit?: string }
+  | { transport: TransportId | undefined }
+  | { card: ItemId }
+  | { added: ItemId; night?: string }
+  | { activity: ActivityId; visit?: ItemId }
   | { stay: StayTrigger | undefined };
 
 function moveFocus(target: FocusTarget) {
@@ -52,47 +54,40 @@ export function usePanelFocus({
   panels: ReturnType<typeof useVisitPanels>;
   sideOpen: boolean;
 }) {
-  const next = useRef<FocusTarget | null>(null);
-  const [asked, askAgain] = useState(0);
+  const [next, setNext] = useState<{ target: FocusTarget }>();
+  const moved = useRef(next);
   const openedStay = useRef<StayTrigger>(undefined);
-  useEffect(() => {
-    const target = next.current;
-    if (!target) return;
-    /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- What gets the focus is switched off until the save is drawn. */
-    if (typeof target === "object" && (busy || panels.active || asking)) return;
-    if (target === "retry" && busy) return;
-    /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
-    next.current = null;
-    moveFocus(target);
-  }, [panels.active, panels.panel, busy, asking, asked]);
+  const canMove = (target: FocusTarget) => {
+    if (target === "retry") return !busy;
+    return typeof target === "string" || !(busy || panels.active || asking);
+  };
+  useWhenReady(next && canMove(next.target) && next, (asked) => {
+    if (moved.current === asked) return;
+    moved.current = asked;
+    moveFocus(asked.target);
+  });
   const beforePanel = useRef<HTMLElement | null>(null);
   const panelWasOpen = useRef(false);
   useListener("document", "focusin", (event) => {
     const target = event.target as HTMLElement;
     if (!target.closest(".activity-panel, dialog, [popover]")) beforePanel.current = target;
   });
-  useEffect(() => {
-    /* eslint-disable react-you-might-not-need-an-effect/no-event-handler -- The panel must be gone before what was behind it can get the focus. */
-    if (sideOpen) {
-      panelWasOpen.current = true;
-      return;
-    }
-    if (!panelWasOpen.current || busy) return;
-    /* eslint-enable react-you-might-not-need-an-effect/no-event-handler */
+  useWhenReady(sideOpen, () => {
+    panelWasOpen.current = true;
+  });
+  useWhenReady(!sideOpen && !busy, () => {
+    if (!panelWasOpen.current) return;
     panelWasOpen.current = false;
     focusBefore(beforePanel.current);
-  }, [sideOpen, busy]);
+  });
 
-  function leave({ initial, fresh }: VisitEditor, activityId?: string) {
-    if (tab === "transport" && initial.category === "transport") next.current = { transport: initial.id };
-    else if (tab === "agenda" && initial.kind === "visit" && !fresh) next.current = { card: initial.id };
+  function leave({ initial, fresh }: VisitEditor, activityId?: ActivityId) {
+    if (tab === "transport" && initial.category === "transport") focusNext({ transport: asId(initial.id) });
+    else if (tab === "agenda" && initial.kind === "visit" && !fresh) focusNext({ card: initial.id });
     else if (tab === "stay" && initial.category === "stay") leaveStay();
-    else if (activityId) next.current = { activity: activityId, visit: fresh ? undefined : initial.id };
+    else if (activityId) focusNext({ activity: activityId, visit: fresh ? undefined : initial.id });
   }
-  function focusNext(target: FocusTarget) {
-    next.current = target;
-    askAgain((times) => times + 1);
-  }
+  const focusNext = (target: FocusTarget) => setNext({ target });
   const leaveStay = () => focusNext({ stay: openedStay.current });
   return {
     leave,

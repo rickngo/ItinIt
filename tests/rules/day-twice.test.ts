@@ -11,7 +11,7 @@ import {
   zoneForClock,
 } from "../../lib/model";
 import { openVisit, readVisit, visitBase } from "../../components/visits/visitDraft";
-import { moveEntry, saveTransport } from "../../lib/planning";
+import { moveItem, saveTransport } from "../../lib/planning";
 import { nightInfo } from "../../lib/stays";
 import { again, dayFlightHome, nightFlightHome, saturday, vancouver } from "../dayTwice";
 import { lisbon } from "../trips";
@@ -59,12 +59,12 @@ test("a time that comes twice is the first one, unless the later one was chosen"
 test("a plan moves between the two days, and goes back to the only one when the flight is removed", () => {
   const trip = dayFlightHome();
   const temple = named(trip, "Temple");
-  const later = moveEntry(trip, temple.id, { date: saturday, time: "12:00", zone: vancouver });
+  const later = moveItem(trip, temple.id, { date: saturday, time: "12:00", zone: vancouver });
   expect(dayOf(named(later, "Temple"))).toBe(again);
   expect(clockFields(later.visits[0]!.time)).toMatchObject({ date: saturday, time: "12:00" });
   expect(() => validateTrip(later)).not.toThrow();
 
-  const back = moveEntry(later, temple.id, { date: saturday, time: "12:00", zone: "Asia/Tokyo" });
+  const back = moveItem(later, temple.id, { date: saturday, time: "12:00", zone: "Asia/Tokyo" });
   expect(dayOf(named(back, "Temple"))).toBe(saturday);
 
   const home = saveTransport(later, later.transport[0], []);
@@ -75,7 +75,7 @@ test("a plan moves between the two days, and goes back to the only one when the 
 test("a plan without a time stays on the day it was put on", () => {
   const trip = dayFlightHome();
   const temple = named(trip, "Temple");
-  const place = (zone?: string) => named(moveEntry(trip, temple.id, { date: saturday, zone }), "Temple");
+  const place = (zone?: string) => named(moveItem(trip, temple.id, { date: saturday, zone }), "Temple");
   expect(dayOf(place(vancouver))).toBe(again);
   expect(dayOf(place())).toBe(saturday);
 });

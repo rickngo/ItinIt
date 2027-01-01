@@ -2,14 +2,16 @@ import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, Settings, X } from "lucide-react";
 import { HelpMark } from "../../ui/marks/HelpMark";
-import { formatTime, timeMinutes } from "@/lib/model";
+import { asId, formatTime, timeMinutes } from "@/lib/model";
 import { useItineraryNames } from "../../travelers/ItineraryNames";
 import type { Palette } from "../../ui/marks/CategoryColors";
 import { menuRef } from "../../ui/windows/menu";
 import { scrollIntoView } from "../../ui/hooks/drawn";
 import { timeString } from "../../ui/items";
 import { CardSample, cardSettings, type CardSettings } from "../cards/AgendaCard";
-import { type AgendaSettings, type Controls, densities, zooms } from "./AgendaSettings";
+import { type Controls, densities, zooms } from "./AgendaSettings";
+import { keysOf } from "@/lib/keysOf";
+import { chosen } from "../../ui/fields/chosen";
 
 type Page = { title: string; content: ReactNode; back: () => void };
 
@@ -44,6 +46,7 @@ export function ViewSettingsWindow({ settings, colors }: Props) {
         ref={menuRef}
         popover="manual"
         id="view-settings"
+        className="sheet view-settings"
         role="dialog"
         aria-labelledby="view-settings-heading"
       >
@@ -92,7 +95,7 @@ function Rows({ settings: s }: { settings: Controls }) {
           <select
             aria-label="Visible days"
             value={s.days}
-            onChange={(e) => s.change({ days: e.target.value as AgendaSettings["days"] })}
+            onChange={(e) => s.change({ days: chosen(e, densities) })}
           >
             {densities.map((n) => (
               <option key={n} value={n}>
@@ -108,7 +111,7 @@ function Rows({ settings: s }: { settings: Controls }) {
           <select
             aria-label="Grid zoom"
             value={s.zoom}
-            onChange={(e) => s.change({ zoom: e.target.value as AgendaSettings["zoom"] })}
+            onChange={(e) => s.change({ zoom: chosen(e, zooms) })}
           >
             {zooms.map((z) => (
               <option key={z}>{z}</option>
@@ -140,7 +143,7 @@ function Rows({ settings: s }: { settings: Controls }) {
           aria-label="Itinerary time"
           value={s.follows ?? ""}
           disabled={!s.travelers.length}
-          onChange={(e) => s.change({ follows: e.target.value })}
+          onChange={(e) => s.change({ follows: asId(e.target.value) })}
         >
           {s.travelers.map((t) => (
             <option key={t.id} value={t.id}>
@@ -246,7 +249,7 @@ function Styles({
         </div>
         {draft.style === "Custom" && (
           <div className="ag-fields" ref={scrollIntoView}>
-            {(Object.keys(fields) as (keyof typeof fields)[]).map((key) => (
+            {keysOf(fields).map((key) => (
               <label key={key}>
                 <input
                   type="checkbox"

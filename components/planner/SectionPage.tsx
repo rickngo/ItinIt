@@ -8,10 +8,20 @@ import { Stays } from "../stays/Stays";
 import { TransportList } from "../transport/Transport";
 import { ProfileSwitch } from "./header/ProfileSwitch";
 import type { Planner } from "./usePlanner";
+import { sure } from "@/lib/sure";
 
 type Props = Pick<
   Planner,
-  "view" | "page" | "agenda" | "panels" | "openers" | "saves" | "changes" | "notices" | "library" | "interest"
+  | "view"
+  | "page"
+  | "agenda"
+  | "panels"
+  | "openers"
+  | "saving"
+  | "changes"
+  | "notices"
+  | "library"
+  | "interest"
 >;
 
 function StaysPage({
@@ -20,7 +30,7 @@ function StaysPage({
   agenda,
   panels,
   openers,
-  saves,
+  saving,
   changes,
   notices,
   library,
@@ -39,7 +49,7 @@ function StaysPage({
         }}
         workingDay={workingDay}
         trip={trip}
-        disabled={saves.busy}
+        disabled={saving.busy}
         person={travelerId}
         everyone={overview}
         profiles={<ProfileSwitch view={view} page={page} agenda={agenda} />}
@@ -47,7 +57,7 @@ function StaysPage({
         comparisonRef={panels.setComparison}
         onEdit={(id) => panels.switchTo({ kind: "stay", id })}
         onDates={(id, dates) => {
-          const moved = trip.stays.find((s) => s.id === id)!;
+          const moved = sure(trip.stays.find((s) => s.id === id));
           changes
             .changeStay(saveStay(trip, { ...moved, ...dates }), trip, id)
             .catch((e: unknown) => notices.report("move this stay", e));
@@ -61,7 +71,7 @@ function StaysPage({
         viewer={interest.viewer}
         memory={memory}
         open={actions.selected}
-        disabled={saves.busy}
+        disabled={saving.busy}
         create={openers.addPlaceToStay}
         onEdit={openers.edit}
         onFill={actions.fill}
@@ -77,9 +87,8 @@ function StaysPage({
   );
 }
 
-/** Activities, Stays or Transport, across the whole page. */
 export function SectionPage(props: Props) {
-  const { view, page, agenda, panels, openers, saves, library, interest } = props;
+  const { view, page, agenda, panels, openers, saving, library, interest } = props;
   const { colors, items, travelerId, trip } = view;
   switch (page.tab) {
     case "agenda":
@@ -95,7 +104,7 @@ export function SectionPage(props: Props) {
           memory={library.memory}
           colors={colors}
           interest={interest}
-          disabled={saves.busy}
+          disabled={saving.busy}
           recent={library.recent}
           dismissRecent={library.dismissRecent}
         />
@@ -107,7 +116,7 @@ export function SectionPage(props: Props) {
           person={page.overview ? undefined : travelerId}
           searches={library.searches}
           colors={colors}
-          disabled={saves.busy}
+          disabled={saving.busy}
           profiles={<ProfileSwitch view={view} page={page} agenda={agenda} />}
           selected={panels.transport?.id}
           onAdd={() => openers.addTransport()}

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { CloudConflictError, type CloudTrip, saveAccountSettings } from "@/lib/cloud";
+import { CloudConflictError, type CloudTrip, type NewTrip, saveAccountSettings } from "@/lib/cloud";
 import { editQuestions } from "@/lib/editQuestions";
-import { type VisitItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
+import { type TravelerId, type TimedItem, type TravelerAction, type Trip, validateTrip } from "@/lib/model";
 import { type Edit, editName, foreseeEdit, keepMine, personalEdit } from "@/lib/planning";
 import { changeReview } from "../../selection/changeReview";
 import type { TripsStore } from "../../trips/useTrips";
@@ -10,11 +10,12 @@ import { useEditQuestions } from "../dialogs/EditQuestions";
 import type { OwnEdit } from "../../agenda/motion/changedPlans";
 import { usePersonalHistory } from "./Recovery";
 import type { Overlay } from "../dialogs/overlay";
-import { EarlierEditError, useSaveQueue } from "./useSaveQueue";
+import { EarlierEditError } from "./saveQueue";
+import type { useSaveQueue } from "./useSaveQueue";
 import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
 
 export type SaveOptions = {
-  recovery?: boolean;
+  remember?: () => () => void;
   label?: string;
   reviewed?: string[];
   traveler?: TravelerAction;
@@ -26,7 +27,7 @@ type EditOptions = Pick<SaveOptions, "traveler" | "background" | "editor" | "aft
   theirs?: () => void;
 };
 type CommitOptions = EditOptions & {
-  adjust?: (visit: VisitItem) => void;
+  adjust?: (visit: TimedItem) => void;
   countShown?: boolean;
 };
 
@@ -34,7 +35,6 @@ function foreseen({ base, next }: Edit, shown: Trip, reviewed?: string[]) {
   try {
     return foreseeEdit(base, next, shown, reviewed);
   } catch {
-    // The server decides, and the edit shows once it has.
     return;
   }
 }
@@ -51,7 +51,7 @@ export function useTripSaves({
   trip,
   cloudTrip,
   store,
-  saves,
+  queue,
   history,
   panels,
   overlay,
@@ -62,47 +62,49 @@ export function useTripSaves({
   trip: Trip;
   cloudTrip: CloudTrip;
   store: TripsStore;
-  saves: ReturnType<typeof useSaveQueue>;
+  queue: ReturnType<typeof useSaveQueue>;
   history: ReturnType<typeof usePersonalHistory>;
   panels: ReturnType<typeof useVisitPanels>;
   overlay: Overlay | null;
   labels: Map<string, string>;
-  identity?: string;
+  identity?: TravelerId;
   starting: () => void;
 }) {
   const [ownEdit, setOwnEdit] = useState<OwnEdit>();
   const [failedEdit, setFailedEdit] = useState<Overlay | null>(null);
   const { asking, ask, answer } = useEditQuestions();
   const [clash, setClash] = useState<{ theirs: string[]; resolve: (choice?: "mine" | "theirs") => void }>();
+  const returned: OwnEdit | undefined = queue.returned && { trip: queue.returned, kind: "returned" };
   const sent = useRef(new Set<string>());
   const failed = useRef(new Map<string, Edit>());
   const repeated = (edit: Edit): Edit => failed.current.get(editName(edit)) ?? edit;
 
-  async function persist(changed: Trip, create = false, from = trip, options: SaveOptions = {}) {
-    const { base, next } = create ? { base: from, next: changed } : repeated({ base: from, next: changed });
-    const { traveler, editor } = options;
+  async function persist(changed: Trip, from = trip, options: SaveOptions = {}) {
+    const { base, next } = repeated({ base: from, next: changed });
+    const { traveler, editor, remember, reviewed } = options;
     const background = !!(options.background || editor);
     const edit = { base, next };
-    const plan = background ? foreseen(edit, saves.current(cloudTrip.trip), options.reviewed) : undefined;
-    const write = () =>
+    const plan = background ? foreseen(edit, queue.current(cloudTrip.trip), reviewed) : undefined;
+    const write = (plan?: Trip) =>
       sendEdit({
         edit,
         cloudTrip,
         store,
         sent: sent.current,
-        create,
         traveler,
-        reviewed: options.reviewed,
+        reviewed,
         plan,
       });
-    const step = !create && !options.recovery && !traveler && personalEdit(base, next, options.label);
-    const restoreHistory = history.snapshot();
-    const saving = saves.run(trip.id, write, background, plan);
+    const step = !remember && !traveler && personalEdit(base, next, options.label);
+    let forget = () => {};
+    const replan = traveler || remember ? undefined : (shown: Trip) => foreseen(edit, shown, reviewed);
+    const saving = queue.run({ id: trip.id, plan, background, replan, write });
     setFailedEdit(null);
     starting();
     const shown = (trip: Trip) => {
-      setOwnEdit({ trip, kind: options.recovery ? "returned" : "edited" });
-      if (step) history.record(step);
+      setOwnEdit({ trip, kind: remember ? "returned" : "edited" });
+      if (remember) forget = remember();
+      else if (step) forget = history.record(step);
       options.afterShown?.();
     };
     if (editor) panels.send(editor);
@@ -113,14 +115,22 @@ export function useTripSaves({
       if (!plan) shown(saved.trip);
       return saved.trip;
     } catch (e) {
+      forget();
       if (!(e instanceof EarlierEditError)) {
-        if (plan) {
-          restoreHistory();
-          setOwnEdit({ trip: store.latest(trip.id) ?? trip, kind: "returned" });
-        }
-        if (!create && !traveler) failed.current.set(editName(edit), edit);
+        if (!traveler) failed.current.set(editName(edit), edit);
       }
       if (editor) panels.bringBack(editor);
+      setFailedEdit(overlay);
+      throw e;
+    }
+  }
+  async function create(created: NewTrip) {
+    setFailedEdit(null);
+    starting();
+    try {
+      const write = () => store.create(created);
+      return (await queue.run({ id: created.trip.id, background: false, write })).trip;
+    } catch (e) {
       setFailedEdit(overlay);
       throw e;
     }
@@ -131,7 +141,7 @@ export function useTripSaves({
     { theirs, ...options }: EditOptions = {},
   ): Promise<Trip | undefined> => {
     try {
-      return await persist(next, false, base, options);
+      return await persist(next, base, options);
     } catch (e) {
       if (!(e instanceof CloudConflictError) || !e.latest || options.traveler) throw e;
       const { latest } = e;
@@ -165,16 +175,13 @@ export function useTripSaves({
     store.keepSettings(await saveAccountSettings({ skipParentWarning: true }));
 
   return {
-    persist,
-    repeated,
-    settle,
-    commitEdit,
-    asking,
-    answer,
-    skipParentWarning,
-    clash,
-    failedEdit,
-    ownEdit,
+    saves: { create, persist, repeated, settle, commitEdit, answer, skipParentWarning },
+    state: {
+      asking,
+      clash,
+      failedEdit,
+      ownEdit: ownEdit?.trip === trip ? ownEdit : returned,
+    },
   };
 }
-export type TripSaves = ReturnType<typeof useTripSaves>;
+export type TripSaves = ReturnType<typeof useTripSaves>["saves"];

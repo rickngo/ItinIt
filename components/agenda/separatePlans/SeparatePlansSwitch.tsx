@@ -10,6 +10,8 @@ import { ViewMenu } from "../../ui/lists/ViewMenu";
 import { CloseSeparatePlans, planNames, SeparatePlansPeople } from "./SeparatePlansParts";
 import type { SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";
+import { readTextScale } from "../../ui/hooks/useTextScale";
+import { sure } from "@/lib/sure";
 
 const narrowestNames = 100;
 
@@ -32,15 +34,15 @@ function useRoom(agenda: AgendaState, current: Path) {
   const { phone } = agenda.settings;
   useLayoutEffect(() => {
     if (room !== "row") return;
-    const names = row.current!;
-    if (names.clientWidth && names.clientWidth < narrowestNames) setRoom("alone");
+    const names = sure(row.current);
+    if (names.clientWidth && names.clientWidth < narrowestNames * readTextScale()) setRoom("alone");
     else if (phone && names.scrollWidth > names.clientWidth) setRoom("menu");
   }, [room, phone]);
   useLayoutEffect(() => {
     const names = row.current;
     if (!names) return;
     const view = names.getBoundingClientRect();
-    const chosen = names.querySelector('[aria-pressed="true"]')!.getBoundingClientRect();
+    const chosen = sure(names.querySelector('[aria-pressed="true"]')).getBoundingClientRect();
     const before = view.left + 28 - chosen.left;
     const after = chosen.right + 28 - view.right;
     if (before > 0) names.scrollLeft -= before;

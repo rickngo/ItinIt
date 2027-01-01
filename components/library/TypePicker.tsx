@@ -10,6 +10,7 @@ import { categoryColor, colorStyle, TripPalette } from "../ui/marks/CategoryColo
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { ADD_OWN, OwnSubcategory } from "./OwnSubcategory";
 import { GENERAL, subcategoryChoices, typedSubcategory } from "./subcategoryChoices";
+import { firstOf } from "@/lib/sure";
 
 export function TypeIcon({ category, subcategory }: { category: Category; subcategory?: string }) {
   const colors = use(TripPalette);
@@ -128,7 +129,7 @@ export function TypePicker({
   pick: (type: ActivityType) => void;
   disabled?: boolean;
 }) {
-  const shown = chosen?.category ?? among[0]!;
+  const shown = chosen?.category ?? firstOf(among);
   return (
     <div className="type-picker">
       {change && (

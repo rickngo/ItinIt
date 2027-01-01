@@ -3,7 +3,7 @@
 import { CalendarSearch } from "lucide-react";
 import { formatDate } from "@/lib/model";
 import { BookingMark } from "../ui/marks/BookingMark";
-import { useOpenWindow } from "../ui/windows/DetailLine";
+import { useOpenWindow } from "../ui/windows/useOpenWindow";
 import { savedDetails } from "./activityDetails";
 import { type ActivityWindow, IdeaLines, windowOf } from "./ActivityLines";
 import { bookedActivity, mismatchedActivity, placementTime, visitsTo } from "./activityRows";
@@ -30,7 +30,7 @@ export default function ActivityPanel(props: SavedPanelProps) {
               <li key={visit.id}>
                 <button
                   type="button"
-                  className="detail-entry"
+                  className="detail-item"
                   aria-label={"Open visit · " + label + (bookedActivity(visit, id) ? " · Booked" : "")}
                   onClick={() => edit(visit)}
                 >

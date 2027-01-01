@@ -4,7 +4,7 @@ import { useState } from "react";
 import { type Account, signOut } from "@/lib/cloud";
 import { message } from "../ui/message";
 import type { TripsStore } from "./useTrips";
-import { useWaitingTrips } from "./useWaitingTrips";
+import { useWhenReady } from "../ui/hooks/useWhenReady";
 import { Welcome } from "./WelcomePage";
 
 export function OtherAccount() {
@@ -32,7 +32,7 @@ export function MissingTrip({
   leave: () => void;
 }) {
   const { incoming, apply } = store;
-  useWaitingTrips(incoming, false, apply);
+  useWhenReady(incoming, apply);
   return (
     <Welcome>
       <h1>You can’t open this trip</h1>

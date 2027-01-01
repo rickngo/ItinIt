@@ -1,3 +1,4 @@
+import type { ItemId } from "@/lib/model";
 import type { ActivityEdits } from "../../library/useActivityEdits";
 import { useEscape } from "../../ui/hooks/useListener";
 import type { PlannerTab } from "../usePage";
@@ -19,7 +20,7 @@ export function usePanelClose({
   tab: PlannerTab;
   busy: boolean;
   escape: boolean;
-  paused: (id: string) => void;
+  paused: (id: ItemId) => void;
 }) {
   const { active, panel } = panels;
   function cancel(editor: VisitEditor) {

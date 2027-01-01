@@ -1,54 +1,49 @@
-import { agendaItems, type Collection, collections, type Trip, type RecordRow } from "../model";
+import { planName, type RecordKind, recordKinds, type Trip, type RecordRow } from "../model";
 import { tripDetailKeys } from "./clocks";
 import { EditConflict, mergeEdit } from "./merging";
-import { changedRecords, sameRecord } from "./records";
+import { changedRecords } from "./records";
 import { addTravelers } from "./travelers";
+import { sure } from "../sure";
 
 export type PersonalEdit = { before: Trip; after: Trip; label: string };
+
+function editLabel(before: Trip, after: Trip, keys: RecordKind[]) {
+  if (keys.includes("separatePlans")) return "Separate plans";
+  if (keys.includes("transport")) return "Transport";
+  if (keys.includes("nightOverrides")) return "Stay";
+  const named: RecordKind[] = ["visits", "dayIdeas", "stays", "activities", "travelers"];
+  const key = named.find((k) => keys.includes(k));
+  if (!key) return;
+  const changed = [...changedRecords<RecordRow>(before[key], after[key])];
+  const parents = new Set<string>(
+    [...after.visits, ...before.visits].filter((v) => v.holds).map((v) => v.id),
+  );
+  const id = changed.find((row) => parents.has(row)) ?? changed[0];
+  const nameIn = (trip: Trip) =>
+    id && ([...trip.activities, ...trip.travelers].find((row) => row.id === id)?.name ?? planName(trip, id));
+  return nameIn(after) || nameIn(before);
+}
 
 export function personalEdit(before: Trip, after: Trip, label?: string): PersonalEdit | undefined {
   if (before.travelers.some((t) => !after.travelers.some((n) => n.id === t.id))) return;
   const guests = after.travelers.filter((n) => !before.travelers.some((t) => t.id === n.id));
-  if (guests.length) before = addTravelers(before, guests);
-  const keys = collections.filter((k) => changedRecords<RecordRow>(before[k], after[k]).size);
+  before = addTravelers(before, guests);
+  const keys = recordKinds.filter((k) => changedRecords<RecordRow>(before[k], after[k]).size);
   if (!keys.length && tripDetailKeys.every((k) => before[k] === after[k])) return;
-  if (!label) {
-    if (keys.includes("separatePlans")) label = "Separate plans";
-    else if (keys.includes("transport")) label = "Transport";
-    else if (keys.includes("nightOverrides")) label = "Stay";
-    else if (keys.length) {
-      const priority: Collection[] = ["visits", "dayIdeas", "stays", "activities", "travelers"];
-      const k = priority.find((k) => keys.includes(k));
-      if (k) {
-        const ids = [...changedRecords<RecordRow>(before[k], after[k])];
-        const id =
-          ids.find((id) => [...after.visits, ...before.visits].some((v) => v.id === id && v.holds)) ?? ids[0];
-        for (const trip of [after, before]) {
-          label =
-            trip.activities.find((a) => a.id === id)?.name ??
-            trip.travelers.find((t) => t.id === id)?.name ??
-            agendaItems(trip).find((i) => i.id === id)?.title;
-          if (label) break;
-        }
-      }
-    }
-  }
-  return { before, after, label: label || "Trip details" };
+  return { before, after, label: label || editLabel(before, after, keys) || "Trip details" };
 }
 
 export function reverseEdit(step: PersonalEdit, current: Trip) {
   if (changedRecords(step.before.travelers, step.after.travelers).size) throw new EditConflict();
   const expected = structuredClone(step.after);
   const target = structuredClone(step.before);
-  for (const key of collections) {
+  for (const key of recordKinds) {
     const rows = new Map<string, RecordRow>(current[key].map((r) => [r.id, r]));
     const changed = changedRecords<RecordRow>(expected[key], target[key]);
     const previous = new Map<string, RecordRow>(target[key].map((r) => [r.id, r]));
     for (const row of expected[key]) {
-      const saved = rows.get(row.id);
-      if (saved && sameRecord(row, saved)) row.revision = saved.revision;
-      else if (changed.has(row.id)) throw new EditConflict();
-      if (!changed.has(row.id)) previous.get(row.id)!.revision = row.revision;
+      row.revision = rows.get(row.id)?.revision ?? row.revision;
+      if (!changed.has(row.id)) sure(previous.get(row.id)).revision = row.revision;
     }
   }
   try {

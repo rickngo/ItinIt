@@ -27,6 +27,7 @@ import {
   waitFor,
   within,
 } from "./app";
+import { createTrip } from "../saving";
 
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
 const alert = async () => within(await dialog()).queryByRole("alert");
@@ -103,7 +104,7 @@ test("a trip that isn't shared with you says so, and opens as soon as it is", as
   await open();
   const owner = person.n + 500_000;
   const trip = { ...copyTrip(sampleTrip), title: "Olive’s trip" };
-  await rpc(owner, "save_trip", trip, null);
+  await createTrip(owner, trip);
   const visit = async () => {
     history.replaceState(null, "", `/trips/${trip.id}/stays`);
     await load();
@@ -129,7 +130,7 @@ test("an invitation shows up by itself, on the empty page and while planning", a
   const owner = person.n + 500_000;
   const joined = async (title: string) => {
     const trip = { ...copyTrip(sampleTrip), title };
-    await rpc(owner, "save_trip", trip, null);
+    await createTrip(owner, trip);
     await invite(owner, trip.id, person.n);
     await comeBack();
   };
@@ -198,7 +199,7 @@ test("the look is saved with the account", async () => {
 
 test("deleting an account passes shared trips on, and starts over if somebody left meanwhile", async () => {
   await open();
-  await rpc(person.n, "save_trip", { ...copyTrip(sampleTrip), title: "Only mine" }, null);
+  await createTrip(person.n, { ...copyTrip(sampleTrip), title: "Only mine" });
   const [first, second] = [person.n + 600_000, person.n + 700_000];
   for (const n of [first, second]) {
     await invite(person.n, person.id, n);
@@ -216,7 +217,6 @@ test("deleting an account passes shared trips on, and starts over if somebody le
   ).toEqual(["Only mine"]);
   const heir = "New owner of " + sampleTrip.title;
   await select(heir, uid(second), await ask());
-  // Signals would say so by themselves, so leave at the last moment.
   await rpc(second, "leave_trip", person.id);
   await click("Delete permanently");
   await says(alert, "joined or left");

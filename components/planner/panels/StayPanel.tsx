@@ -2,7 +2,7 @@
 
 import { quickItem } from "../../visits/quickItems";
 import { useState } from "react";
-import { type StayItem, type Trip } from "@/lib/model";
+import { type ActivityId, type StayItem, type Trip } from "@/lib/model";
 import { choosePlaceToStay, saveStay } from "@/lib/planning";
 import { savedDetails } from "../../library/activityDetails";
 import { EditProblem } from "../../library/ActivityFields";
@@ -10,29 +10,30 @@ import { NameHeading } from "../../library/NameHeading";
 import { StayComparison } from "../../stays/StayComparison";
 import { StayLines } from "../../stays/StayLines";
 import type { StayPlan, StayWindowName } from "../../stays/stayPlan";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import { ItemPanel } from "./ItemPanel";
 import { RemoveStay } from "../removals/RemoveStay";
 import type { Planner } from "../usePlanner";
 import type { StayTarget } from "./useVisitPanels";
+import { sure } from "@/lib/sure";
 
 export function StayPanel({
   view,
   panels,
-  saves,
+  saving,
   changes,
   notices,
   library,
   status,
   target,
   item,
-}: Pick<Planner, "view" | "panels" | "saves" | "changes" | "notices" | "library" | "status"> & {
+}: Pick<Planner, "view" | "panels" | "saving" | "changes" | "notices" | "library" | "status"> & {
   target: StayTarget;
   item: StayItem;
 }) {
   const { colors, travelerId, trip } = view;
   const { comparison } = panels;
-  const { busy } = saves;
+  const { busy } = saving;
   const { changeStay } = changes;
   const { report } = notices;
   const { edits } = library;
@@ -40,7 +41,7 @@ export function StayPanel({
   const [placeToStay, openPlaceToStay] = useState(target.placeToStay);
   const [removing, setRemoving] = useState(false);
   const window = useOpenWindow<StayWindowName>(target.open, panels.settled);
-  const stay = trip.stays.find((s) => s.id === id)!;
+  const stay = sure(trip.stays.find((s) => s.id === id));
   const plan: StayPlan = { stay, added: [] };
   const options = stay.options;
   const several = options.length > 1;
@@ -48,7 +49,7 @@ export function StayPanel({
   const about = shown ? shown.activityId : (stay.primaryActivityId ?? undefined);
   const activity = about ? edits.find(about) : undefined;
   const details = activity && savedDetails(trip, activity, edits);
-  const detailsOf = (placeToStay: string) => savedDetails(trip, edits.find(placeToStay)!, edits);
+  const detailsOf = (placeToStay: ActivityId) => savedDetails(trip, sure(edits.find(placeToStay)), edits);
 
   const save = (next: StayPlan, base: Trip) =>
     changeStay(saveStay(base, next.stay, next.added), base, id, {
@@ -58,7 +59,7 @@ export function StayPanel({
     });
   const act = (next: StayPlan) =>
     void save(next, trip).catch((e: unknown) => report("change " + item.title, e));
-  function schedule(placeToStay: string, kind: "check-in" | "check-out", time?: string) {
+  function schedule(placeToStay: ActivityId, kind: "check-in" | "check-out", time?: string) {
     const arriving = kind === "check-in";
     panels.visit({
       kind: "item",
@@ -79,7 +80,7 @@ export function StayPanel({
   return (
     <ItemPanel
       panels={panels}
-      saves={saves}
+      saving={saving}
       status={status}
       id={id}
       label={name}
@@ -112,7 +113,7 @@ export function StayPanel({
           {removing && (
             <RemoveStay
               view={view}
-              saves={saves}
+              saving={saving}
               changes={changes}
               library={library}
               item={item}

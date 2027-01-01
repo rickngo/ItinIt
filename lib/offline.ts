@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { idKinds } from "./model";
 import { decodeCloudTrip, type Account, type CloudTrip } from "./cloud";
 import { eraseStored, keepStored, readStored } from "./storage";
 
 const key = "itinit.offline.v1";
 const stored = z.object({
-  account: z.object({ id: z.string(), email: z.string() }),
+  account: z.object({ id: idKinds.account, email: z.string() }),
   savedAt: z.string(),
   cloudTrip: z.unknown(),
 });

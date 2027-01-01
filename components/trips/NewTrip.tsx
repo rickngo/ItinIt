@@ -3,18 +3,18 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Clock3 } from "lucide-react";
-import type { Account } from "@/lib/cloud";
-import { emptyTrip, newId, type Trip } from "@/lib/model";
+import type { Account, NewTrip as Created } from "@/lib/cloud";
+import { emptyTrip, newId } from "@/lib/model";
 import { TrainPlus } from "../ui/marks/toolIcons";
 import { Dialog } from "../ui/windows/Dialog";
 import { MainTimeZone, PlaceAndDates, TripError } from "./TripFields";
 import { useTripDetails } from "./useTripDetails";
 
-type Creator = Pick<Account, "id" | "first" | "preferred">;
+type Creator = Pick<Account, "first" | "preferred">;
 
-async function makeSample({ id, first, preferred }: Creator) {
+async function makeSample({ first, preferred }: Creator): Promise<Created> {
   const { newSampleTrip } = await import("@/lib/sampleTrip");
-  return newSampleTrip({ id, name: preferred || first });
+  return newSampleTrip(preferred || first);
 }
 
 export function NewTrip({
@@ -25,13 +25,13 @@ export function NewTrip({
 }: {
   account: Creator;
   busy: boolean;
-  onSave: (trip: Trip) => Promise<void>;
+  onSave: (created: Created) => Promise<void>;
   onClose: () => void;
 }) {
   const details = useTripDetails();
   const [step, setStep] = useState<1 | 2>(1);
   const [tripId] = useState(newId);
-  const [sample, keepSample] = useState<Trip>();
+  const [sample, keepSample] = useState<Created>();
   const steps = useRef<HTMLDivElement>(null);
 
   function show(next: 1 | 2) {
@@ -49,13 +49,13 @@ export function NewTrip({
       return;
     }
     if (!details.acceptZone()) return;
-    void details.save(() => onSave(emptyTrip({ ...details.values(), id: tripId })));
+    void details.save(() => onSave({ trip: emptyTrip({ ...details.values(), id: tripId }) }));
   }
 
   async function saveSample() {
-    const trip = sample ?? (await makeSample(account));
-    keepSample(trip);
-    await onSave(trip);
+    const made = sample ?? (await makeSample(account));
+    keepSample(made);
+    await onSave(made);
   }
 
   return (

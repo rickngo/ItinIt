@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ChevronRight, UserPlus } from "lucide-react";
-import type { Traveler } from "@/lib/model";
+import { nameKey, sameName, type Traveler } from "@/lib/model";
 import { TravelerDialog, type TravelerScreen } from "./TravelerDialog";
 
 function suggested(people: Traveler[], name: string) {
-  const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+  const normalize = (s: string) => nameKey(s).replace(/\s+/g, " ");
   const full = normalize(name);
   const exact = people.find((t) => normalize(t.name) === full);
   if (exact) return exact;
@@ -70,7 +70,7 @@ export function ChooseTraveler({
 export function JoinAsNewTraveler({ screen, accountName }: { screen: TravelerScreen; accountName: string }) {
   const { cloudTrip, locked, submit, trip } = screen;
   const [name, setName] = useState(accountName);
-  const duplicate = trip.travelers.find((t) => t.name.toLowerCase() === name.trim().toLowerCase());
+  const duplicate = trip.travelers.find((t) => sameName(t.name, name));
   return (
     <TravelerDialog
       screen={screen}

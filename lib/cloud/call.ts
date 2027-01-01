@@ -1,8 +1,15 @@
 import type { PostgrestSingleResponse, SupabaseClient } from "@supabase/supabase-js";
+import type { DatabaseFunctions } from "./functions";
 
-/** The client calls every answer "any". Whoever reads one checks it first. */
-export const call = async (
+export type FunctionName = keyof DatabaseFunctions;
+export type Takes<Name extends FunctionName> =
+  Record<string, never> extends DatabaseFunctions[Name]
+    ? [args?: DatabaseFunctions[Name]]
+    : [args: DatabaseFunctions[Name]];
+
+// Outside: Supabase types every answer as any.
+export const call = async <Name extends FunctionName>(
   db: SupabaseClient,
-  name: string,
-  args?: Record<string, unknown>,
+  name: Name,
+  ...[args]: Takes<Name>
 ): Promise<PostgrestSingleResponse<unknown>> => db.rpc(name, args);

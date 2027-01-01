@@ -1,11 +1,13 @@
+import { editableItems } from "../trips";
 import { expect, test } from "vitest";
 import { changeReview } from "../../components/selection/changeReview";
 import { agendaItems, itineraryNames } from "../../lib/model";
 import { databaseMessage } from "../../lib/cloud/errors";
 import { applyItem, keepMine } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { idFor } from "../ids";
 
-const plan = (title: string) => agendaItems(sampleTrip).find((item) => item.title.startsWith(title))!;
+const plan = (title: string) => editableItems(sampleTrip).find((item) => item.title.startsWith(title))!;
 const coffee = plan("Morning coffee");
 
 test("keeping one version leaves everything else the other person changed", () => {
@@ -25,12 +27,12 @@ test("keeping one version leaves everything else the other person changed", () =
 test("a review of changes calls people by the names on the calendar", () => {
   const group = structuredClone(sampleTrip);
   group.travelers = ["Kai", "Mia"].map((name) => ({
-    id: "traveler-" + name,
+    id: idFor("traveler-" + name),
     tripId: group.id,
     revision: 1,
     name,
   }));
-  const labels = itineraryNames(group, [{ id: "traveler-Kai", name: "Olive", initial: "T" }]);
+  const labels = itineraryNames(group, [{ id: idFor("traveler-Kai"), name: "Olive", initial: "T" }]);
   const next = structuredClone(group);
   next.visits.find((v) => v.id === coffee.id)!.notes = "By the window";
   expect(changeReview(group, next, labels).rows.join()).toContain("Olive, Mia");

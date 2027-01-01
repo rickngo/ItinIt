@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { SavedActivity } from "@/lib/model";
+import { nameKey, sameName, type SavedActivity } from "@/lib/model";
 import { FieldProblem } from "../ui/windows/EditWindow";
 import { SuggestField } from "../ui/fields/SuggestField";
+import { sure } from "@/lib/sure";
 
 export function usePlacePick(
   free: SavedActivity[],
@@ -11,7 +12,7 @@ export function usePlacePick(
 ) {
   const [name, setName] = useState("");
   const [picked, pick] = useState<string>();
-  const query = picked ? "" : name.trim().toLowerCase();
+  const query = picked ? "" : nameKey(name);
   return {
     dirty: !!name,
     field: (
@@ -30,14 +31,14 @@ export function usePlacePick(
         }}
         onPick={(id) => {
           pick(id);
-          setName(free.find((place) => place.id === id)!.name);
+          setName(sure(free.find((place) => place.id === id)).name);
         }}
       />
     ),
     read(): { saved?: SavedActivity; name: string } {
       const words = name.trim();
       if (!words) throw new FieldProblem("place", missing);
-      const same = free.filter((place) => place.name.toLowerCase() === words.toLowerCase());
+      const same = free.filter((place) => sameName(place.name, words));
       const saved = free.find((place) => place.id === picked) ?? (same.length === 1 ? same[0] : undefined);
       return { saved, name: words };
     },

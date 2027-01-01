@@ -1,11 +1,20 @@
 import type { PastedBooking, PastedTransport } from "@/lib/bookingFormat";
-import { isCalendarDate, newId, travelClock, type Trip, usualModes, zoneForClock } from "@/lib/model";
+import {
+  type TravelerId,
+  isCalendarDate,
+  newId,
+  travelClock,
+  type Trip,
+  usualModes,
+  zoneForClock,
+} from "@/lib/model";
 import { zoneFrom } from "../../transport/changeMode";
 import { blankLeg, type LegDraft, train } from "../../transport/transportDraft";
 import { findZones } from "../../transport/useAirportZones";
 import { findCity } from "./cityZone";
 import { inTrip } from "./foundChecks";
 import type { Found, FoundStay, FoundTransport } from "./found";
+import { sure } from "@/lib/sure";
 
 type Values = PastedTransport["values"];
 
@@ -18,7 +27,7 @@ async function atCities(leg: LegDraft, values: Values): Promise<LegDraft> {
   return to ? zoneFrom(left, "to", to) : left;
 }
 
-async function foundTransport(values: Values, trip: Trip, person: string): Promise<FoundTransport> {
+async function foundTransport(values: Values, trip: Trip, person: TravelerId): Promise<FoundTransport> {
   const codes = [values["from airport code"], values["to airport code"]];
   const kind = values.kind ?? (codes[0] && codes[1] ? "Flight" : undefined);
   const flight = kind === "Flight";
@@ -32,7 +41,7 @@ async function foundTransport(values: Values, trip: Trip, person: string): Promi
     (end, i) => (flight && codes[i]) || values[end] || values[`${end} city`] || codes[i] || "",
   );
   const blank: LegDraft = {
-    ...blankLeg(mode ?? train, day, zone, { from: from!, to: to! }),
+    ...blankLeg(mode ?? train, day, zone, { from: sure(from), to: sure(to) }),
     startChosen: flight,
     endChosen: flight,
     booked: true,
@@ -73,7 +82,7 @@ function foundStay({ values }: Extract<PastedBooking, { kind: "stay" }>): FoundS
   };
 }
 
-export async function readFound(bookings: PastedBooking[], trip: Trip, person: string): Promise<Found[]> {
+export async function readFound(bookings: PastedBooking[], trip: Trip, person: TravelerId): Promise<Found[]> {
   const found = await Promise.all(
     bookings.map((booking) =>
       booking.kind === "stay" ? foundStay(booking) : foundTransport(booking.values, trip, person),

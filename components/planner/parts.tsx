@@ -35,7 +35,6 @@ export const OfflineTrip = later(async () => (await import("../trips/OfflineTrip
   problem: ({ retry }) => <NotLoaded retry={retry} />,
 });
 
-/** Nothing that a traveler opens afterwards has to load first, with or without a connection. */
 export async function loadParts() {
   const all = [SidePanels, PlannerAddWindow, PlannerDialogs, OverlayDialog, RemoveItem, OfflineTrip];
   await Promise.all(all.map((part) => part.preload()));

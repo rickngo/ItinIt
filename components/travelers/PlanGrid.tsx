@@ -4,6 +4,8 @@ import { useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { Check, Plus } from "lucide-react";
 import {
+  type TravelerId,
+  byId,
   agendaItems,
   attendees,
   hoursLabel,
@@ -19,6 +21,7 @@ import { lookOf } from "../ui/items";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
+import { sure } from "@/lib/sure";
 
 const planName = (index: number) => "Plan " + String.fromCharCode(65 + index);
 
@@ -38,7 +41,7 @@ function PlanActivities({
   name: string;
   path?: Path;
 }) {
-  const looks = new Map(agendaItems(trip).map((item) => [item.id, item]));
+  const looks = byId(agendaItems(trip));
   const visits = trip.visits
     .filter((v) => timeOverlaps(initial.time, v.time))
     .map((visit) => ({ visit, going: attendees(trip, visit) }))
@@ -58,7 +61,7 @@ function PlanActivities({
     >
       {!visits.length && <small>Nothing planned</small>}
       {visits.map(({ visit, going }) => {
-        const item = looks.get(visit.id)!;
+        const item = sure(looks.get(visit.id));
         return (
           <div key={visit.id}>
             <ItemIcon kind={lookOf(item)} subcategory={item.subcategory} size={16} />
@@ -66,7 +69,7 @@ function PlanActivities({
               {label(visit.id)}
               <small>
                 {visitHours(visit.time, dated)}
-                {going.some((id) => !path!.travelerIds.includes(id)) && " · Shared"}
+                {going.some((id) => !sure(path).travelerIds.includes(id)) && " · Shared"}
               </small>
             </span>
           </div>
@@ -79,22 +82,22 @@ function PlanActivities({
 export function PlanGrid({ form, initial }: { form: SeparatePlansFormState; initial: SeparatePlans }) {
   const { fill, people, selfId } = form;
   const { groups } = form.draft;
-  const setGroups = (groups: string[][]) => fill({ groups });
+  const setGroups = (groups: TravelerId[][]) => fill({ groups });
   const photos = useTravelerPhotos();
   const row = useId();
   const scroller = useRef<HTMLDivElement>(null);
   const addPlan = () => {
     flushSync(() => setGroups([...groups, []]));
-    scroller.current!.scrollLeft = scroller.current!.scrollWidth;
+    sure(scroller.current).scrollLeft = sure(scroller.current).scrollWidth;
   };
-  const put = (id: string, to: number) =>
+  const put = (id: TravelerId, to: number) =>
     setGroups(
       groups.map((ids, i) => {
         const others = ids.filter((other) => other !== id);
         return i === to ? [...others, id] : others;
       }),
     );
-  const dropped = initial.paths.flatMap((_, i) => (groups[i]!.length ? [] : [planName(i)]));
+  const dropped = initial.paths.flatMap((_, i) => (sure(groups[i]).length ? [] : [planName(i)]));
   const alone = groups.filter((ids) => ids.length).length < 2;
   return (
     <div>

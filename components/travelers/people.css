@@ -1,21 +1,25 @@
-.more-people {
-  font-size: 0.6875rem;
-  font-weight: 650;
-}
 .people-together {
   display: inline-flex;
   align-items: center;
   width: fit-content;
 }
-.people-together .avatar {
-  width: 22px;
-  height: 22px;
-  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
-  color: var(--ink);
-  box-shadow: 0 0 0 1.5px var(--paper);
+.day-table .people-together {
+  position: relative;
+  z-index: 1;
 }
-.people-together .avatar + .avatar {
-  margin-left: -4px;
+.night-copy > .people-together {
+  gap: 0;
+  margin-top: 2px;
+}
+.stay-rows .night-copy > .people-together {
+  grid-column: 2;
+  justify-self: end;
+  margin: 0;
+}
+
+.more-people {
+  font-size: 0.6875rem;
+  font-weight: 650;
 }
 .people-together .avatar + .more-people {
   margin-left: 3px;

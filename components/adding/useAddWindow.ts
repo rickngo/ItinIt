@@ -1,7 +1,8 @@
 import { useRef } from "react";
+import { sure } from "@/lib/sure";
 
 export const firstField = (form: HTMLFormElement) =>
-  form.querySelector<HTMLElement>("[data-first]") ?? form.querySelector("input")!;
+  form.querySelector<HTMLElement>("[data-first]") ?? sure(form.querySelector("input"));
 
 export function useAddWindow(onClose: () => void) {
   const form = useRef<HTMLFormElement>(null);
@@ -19,7 +20,7 @@ export function useAddWindow(onClose: () => void) {
       onClose();
       leave();
     },
-    focusFirst: () => firstField(form.current!).focus(),
+    focusFirst: () => firstField(sure(form.current)).focus(),
   };
 }
 export type AddWindowState = ReturnType<typeof useAddWindow>;

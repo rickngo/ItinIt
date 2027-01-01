@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { emptyTrip, newRow, transportLeg, type Trip } from "../../lib/model";
+import { emptyTrip, transportLeg, type Trip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { airReply, flight, placeToStay, reply, stay, train, transport } from "../pastedReply";
 import {
@@ -22,10 +22,11 @@ import {
   waitFor,
   within,
 } from "./app";
+import { idFor, traveler } from "../ids";
 
 function trip(timeZone = "America/Edmonton"): Trip {
-  const t = emptyTrip({ ...sampleTrip, id: "pasted", title: "Pasted trip", timeZone });
-  t.travelers = [{ ...newRow(t, me), name: "Olive" }];
+  const t = emptyTrip({ ...sampleTrip, id: idFor("pasted"), title: "Pasted trip", timeZone });
+  t.travelers = [traveler(t, "Olive", me)];
   return t;
 }
 const alert = async () => (await within(await popup()).findByRole("alert")).textContent;

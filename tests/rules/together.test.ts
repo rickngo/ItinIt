@@ -11,7 +11,7 @@ import {
   validateTrip,
 } from "../../lib/model";
 import {
-  deleteEntry,
+  deleteItem,
   foreseeEdit,
   keepMine,
   type LegPlan,
@@ -23,6 +23,7 @@ import {
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { apart, lisbon, plan } from "../trips";
+import { idFor } from "../ids";
 
 const [bangkok, tokyo] = ["Asia/Bangkok", "Asia/Tokyo"];
 const [separatePlans] = apart.separatePlans;
@@ -66,9 +67,7 @@ test("friends in two separate plans don't stop each other", () => {
   const undone = reverseEdit(personalEdit(apart, mine)!, both);
   expect(named(undone, "Tea house")).toBeUndefined();
   expect(named(undone, "Ramen")!.pathId).toBe(there);
-  expect(
-    named(mergeEdit(mine, deleteEntry(mine, named(mine, "Tea house")!.id), both), "Ramen"),
-  ).toBeDefined();
+  expect(named(mergeEdit(mine, deleteItem(mine, named(mine, "Tea house")!.id), both), "Ramen")).toBeDefined();
 });
 
 test("keeping mine leaves a friend's new visit in its plan, or gives it to everyone once that plan ended", () => {
@@ -139,7 +138,7 @@ test("a booking with its own time zone keeps its moment while two edits are comb
 });
 
 test("an hour that a clock change skips in the other time zone asks instead of moving a friend's plan", () => {
-  // Lisbon skips the hour from 1 to 2 on March 28, 2027.
+  // Outside: Lisbon skips the hour from 1 to 2 on March 28, 2027.
   const dates = { startDate: "2027-03-26", endDate: "2027-03-29", timeZone: tokyo! };
   const base = plan({ ...lisbon("Clock change"), ...dates }, "Museum", "2027-03-27", "10:00");
   const flown = ride(base, "Flight", "2027-03-26", "Europe/Lisbon");
@@ -168,6 +167,6 @@ test("two people who add the same mode at once share it", () => {
 
 test("new transport is shown where the database will put it", () => {
   const next = ride(sampleTrip, "Bus", "2027-04-07", tokyo);
-  next.transport.at(-1)!.id = "0-first-by-id";
-  expect(foreseeEdit(sampleTrip, next, sampleTrip).transport.at(-1)!.id).toBe("0-first-by-id");
+  next.transport.at(-1)!.id = idFor("0-first-by-id");
+  expect(foreseeEdit(sampleTrip, next, sampleTrip).transport.at(-1)!.id).toBe(idFor("0-first-by-id"));
 });

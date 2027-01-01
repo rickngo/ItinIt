@@ -1,7 +1,5 @@
 name: Reset beta
 
-# Deletes every trip and account on beta, except the test users. It never runs on live.
-
 on:
   push:
     branches: [codex/beta]

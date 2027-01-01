@@ -1,12 +1,27 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Camera } from "lucide-react";
 import type { useTask } from "../ui/hooks/useTask";
+import { sure } from "@/lib/sure";
 
-/** A browser refuses to open a data address in a tab of its own. */
-function openLarge(picture: string) {
-  const bytes = Uint8Array.from(atob(picture.split(",")[1]!), (c) => c.charCodeAt(0));
-  window.open(URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })), "_blank");
+// Outside: A browser refuses to open a data address in a tab of its own.
+function addressOf(picture: string) {
+  const bytes = Uint8Array.from(atob(sure(picture.split(",")[1])), (c) => c.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+}
+
+function useOpenLarge() {
+  const opened = useRef<string[]>([]);
+  useEffect(() => {
+    const addresses = opened.current;
+    return () => addresses.forEach((address) => URL.revokeObjectURL(address));
+  }, []);
+  return (picture: string) => {
+    const address = addressOf(picture);
+    opened.current.push(address);
+    window.open(address, "_blank");
+  };
 }
 
 export function PageScreenshot({
@@ -22,6 +37,7 @@ export function PageScreenshot({
   take: () => void;
   remove: () => void;
 }) {
+  const openLarge = useOpenLarge();
   if (!picture)
     return (
       <div className="page-screenshot">

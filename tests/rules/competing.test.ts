@@ -1,17 +1,18 @@
 import { expect, test } from "vitest";
-import { addDays, agendaItems, makeRange, newRow, type Trip } from "../../lib/model";
+import { addDays, makeRange, newRow, type Trip } from "../../lib/model";
 import {
   addTravelers,
   applyItem,
   keepMine,
   mergeEdit,
-  moveEntry,
+  moveItem,
   personalEdit,
   reverseEdit,
 } from "../../lib/planning";
 import { clockConflict, peopleConflict, reviewIsStale } from "../../lib/planning/mergeConflicts";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { apart, lisbon, plan, save } from "../trips";
+import { editableItems, apart, lisbon, plan, save, matcha } from "../trips";
+import { traveler } from "../ids";
 
 const edit = (trip: Trip, change: (trip: Trip) => void) => {
   const next = structuredClone(trip);
@@ -23,7 +24,7 @@ const during = apart.visits.find((v) => v.time.start.instant === separatePlans!.
 const coffee = apart.visits[0]!;
 const pottery = apart.visits.find((v) => v.bookings.length)!;
 const note = (id: string) => (t: Trip) => void (t.visits.find((v) => v.id === id)!.notes = "Changed");
-const guest = (trip: Trip) => addTravelers(trip, [{ ...newRow(trip, "Kai"), name: "Kai" }]);
+const guest = (trip: Trip) => addTravelers(trip, [traveler(trip, "Kai")]);
 const competes = (base: Trip, next: Trip, latest: Trip) => {
   const there = peopleConflict({ base, next, latest });
   expect(peopleConflict({ base, next: latest, latest: next })).toBe(there);
@@ -64,7 +65,7 @@ test("a reviewed change goes stale when anything that belongs to it changes", ()
   expect(stale([separatePlans!.id], note(during.id))).toBe(true);
   expect(stale([separatePlans!.id], note(coffee.id))).toBe(false);
   expect(stale([child.parentId!], note(child.id))).toBe(true);
-  expect(stale([child.parentId!], (t) => (t.dayIdeas.find((i) => i.id === "idea-matcha")!.notes = "x"))).toBe(
+  expect(stale([child.parentId!], (t) => (t.dayIdeas.find((i) => i.id === matcha.id)!.notes = "x"))).toBe(
     true,
   );
   expect(stale([transport!.legs[0]!.id], (t) => (t.transport[0]!.legs[0]!.seat = "12A"))).toBe(true);
@@ -82,7 +83,7 @@ test("once a flight sets the clock, a new home time zone competes only with adde
 });
 
 test("keeping mine puts back the first thing on the list too", () => {
-  const first = agendaItems(sampleTrip).find((i) => i.id === sampleTrip.visits[0]!.id)!;
+  const first = editableItems(sampleTrip).find((i) => i.id === sampleTrip.visits[0]!.id)!;
   const mine = applyItem(sampleTrip, { ...first, notes: "By the window" });
   const kept = keepMine(sampleTrip, mine, structuredClone(sampleTrip));
   expect(kept.visits).toHaveLength(sampleTrip.visits.length);
@@ -106,7 +107,7 @@ test("undo remembers changes to plans and to the trip itself, and nothing when n
   const step = personalEdit(sampleTrip, renamed)!;
   expect(step.label).toBe("Trip details");
   expect(reverseEdit(step, renamed).title).toBe(sampleTrip.title);
-  const moved = moveEntry(sampleTrip, coffee.id, { date: addDays(sampleTrip.startDate, 1), time: "07:00" });
+  const moved = moveItem(sampleTrip, coffee.id, { date: addDays(sampleTrip.startDate, 1), time: "07:00" });
   expect(personalEdit(sampleTrip, moved)!.label).toBe("Morning coffee");
 });
 

@@ -1,9 +1,16 @@
 import {
+  asId,
+  type ItemId,
+  type TravelerId,
+  type ActivityId,
+  type VisitId,
+  type PathId,
   addDays,
   agendaItems,
   clockFields,
   daysBetween,
   type Stay,
+  isPlacedActivity,
   libraryItem,
   makeRange,
   type TimedLeg,
@@ -19,15 +26,15 @@ import { applyItem } from "./items";
 import { emptyParent, moveInside } from "./parents";
 import { dropQuickItems, rememberConfirmation, removePlacement } from "./records";
 import { preserveReservations } from "./stays";
+import { sure } from "../sure";
 
 export type Placement = {
   date: string;
-  /** Which of the two, on a date that comes twice. */
   zone?: string;
   time?: string;
-  parentId?: string;
-  pathId?: string;
-  travelerId?: string;
+  parentId?: VisitId;
+  pathId?: PathId;
+  travelerId?: TravelerId;
   share?: boolean;
 };
 
@@ -39,12 +46,11 @@ function moveVisit(
   { parentId, pathId, share, zone }: Placement,
 ) {
   if (v.holds && parentId) throw Error("Move a parent activity to the main agenda.");
-  const clock = travelClock(t, undefined, new Set([v.id]));
+  const clock = travelClock(t);
   const shifted = moveRange(v.time, date, time, zoneForClock(clock, date, time, zone));
   rememberConfirmation(v);
-  if (v.holds) moveInside(t, v.id, v.time, shifted);
+  moveInside(t, v.id, v.time, shifted);
   v.time = shifted;
-  if (v.holds) return;
   if (parentId) v.parentId = parentId;
   else delete v.parentId;
   if (share && parentId) shareVisit(v);
@@ -78,7 +84,7 @@ function endWithin(trip: Trip, { date, time, pathId, zone }: Placement) {
     : null;
 }
 
-export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
+export function moveItem(trip: Trip, id: ItemId, to: Placement): Trip {
   const { date, time, parentId, pathId, travelerId } = to;
   const t = structuredClone(trip);
   const visit = t.visits.find((v) => v.id === id);
@@ -89,7 +95,6 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
     throw Error("Only timed visits can be placed on a group path.");
   if (visit && time) {
     moveVisit(t, visit, date, time, to);
-    finishTravelEdit(trip, t);
     return t;
   }
   if (leg) {
@@ -100,10 +105,13 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
   if (visit?.holds) throw Error("Drop a parent activity onto a time on the agenda.");
   if (stay) {
     moveStay(stay, date);
-    finishTravelEdit(trip, t);
     return t;
   }
-  const item = activity ? libraryItem(t, activity) : agendaItems(t).find((i) => i.id === id);
+  const item = activity
+    ? libraryItem(t, activity)
+    : agendaItems(t)
+        .filter(isPlacedActivity)
+        .find((i) => i.id === id);
   if (!item) throw Error("This activity is no longer available.");
   if (visit && (visit.bookings.length || visit.plan.kind === "choice" || visit.notes))
     throw Error(
@@ -119,36 +127,36 @@ export function moveEntry(trip: Trip, id: string, to: Placement): Trip {
       endTime: item.suggestedDuration === undefined ? endWithin(trip, to) : null,
       notes: item.kind === "activity" ? "" : item.notes,
       parentId,
-      pathId: pathId ?? ("pathId" in item ? item.pathId : undefined),
+      pathId,
     },
     travelerId,
   );
 }
 
-export function startEntry(trip: Trip, id: string, time: string): Trip {
+export function startItem(trip: Trip, id: ItemId, time: string): Trip {
   const item = agendaItems(trip).find((i) => i.id === id);
+  if (item?.kind === "leg") throw Error("Change the times of transport in its own details.");
   if (item?.kind !== "visit") throw Error("This plan is no longer available.");
-  if (item.departure) throw Error("Change the times of transport in its own details.");
   if (!item.holds) return applyItem(trip, { ...item, time });
   const t = structuredClone(trip);
-  const visit = t.visits.find((v) => v.id === id)!;
+  const visit = sure(t.visits.find((v) => v.id === id));
   rememberConfirmation(visit);
   const zone = zoneForClock(travelClock(t), item.date, time, item.agendaZone);
   visit.time = makeRange(item.date, time, item.endTime, zone);
-  finishTravelEdit(trip, t);
   return t;
 }
 
-export function keepQuickItem(trip: Trip, activityId: string): Trip {
+export function keepQuickItem(trip: Trip, activityId: ActivityId): Trip {
   const t = structuredClone(trip);
-  delete t.activities.find((a) => a.id === activityId)!.itineraryOnly;
+  delete sure(t.activities.find((a) => a.id === activityId)).itineraryOnly;
   return t;
 }
 
-export function deleteEntry(trip: Trip, id: string) {
+export function deleteItem(trip: Trip, item: ItemId) {
   const t = structuredClone(trip);
-  const parent = t.visits.find((v) => v.id === id && v.holds);
-  if (parent) emptyParent(t, id, parent.time);
+  const id = asId(item);
+  const visit = t.visits.find((v) => v.id === id);
+  if (visit) emptyParent(t, id, visit.time);
   if (t.activities.some((a) => a.id === id)) {
     if (
       t.dayIdeas.some((i) => i.activityId === id) ||
@@ -163,6 +171,5 @@ export function deleteEntry(trip: Trip, id: string) {
     removePlacement(t, id);
     dropQuickItems(t);
   }
-  finishTravelEdit(trip, t);
   return t;
 }

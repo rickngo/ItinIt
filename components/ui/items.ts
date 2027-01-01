@@ -1,4 +1,5 @@
 import {
+  type AnyId,
   addDays,
   DEFAULT_VISIT_DURATION,
   newId,
@@ -31,7 +32,11 @@ export function defaultEnd(start: string): string {
   return timeString(Math.min(timeMinutes(start) + DEFAULT_VISIT_DURATION, 2879));
 }
 
-export function blankItem(day: string | null, time: string | null, category: Category): ItemDraft {
+export function blankItem(
+  day: string | null,
+  time: string | null,
+  category: Category,
+): ItemDraft & { id: AnyId } {
   const date = day && dateOf(day);
   return {
     id: newId(),

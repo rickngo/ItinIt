@@ -3,7 +3,6 @@ import { useResize } from "./useResize";
 
 const week = 7;
 
-/** How many days fit beside each other, at most a week. */
 export function useColumns(
   box: RefObject<HTMLElement | null>,
   { narrowest, before = () => 0 }: { narrowest: number; before?: (width: number) => number },

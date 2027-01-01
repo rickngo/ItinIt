@@ -11,7 +11,7 @@ import {
 } from "../../components/agenda/agendaLayout";
 import { earlierPlans } from "../../components/agenda/days/earlierPlans";
 import { placementPreview } from "../../components/agenda/agendaPreview";
-import { resolveAgendaSpans } from "../../components/agenda/useAgendaPlan";
+import { resolveAgendaSpans } from "../../components/agenda/agendaSpans";
 import { withNewZone, zoneLines } from "../../components/agenda/zoneLines";
 import {
   agendaItems,
@@ -30,6 +30,7 @@ import { saveTransport } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { again, flight, nightFlightHome, saturday, vancouver } from "../dayTwice";
 import { lisbon, plan } from "../trips";
+import { idFor } from "../ids";
 
 const day = "2027-05-05";
 const minutes = (time: string) => timeMinutes(time);
@@ -98,7 +99,7 @@ function flown([date, time, from]: string[], [arrivalDate, until, to]: string[])
   const trip = { ...lisbon("Flight"), timeZone: from };
   return saveTransport(trip, undefined, [
     {
-      id: "flight",
+      id: idFor("flight"),
       mode: { name: "Flight", type: "Flight" },
       route: { from: "A", to: "B" },
       date,
@@ -303,7 +304,7 @@ test("after-midnight plans after a date-line landing shift to the landing day, n
   expect([placed!.day, placed!.start, placed!.end, placed!.shift]).toEqual([again, 1470, 1515, 1440]);
   const can = agendaItems(trip)
     .filter(isTimed)
-    .find((item) => item.route?.from === "CAN")!;
+    .find((item) => item.kind === "leg" && item.route.from === "CAN")!;
   expect(calendarSpans(can, dates, 120).map((s) => [s.day, s.start, s.end])).toEqual([
     [saturday, 1470, 1530],
     [again, 1225, 1285],
@@ -334,7 +335,7 @@ test("plans extending past midnight set the same cutoff for every day, unless on
   expect(resolved.cutHour).toBe(2);
   expect(
     resolved.timed
-      .filter((s) => s.item.route?.from === "YVR")
+      .filter((s) => s.item.kind === "leg" && s.item.route.from === "YVR")
       .map((s) => [s.day, s.start, s.end, s.legSegment]),
   ).toEqual([
     ["2027-03-03", 1460, 1560, "first"],
@@ -364,4 +365,21 @@ test("plans extending past midnight set the same cutoff for every day, unless on
     "Late show": [day, 1320, 1530],
     Afterparty: [day, 1530, 1605],
   });
+});
+
+test("a parent activity reaches around a visit that ends after it, and free time starts below both", () => {
+  let trip = plan(lisbon("Lisbon"), "Museum", day, "09:00", { endTime: "10:00", holds: true });
+  const parentId = trip.visits[0]!.id;
+  trip = plan(trip, "Painting", day, "09:00", { endTime: "11:00", parentId });
+  trip = plan(trip, "Sketches", day, "10:30", { endTime: "12:00", parentId });
+  const placed = daySpans(agendaItems(trip).filter(isTimed), calendarDays(travelClock(trip), trip));
+  const { visible, regions } = scale.layoutDay(day, placed, []);
+  expect(visible.map((row) => [row.item.title, row.start, row.end])).toEqual([
+    ["Museum", minutes("09:00"), minutes("12:00")],
+  ]);
+  expect(regions.get(parentId)!.visits.map((visit) => visit.item.title)).toEqual(["Painting", "Sketches"]);
+  expect(dayGaps(visible, minutes("07:00"), 1440).map((gap) => [gap.start, gap.end])).toEqual([
+    [minutes("07:00"), minutes("09:00")],
+    [minutes("12:00"), 1440],
+  ]);
 });

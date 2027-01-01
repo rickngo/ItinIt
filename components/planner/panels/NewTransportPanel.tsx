@@ -8,18 +8,19 @@ import { TransportLines } from "../../transport/TransportLines";
 import { transportName, type LegDraft, newLeg, routeName } from "../../transport/transportDraft";
 import { windowFor } from "../../transport/TransportWindows";
 import type { TransportWindowName } from "../../transport/useLegDraft";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, useDraftSave, useFirstField } from "./DraftPanel";
+import { firstOf } from "@/lib/sure";
 
 export function NewTransportPanel({
   view,
   panels,
-  saves,
+  saving,
   changes,
   editor,
-}: Pick<Planner, "view" | "panels" | "saves" | "changes"> & { editor: VisitEditor }) {
+}: Pick<Planner, "view" | "panels" | "saving" | "changes"> & { editor: VisitEditor }) {
   const { colors } = view;
   const { keepMode, saveNewTransport } = changes;
   const { base, travelerId: person } = editor;
@@ -29,9 +30,9 @@ export function NewTransportPanel({
     () => editor.transport?.open && inspectLegs(base, legs, person).find((c) => c.error),
   );
   const window = useOpenWindow<TransportWindowName>(editor.transport?.open, () => setWrong(undefined));
-  const form = useDraftSave({ panels, saves }, editor, "transport", window.name);
+  const form = useDraftSave({ panels, saving }, editor, "transport", window.name);
   const { busy } = form;
-  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : legs[0]!;
+  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : firstOf(legs);
   const name = one ? routeName(one) || "New transport" : transportName(legs);
   useFirstField();
 
@@ -65,13 +66,13 @@ export function NewTransportPanel({
         <NameHeading
           name={name}
           kind="transport"
-          subcategory={(one ?? legs[0]!).mode.type}
+          subcategory={(one ?? firstOf(legs)).mode.type}
           colors={colors}
           disabled={busy}
         />
       }
       state={form}
-      action={"Add to " + formatDate(legs[0]!.start.date, { weekday: "long" })}
+      action={"Add to " + formatDate(firstOf(legs).start.date, { weekday: "long" })}
       submit={submit}
     >
       <TransportLines

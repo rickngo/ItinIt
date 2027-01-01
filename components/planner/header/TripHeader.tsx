@@ -19,7 +19,7 @@ import { TripSections } from "../TripSections";
 import type { Planner } from "../usePlanner";
 
 type ToolProps = Pick<Planner, "view" | "page" | "openers" | "dialogs" | "drafts" | "status" | "recovery">;
-type Props = ToolProps & Pick<Planner, "app" | "group" | "saves">;
+type Props = ToolProps & Pick<Planner, "app" | "group" | "saving">;
 
 function ViewTools({ view, page, openers, dialogs, drafts, status, recovery }: ToolProps) {
   const { colors } = view;
@@ -56,7 +56,7 @@ export function TripHeader({
   group,
   openers,
   dialogs,
-  saves,
+  saving,
   drafts,
   status,
   recovery,
@@ -65,7 +65,7 @@ export function TripHeader({
   const { cloudTrip, trip } = view;
   const { layout } = page;
   const { show } = openers;
-  const { busy } = saves;
+  const { busy } = saving;
   const days = tripDays(trip).length;
   const dateLabel =
     formatDate(trip.startDate, { month: "short", day: "numeric" }) +
@@ -78,7 +78,7 @@ export function TripHeader({
   const dates = dateLabel + " · " + days + (days === 1 ? " day" : " days");
   const openTrips = () => show({ kind: "trips" });
   const brand = (
-    // eslint-disable-next-line @next/next/no-html-link-for-pages -- Starts the planner again, which a link within the page would not.
+    // eslint-disable-next-line @next/next/no-html-link-for-pages -- The planner keeps its own addresses, which Next.js would not follow.
     <a className="wordmark" href="/" aria-label="ItinIt home">
       <Swallow />
     </a>
@@ -147,6 +147,7 @@ export function TripHeader({
           )}
           <button
             className="send-feedback"
+            data-keeps-open
             aria-label="Send feedback"
             data-hint="Send feedback"
             onClick={() => show({ kind: "feedback" })}

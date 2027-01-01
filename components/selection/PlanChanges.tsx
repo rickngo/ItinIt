@@ -11,6 +11,7 @@ import { changeReview } from "./changeReview";
 import { ConfirmChange, Impact } from "./ConfirmChange";
 import type { Task } from "./selection";
 import { verbs } from "./SelectionBar";
+import { DateInput } from "../ui/fields/DateInput";
 
 export function PlanChanges({
   task,
@@ -57,13 +58,12 @@ export function PlanChanges({
           {(task === "move" || task === "duplicate") && (
             <label>
               First day{task === "duplicate" ? " of copies" : ""}
-              <input
+              <DateInput
                 data-autofocus
-                type="date"
                 min={base.startDate}
                 max={base.endDate}
                 value={day}
-                onChange={(e) => setDay(e.target.value)}
+                onChange={setDay}
               />
             </label>
           )}

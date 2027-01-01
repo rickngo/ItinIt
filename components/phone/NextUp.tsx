@@ -3,14 +3,17 @@
 import { useState } from "react";
 import { ChevronUp } from "lucide-react";
 import {
+  type ItemId,
   agendaItems,
   areaLabel,
+  type Category,
   dateOf,
   formatDate,
   formatTime,
   hoursLabel,
   itemTitle,
-  type VisitItem,
+  routeLabel,
+  type TimedItem,
 } from "@/lib/model";
 import { durationLabel } from "../agenda/cards/AgendaCard";
 import type { Planner } from "../planner/usePlanner";
@@ -21,8 +24,12 @@ import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
 import { upNext } from "./upNext";
+import { sure } from "@/lib/sure";
 
-type Shown = Pick<VisitItem, "category" | "subcategory" | "itineraryOnly">;
+const placeOf = (item: TimedItem) =>
+  item.kind === "leg" ? routeLabel(item.route) : areaLabel(item.region, item.subRegion);
+
+type Shown = { category: Category; subcategory?: string; itineraryOnly?: true };
 
 function Swatch({ item, colors }: { item: Shown; colors: Palette }) {
   return (
@@ -48,13 +55,13 @@ export function NextUp({
   const first = later[0] ?? current ?? tonight;
   if (!first) return null;
   const when = later[0]
-    ? "Next · in " + durationLabel(wait!)
+    ? "Next · in " + durationLabel(sure(wait))
     : current
       ? "Now · until " + formatTime(current.endTime)
       : "Tonight";
   const lead = current ?? later[0];
   const rest = later.filter((visit) => visit !== lead);
-  function details(id: string) {
+  function details(id: ItemId) {
     setOpen(false);
     edit(id);
   }
@@ -82,12 +89,12 @@ export function NextUp({
                   {hoursLabel(lead.time, lead.endTime)}
                   {lead.booked && <BookingMark label="Booked" />}
                 </p>
-                <p>{lead.route ? lead.location : areaLabel(lead.region, lead.subRegion)}</p>
+                <p>{placeOf(lead)}</p>
                 <div>
                   <Directions
                     className="primary"
-                    name={lead.route ? lead.route.from : itemTitle(lead)}
-                    address={lead.route ? undefined : lead.location || lead.region}
+                    name={lead.kind === "leg" ? lead.route.from : itemTitle(lead)}
+                    address={lead.kind === "leg" ? undefined : lead.location || lead.region}
                   />
                   <button type="button" className="outline-new" onClick={() => details(lead.id)}>
                     Details
@@ -102,7 +109,7 @@ export function NextUp({
                 <Swatch item={visit} colors={colors} />
                 <span>
                   <strong>{itemTitle(visit)}</strong>
-                  <small>{visit.route ? visit.location : areaLabel(visit.region, visit.subRegion)}</small>
+                  <small>{placeOf(visit)}</small>
                 </span>
                 {visit.booked && <BookingMark label="Booked" />}
               </button>

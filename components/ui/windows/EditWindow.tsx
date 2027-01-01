@@ -3,9 +3,9 @@
 import { type ReactNode, useCallback, useId, useState } from "react";
 import { flushSync } from "react-dom";
 import type { useDetailsDraft } from "../../library/activityDetails";
-import { DetailWindow } from "./DetailLine";
+import { DetailWindow } from "./DetailWindow";
 import { clearMarks, markField } from "../fields/markField";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../attempt";
 import { message } from "../message";
 
 export class FieldProblem extends Error {
@@ -30,7 +30,7 @@ export function EditWindow({
   label: string;
   dirty: boolean;
   prefilled?: boolean;
-  shared?: ReturnType<typeof useDetailsDraft>;
+  shared?: Pick<ReturnType<typeof useDetailsDraft>, "commit" | "dirty">;
   wrong?: { field?: string; error: string };
   close: () => void;
   keep: () => Promise<void> | void;

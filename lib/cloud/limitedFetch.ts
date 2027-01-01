@@ -1,4 +1,4 @@
-/** A connection can stay open without ever answering. */
+// Outside: A connection can stay open without ever answering.
 export const limitedFetch =
   (limit: number): typeof fetch =>
   (input, init) => {

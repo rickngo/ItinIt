@@ -1,51 +1,50 @@
 "use client";
 
 import { useState } from "react";
-import { type Transport, transportLeg, type Trip } from "@/lib/model";
+import { type LegId, type Transport, transportLeg, type Trip } from "@/lib/model";
 import { saveTransport } from "@/lib/planning";
 import { NameHeading } from "../../library/NameHeading";
 import { inspectLegs } from "../../transport/inspectLegs";
 import { TransportLines } from "../../transport/TransportLines";
 import { transportName, type LegDraft, savedLegs } from "../../transport/transportDraft";
 import { transportOf, type TransportWindowName } from "../../transport/useLegDraft";
-import { useOpenWindow } from "../../ui/windows/DetailLine";
+import { useOpenWindow } from "../../ui/windows/useOpenWindow";
 import { ItemPanel } from "./ItemPanel";
 import { RemoveTransport } from "../removals/RemoveTransport";
 import type { Planner } from "../usePlanner";
 import type { TransportTarget } from "./useVisitPanels";
+import { firstOf } from "@/lib/sure";
 
 export function TransportPanel({
   view,
   page,
   panels,
-  saves,
+  saving,
   changes,
   notices,
   status,
   target,
   transport,
-}: Pick<Planner, "view" | "page" | "panels" | "saves" | "changes" | "notices" | "status"> & {
+}: Pick<Planner, "view" | "page" | "panels" | "saving" | "changes" | "notices" | "status"> & {
   target: TransportTarget;
   transport: Transport;
 }) {
-  const { colors, planningFor } = view;
   const { panelFocus } = panels;
-  const { busy } = saves;
+  const { busy } = saving;
   const { changeTransport, keepMode } = changes;
-  const { travelerId, trip } = view;
+  const { colors, travelerId, trip } = view;
   const { tab } = page;
   const { removeTransport } = changes;
   const { report } = notices;
   const { id } = transport;
   const [legId, openLeg] = useState(target.legId);
-  const [removing, setRemoving] = useState<{ legId?: string }>();
+  const [removing, setRemoving] = useState<{ legId?: LegId }>();
   const window = useOpenWindow<TransportWindowName>(target.open, panels.settled);
-  const legs = savedLegs(trip, transport, travelerId);
-  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : legs[0]!;
+  const legs = savedLegs(trip, transport);
+  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : firstOf(legs);
   const link = transport.legs.find((l) => l.id === one?.id);
   const name = link ? transportLeg(trip, link).label : transportName(legs);
-  const person = planningFor.id;
-  const plansOf = (base: Trip, next: LegDraft[]) => inspectLegs(base, next, person).map((c) => c.plan);
+  const plansOf = (base: Trip, next: LegDraft[]) => inspectLegs(base, next, travelerId).map((c) => c.plan);
 
   const save = (next: LegDraft[], base: Trip) => {
     const added = next.find((l) => !legs.some((old) => old.id === l.id));
@@ -62,7 +61,7 @@ export function TransportPanel({
   return (
     <ItemPanel
       panels={panels}
-      saves={saves}
+      saving={saving}
       status={status}
       id={id}
       label={name}
@@ -70,7 +69,7 @@ export function TransportPanel({
         <NameHeading
           name={name}
           kind="transport"
-          subcategory={(one ?? legs[0]!).mode.type}
+          subcategory={(one ?? firstOf(legs)).mode.type}
           colors={colors}
           disabled={busy}
         />
@@ -81,7 +80,7 @@ export function TransportPanel({
           {removing && (
             <RemoveTransport
               view={view}
-              saves={saves}
+              saving={saving}
               transport={transport}
               name={name}
               left={left}
@@ -103,7 +102,7 @@ export function TransportPanel({
         trip={trip}
         legs={legs}
         legId={one?.id}
-        person={person}
+        person={travelerId}
         placed
         window={window}
         unsaved={target.unsaved && target.base && { legs: target.unsaved, base: target.base }}

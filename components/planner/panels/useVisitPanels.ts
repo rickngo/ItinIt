@@ -1,5 +1,16 @@
 import { useRef, useState } from "react";
-import type { ItemDraft, Trip } from "@/lib/model";
+import type {
+  PlacedActivity,
+  StayId,
+  TransportId,
+  ItemId,
+  TripId,
+  TravelerId,
+  ActivityId,
+  LegId,
+  ItemDraft,
+  Trip,
+} from "@/lib/model";
 import type { StayPlan, StayWindowName } from "../../stays/stayPlan";
 import type { PlaceFillTarget } from "../../library/areaPrompt";
 import type { LegDraft } from "../../transport/transportDraft";
@@ -11,15 +22,14 @@ export type VisitEditor = {
   initial: ItemDraft;
   fresh: boolean;
   base: Trip;
-  travelerId?: string;
-  /** Who a new stay is for, when it fills a night on which only they have none. */
-  guests?: string[];
+  travelerId?: TravelerId;
+  guests?: TravelerId[];
   fromAgenda?: boolean;
-  stayCandidates?: string[];
+  stayCandidates?: ActivityId[];
   dirty?: boolean;
   open?: VisitWindowName;
   stay?: { plan: StayPlan; open?: StayWindowName };
-  transport?: { legs: LegDraft[]; legId?: string; open?: TransportWindowName };
+  transport?: { legs: LegDraft[]; legId?: LegId; open?: TransportWindowName };
   failed?: boolean;
   problem?: string;
   saving?: boolean;
@@ -28,7 +38,7 @@ export type VisitEditor = {
 type Clicked = { day: string; itemDate?: string | null };
 export type PlacedTarget = {
   kind: "placed";
-  id: string;
+  id: PlacedActivity["id"];
   clicked?: Clicked;
   open?: VisitWindowName;
   unsaved?: ItemDraft;
@@ -37,9 +47,9 @@ export type PlacedTarget = {
 };
 export type StayTarget = {
   kind: "stay";
-  id: string;
+  id: StayId;
   clicked?: Clicked;
-  placeToStay?: string;
+  placeToStay?: ActivityId;
   open?: StayWindowName;
   unsaved?: StayPlan;
   base?: Trip;
@@ -47,9 +57,9 @@ export type StayTarget = {
 };
 export type TransportTarget = {
   kind: "transport";
-  id: string;
+  id: TransportId;
   clicked?: Clicked;
-  legId?: string;
+  legId?: LegId;
   open?: TransportWindowName;
   unsaved?: LegDraft[];
   base?: Trip;
@@ -57,12 +67,12 @@ export type TransportTarget = {
 };
 export type DetailsTarget = {
   kind: "details";
-  id: string;
+  id: ActivityId;
   visits: boolean;
   focus?: "name" | "error" | PlaceFillTarget;
   serial?: number;
 };
-type Panel = PlacedTarget | StayTarget | TransportTarget | DetailsTarget | { kind: "visit"; id: string };
+type Panel = PlacedTarget | StayTarget | TransportTarget | DetailsTarget | { kind: "visit"; id: ItemId };
 
 export function openDay(panel: Panel | undefined, date?: string | null) {
   const clicked = panel && "clicked" in panel ? panel.clicked : undefined;
@@ -72,11 +82,11 @@ export function openDay(panel: Panel | undefined, date?: string | null) {
 const saving = (panel: Panel): panel is PlacedTarget | StayTarget | TransportTarget =>
   ["placed", "stay", "transport"].includes(panel.kind);
 
-export function useVisitPanels(tripId: string) {
+export function useVisitPanels(tripId: TripId) {
   const [panel, select] = useState<Panel>();
   const [sessions, setSessions] = useState<VisitEditor[]>([]);
   const opened = useRef(0);
-  const belongs = (s: VisitEditor, id: string) => s.base.id === tripId && s.initial.id === id;
+  const belongs = (s: VisitEditor, id: ItemId) => s.base.id === tripId && s.initial.id === id;
   const visible = sessions.filter((s) => s.base.id === tripId);
   const open = visible.filter((s) => !s.saving);
   const active = panel?.kind === "visit" ? open.find((s) => s.initial.id === panel.id) : undefined;
@@ -89,7 +99,7 @@ export function useVisitPanels(tripId: string) {
         : next,
     );
   }
-  function closeItem(id: string) {
+  function closeItem(id: ItemId | TransportId) {
     if (panel?.id === id) switchTo();
   }
   function settled() {
@@ -150,7 +160,7 @@ export function useVisitPanels(tripId: string) {
     update(editor, { saving: false });
     select((current) => current ?? { kind: "visit", id: editor.initial.id });
   }
-  function forget(id: string) {
+  function forget(id: TripId) {
     setSessions((all) => all.filter((s) => s.base.id !== id));
   }
   return {

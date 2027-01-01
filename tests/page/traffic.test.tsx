@@ -27,16 +27,15 @@ import {
   within,
   write,
 } from "./app";
+import { createTrip, saveTrip } from "../saving";
 
 const loads = "/rest/v1/rpc/itinit_load_trips";
 const real = globalThis.fetch;
 
-/** What the page asks for, and how much goes each way. */
 function listen(path: string) {
   const seen: { sent: string; got: string }[] = [];
   globalThis.fetch = async (input, init) => {
     const answer = await real(input, init);
-    // The tests ask the made-up cloud too, but never say what they know.
     const own = path === "/api/trips" || String(init?.body).includes("p_known");
     if (own && String(input instanceof Request ? input.url : input).endsWith(path))
       seen.push({ sent: String(init?.body), got: await answer.clone().text() });
@@ -55,7 +54,7 @@ const coffee = async () =>
 
 test("coming back to the tab asks once, and gets no plans that are already there", async () => {
   await open();
-  await rpc(person.n, "save_trip", { ...copyTrip(sampleTrip), title: "Porto" }, null);
+  await createTrip(person.n, { ...copyTrip(sampleTrip), title: "Porto" });
   await hear();
   const seen = listen(loads);
   act(() => {
@@ -71,7 +70,7 @@ test("coming back to the tab asks once, and gets no plans that are already there
 
 test("a friend’s change brings only the trip they changed", async () => {
   await open();
-  await rpc(person.n, "save_trip", { ...copyTrip(sampleTrip), title: "Porto" }, null);
+  await createTrip(person.n, { ...copyTrip(sampleTrip), title: "Porto" });
   await hear();
   const seen = listen(loads);
   const trip = await read();
@@ -79,9 +78,9 @@ test("a friend’s change brings only the trip they changed", async () => {
   await screen.findByRole("heading", { name: "Kyoto again" });
   seen.stop();
   const news = seen.flatMap(({ got }) =>
-    (JSON.parse(got) as { news?: { title: string } }[]).flatMap((answer) => answer.news ?? []),
+    (JSON.parse(got) as { change?: { details: { title: string } } }[]).flatMap(({ change }) => change ?? []),
   );
-  expect(news.map((trip) => trip.title)).toEqual(["Kyoto again"]);
+  expect(news.map(({ details }) => details.title)).toEqual(["Kyoto again"]);
   expect(seen.some(({ got }) => got.includes("Morning coffee"))).toBe(false);
 });
 
@@ -166,7 +165,7 @@ test("changes that come close together are loaded together", async () => {
 
 const porto = async () => {
   const trip = { ...copyTrip(sampleTrip), title: "Porto" };
-  await rpc(person.n, "save_trip", trip, null);
+  await createTrip(person.n, trip);
   return (await row(person.n, trip.id)).trip;
 };
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
@@ -231,7 +230,7 @@ test("a friend’s change asks about that trip only", async () => {
   const seen = listen(loads);
   await write({ ...(await read()), title: "Kyoto again" });
   await heading("Kyoto again");
-  await act(() => rpc(person.n, "save_trip", { ...other, title: "Porto again" }, 1));
+  await act(() => saveTrip(person.n, { ...other, title: "Porto again" }, 1));
   await click(/My trips$/);
   await button(/^Porto again/, await dialog("My trips"));
   seen.stop();

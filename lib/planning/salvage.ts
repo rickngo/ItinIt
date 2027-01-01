@@ -1,26 +1,23 @@
 import { z } from "zod";
 import {
+  recordsOf,
   applyTravelClock,
   checkRecords,
   clockFields,
-  type Collection,
-  collections,
+  type RecordKind,
+  recordKinds,
   formatDate,
   hoursLabel,
   isCalendarDate,
   RecordError,
-  type RecordRow,
   type TimeRange,
-  travelClock,
   type Trip,
   validateTrip,
-  zoneForClock,
 } from "../model";
 import { range, tripSchema } from "../model/schema";
 import { shareVisit } from "./attendance";
 import { dropQuickItems } from "./records";
 
-/** What can still be read of a plan that breaks a rule. */
 export type DamagedPlan = {
   id: string;
   title: string;
@@ -62,7 +59,7 @@ const readable = z.object({
 });
 type Readable = z.infer<typeof readable>;
 
-const kinds: Record<Collection, string> = {
+const kinds: Record<RecordKind, string> = {
   activities: "Activity",
   modes: "Kind of transport",
   dayIdeas: "Activity",
@@ -90,7 +87,7 @@ function when({ time, checkIn, checkOut, day, placement, legs }: Readable) {
   return onDay(day ?? placement?.date ?? first?.pending?.date);
 }
 
-function describe(kind: Collection, row: unknown, activities: Readable[]): DamagedPlan | undefined {
+function describe(kind: RecordKind, row: unknown, activities: Readable[]): DamagedPlan | undefined {
   const plan = readable.safeParse(row).data;
   if (!plan) return;
   const about = [plan.activityId, plan.plan?.activityId, ...plan.options.map((o) => o.activityId)]
@@ -111,10 +108,10 @@ function describe(kind: Collection, row: unknown, activities: Readable[]): Damag
   };
 }
 
-const kindOf = (trip: Trip, record: RecordRow) =>
-  collections.find((kind) => (trip[kind] as RecordRow[]).includes(record));
+const rowsOf = (trip: Trip, kind: RecordKind): object[] => recordsOf(trip, kind);
+const kindOf = (trip: Trip, record: object) =>
+  recordKinds.find((kind) => rowsOf(trip, kind).includes(record));
 
-/** What belonged to a plan that is left out stays on the itinerary by itself. */
 function detach(trip: Trip) {
   const paths = new Set(trip.separatePlans.flatMap((s) => s.paths.map((p) => p.id)));
   const visits = new Set(trip.visits.map((v) => v.id));
@@ -127,8 +124,7 @@ function detach(trip: Trip) {
       idea.placement = { kind: "day", date: trip.startDate };
 }
 
-/** The trip itself, when no record is to blame. */
-function brokenRecord(trip: Trip): RecordRow | Trip | undefined {
+function brokenRecord(trip: Trip): object | undefined {
   try {
     checkRecords(trip);
   } catch (e) {
@@ -139,44 +135,32 @@ function brokenRecord(trip: Trip): RecordRow | Trip | undefined {
 const plans = ["dayIdeas", "visits", "stays", "transport", "separatePlans"] as const;
 
 const document = z
-  .looseObject(Object.fromEntries(collections.map((kind) => [kind, z.array(z.unknown())])))
-  .transform((value) => value as Record<string, unknown> & Record<Collection, unknown[]>);
+  .looseObject(Object.fromEntries(recordKinds.map((kind) => [kind, z.array(z.unknown())])))
+  .transform((value) => value as Record<string, unknown> & Record<RecordKind, unknown[]>);
 
-/** Without damaged transport, the plans around it can be on another clock. They keep their hours. */
 function onItsClock(trip: Trip): Trip {
-  const clock = travelClock(trip);
-  const current = [...trip.visits, ...trip.separatePlans].every(({ time }) => {
-    const { date, time: start } = clockFields(time);
-    return time.start.zone === zoneForClock(clock, date, start, time.start.zone);
-  });
-  if (current) return trip;
   try {
     const next = structuredClone(trip);
     applyTravelClock(next);
     return validateTrip(next);
   } catch {
-    // An hour that a clock change skips in the other zone. The trip still opens as it was saved.
     return trip;
   }
 }
 
-/**
- * The trip without the plans that break a rule. Nothing comes back when the trip itself is damaged,
- * which is also likely when most of its plans break one: then its dates are wrong, and not the plans.
- */
 export function salvageTrip(value: unknown): Salvaged | undefined {
   const saved = document.safeParse(value).data;
   if (!saved) return;
   const activities = saved.activities.flatMap((row) => readable.safeParse(row).data ?? []);
   const damaged: DamagedPlan[] = [];
-  function leaveOut(kind: Collection, row: unknown) {
+  function leaveOut(kind: RecordKind, row: unknown) {
     const plan = kind === "travelers" ? undefined : describe(kind, row, activities);
     if (plan) damaged.push(plan);
     return !!plan;
   }
 
   const sound: Record<string, unknown> = { ...saved };
-  for (const kind of collections) {
+  for (const kind of recordKinds) {
     const rule = tripSchema.shape[kind].element;
     const broken = saved[kind].filter((row) => !rule.safeParse(row).success);
     if (!broken.every((row) => leaveOut(kind, row))) return;
@@ -186,10 +170,10 @@ export function salvageTrip(value: unknown): Salvaged | undefined {
   if (!trip) return;
   detach(trip);
   for (let record = brokenRecord(trip); record; record = brokenRecord(trip)) {
-    const kind = record === trip ? undefined : kindOf(trip, record as RecordRow);
+    const kind = kindOf(trip, record);
     if (!kind || !leaveOut(kind, record)) return;
-    const rows = trip[kind] as RecordRow[];
-    rows.splice(rows.indexOf(record as RecordRow), 1);
+    const rows = rowsOf(trip, kind);
+    rows.splice(rows.indexOf(record), 1);
     detach(trip);
   }
   const left = plans.reduce((sum, kind) => sum + trip[kind].length, 0);

@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo } from "react";
 import { Clock3 } from "lucide-react";
 import { z } from "zod";
-import { type Transport, transportFor, type Trip } from "@/lib/model";
+import { type TravelerId, type Transport, transportFor, type Trip } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { SearchField } from "../ui/lists/SearchField";
 import { ListHeading, SidebarHeading } from "../ui/lists/ListHeading";
@@ -14,6 +14,7 @@ import { startDraftDrag } from "../agenda/agendaDrag";
 import { TransportItems } from "./TransportItems";
 import { TransportTable } from "./TransportTable";
 import { transportRow, type TransportRow, transportZones } from "./transportRows";
+import { firstOf } from "@/lib/sure";
 
 function TransportSummary({ rows }: { rows: TransportRow[] }) {
   const booked = rows.filter((row) => row.status === "Booked").length;
@@ -29,7 +30,7 @@ function TransportSummary({ rows }: { rows: TransportRow[] }) {
       </span>
       <span>
         <Clock3 size={16} aria-hidden="true" />
-        {zones.size === 1 ? zoneName([...zones][0]!) : "Local times"}
+        {zones.size === 1 ? zoneName(firstOf([...zones])) : "Local times"}
       </span>
     </div>
   );
@@ -40,8 +41,7 @@ const noSearch = { query: "" };
 
 type Props = {
   trip: Trip;
-  /** Without one, everyone’s. */
-  person?: string;
+  person?: TravelerId;
   colors: Palette;
   disabled: boolean;
   selected?: string;

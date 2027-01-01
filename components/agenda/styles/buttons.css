@@ -1,0 +1,87 @@
+.ag-pager button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ag-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+}
+.ag-pager button,
+.ag-add,
+.ag-suggestions-toggle {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  padding: 0;
+  color: var(--action);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.ag-pager button,
+.ag-add {
+  width: 27px;
+  height: 30px;
+}
+.ag-pager button:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .planner .ag-pager {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+}
+
+.ag-add {
+  color: var(--muted);
+  border: 1px solid var(--grid);
+  background: var(--paper);
+}
+
+.ag-pager button:not(:disabled):hover,
+.ag-add:hover {
+  background: var(--selected);
+}
+
+.planner .ag-day-head .ag-add {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+@container (width < 10.1875rem) {
+  .planner .ag-day-head .ag-add {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    height: 26px;
+    min-height: 0;
+  }
+}
+.ag-board[data-phone="true"] .ag-add {
+  width: 44px;
+  height: 44px;
+}
+.planner .ag-day-head .ag-add:hover {
+  color: var(--action);
+  background: var(--selected);
+}
+
+.ag-suggestions-toggle {
+  width: 27px;
+  height: 26px;
+  border: 1px solid color-mix(in srgb, var(--action) 35%, var(--paper));
+  background: var(--selected);
+}
+.ag-suggestions-toggle:hover {
+  background: var(--control-hover);
+}
+.ag-suggestions-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--action);
+  background: color-mix(in srgb, var(--action) 20%, var(--paper));
+}

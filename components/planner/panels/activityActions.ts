@@ -1,5 +1,14 @@
-import { libraryItem, newId, type SavedActivity, type Trip, dateOf, zoneOf } from "@/lib/model";
-import { deleteEntry } from "@/lib/planning";
+import {
+  type TravelerId,
+  type ActivityId,
+  libraryItem,
+  newId,
+  type SavedActivity,
+  type Trip,
+  dateOf,
+  zoneOf,
+} from "@/lib/model";
+import { deleteItem } from "@/lib/planning";
 import type { Selection } from "../../selection/selection";
 import type { ActivityActions } from "../../library/activityActions";
 import type { ActivityEdits } from "../../library/useActivityEdits";
@@ -18,14 +27,14 @@ export function activityActions({
   persist,
 }: {
   trip: Trip;
-  travelerId: string;
+  travelerId: TravelerId;
   workingDay: string;
   group: Selection;
   panels: ReturnType<typeof useVisitPanels>;
   edits: ActivityEdits;
   selected?: SavedActivity;
-  placed?: { activityId?: string };
-  addStay: (day: string, property?: string) => void;
+  placed?: { activityId?: ActivityId };
+  addStay: (day: string, placeToStay?: ActivityId) => void;
   persist: (next: Trip) => Promise<unknown>;
 }) {
   const actions: ActivityActions = {
@@ -35,7 +44,7 @@ export function activityActions({
     details: (id, visits = false) => panels.switchTo({ kind: "details", id, visits }),
     fill: (id, focus) => panels.switchTo({ kind: "details", id, visits: false, focus }),
     remove: async (id) => {
-      await persist(deleteEntry(trip, id));
+      await persist(deleteItem(trip, id));
       edits.discard(id);
       panels.closeItem(id);
     },

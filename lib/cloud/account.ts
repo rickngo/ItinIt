@@ -2,7 +2,7 @@ import { type AuthError, isAuthRetryableFetchError } from "@supabase/supabase-js
 import { z } from "zod";
 import { accountSettings, type AccountSettings } from "../accountSettings";
 import { rememberAddress, returnToAddress } from "../address";
-import { accountName, type AccountName } from "../model";
+import { asId, type AccountId, accountName, type AccountName } from "../model";
 import { askDatabase, browserClient, failure, rpc } from "./client";
 import { cloudConfigured } from "./config";
 import { rememberSignedIn } from "./signedIn";
@@ -10,7 +10,7 @@ import { loadTripList, noTrips, type TripList } from "./tripList";
 
 const authFailure = (error: AuthError) => failure(error, isAuthRetryableFetchError(error) ? 0 : error.status);
 
-export type Account = AccountName & { id: string; email: string; settings: AccountSettings };
+export type Account = AccountName & { id: AccountId; email: string; settings: AccountSettings };
 
 async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; loaded: T } | null> {
   if (!cloudConfigured) return null;
@@ -29,14 +29,14 @@ async function signedIn<T>(load: () => Promise<T>): Promise<{ account: Account; 
   rest.catch(() => {});
   const { data, error } = await auth.getUser();
   if (error) {
-    // The account was removed or signed out elsewhere. Offline is not that.
     if (error.status === 401 || error.status === 403) {
       await auth.signOut({ scope: "local" });
       return null;
     }
     throw authFailure(error);
   }
-  const { id, email = "" } = data.user;
+  const { email = "" } = data.user;
+  const id = asId(data.user.id);
   const [name, saved, loaded] = await rest;
   return { account: { id, email, ...name, settings: saved }, loaded };
 }
@@ -81,7 +81,6 @@ const photos = z.object({
 });
 export type Photos = z.infer<typeof photos>;
 
-/** Photos that are known already aren't sent again. */
 export async function loadPhotos(known?: Photos): Promise<Photos> {
   const { versions, ...loaded } = await rpc("itinit_photos", photos, { p_known: known?.versions ?? {} });
   const all = { ...known?.photos, ...loaded.photos };

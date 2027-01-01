@@ -1,4 +1,8 @@
 import {
+  nameKey,
+  type TravelerId,
+  type SeparatePlansId,
+  type PathId,
   activityVisit,
   attendees,
   clockFields,
@@ -19,16 +23,17 @@ import {
   zoneForClock,
 } from "../model";
 import { affectedVisits, assignVisit, setAttendance, shareVisit, visitsInSeparatePlans } from "./attendance";
-import { finishTravelEdit, moveRange, moveAlong } from "./clocks";
+import { moveRange, moveAlong } from "./clocks";
 import { copyVisit, isQuickItem, rememberConfirmation, removePlacement, stable } from "./records";
 import { addTravelers } from "./travelers";
+import { firstOf, sure } from "../sure";
 
 export type VisitAction = "fresh" | "shared" | "copy" | "take";
 
 export type SeparatePlan = {
   time: TimeRange;
-  forId: string;
-  joining: string[];
+  forId: TravelerId;
+  joining: TravelerId[];
   guests: Traveler[];
   action: VisitAction;
   keepBookings: boolean;
@@ -36,8 +41,8 @@ export type SeparatePlan = {
   fromVisit?: string;
 };
 
-function newPath(separatePlans: SeparatePlans, travelerIds: string[]): Path {
-  const names = separatePlans.paths.map((p) => p.name.toLowerCase());
+function newPath(separatePlans: SeparatePlans, travelerIds: TravelerId[]): Path {
+  const names = separatePlans.paths.map((p) => nameKey(p.name));
   let number = separatePlans.paths.length + 1;
   while (names.includes("plan " + number)) number++;
   return { id: newId(), name: "Plan " + number, travelerIds };
@@ -113,7 +118,12 @@ export function planSeparately(trip: Trip, draft: SeparatePlan): Trip {
   return t;
 }
 
-export function arrangePlans(trip: Trip, separatePlansId: string, groups: string[][], time: TimeRange) {
+export function arrangePlans(
+  trip: Trip,
+  separatePlansId: SeparatePlansId,
+  groups: TravelerId[][],
+  time: TimeRange,
+) {
   const t = structuredClone(trip);
   const separatePlans = t.separatePlans.find((s) => s.id === separatePlansId);
   if (!separatePlans) throw Error("These separate plans are no longer available.");
@@ -155,8 +165,7 @@ export function arrangePlans(trip: Trip, separatePlansId: string, groups: string
   return t;
 }
 
-/** Moves one person to the chosen plan of each period, by the period's ID. */
-export function joinPlans(trip: Trip, travelerId: string, chosen: Record<string, string>) {
+export function joinPlans(trip: Trip, travelerId: TravelerId, chosen: Record<string, string>) {
   return trip.separatePlans.reduce((next, { id, paths, time }) => {
     const to = paths.find((path) => path.id === chosen[id]);
     if (!to || to.travelerIds.includes(travelerId)) return next;
@@ -168,10 +177,10 @@ export function joinPlans(trip: Trip, travelerId: string, chosen: Record<string,
   }, trip);
 }
 
-export function removePlan(trip: Trip, separatePlansId: string, pathId: string, unschedule = false) {
+export function removePlan(trip: Trip, separatePlansId: SeparatePlansId, pathId: PathId, unschedule = false) {
   const t = structuredClone(trip);
-  const separatePlans = t.separatePlans.find((s) => s.id === separatePlansId)!;
-  const path = separatePlans.paths.find((p) => p.id === pathId)!;
+  const separatePlans = sure(t.separatePlans.find((s) => s.id === separatePlansId));
+  const path = sure(separatePlans.paths.find((p) => p.id === pathId));
   if (path === separatePlans.paths[0]) throw Error("Choose a separate plan to remove.");
   const last = separatePlans.paths.length === 2;
   for (const visit of visitsInSeparatePlans(t, separatePlans)) {
@@ -190,21 +199,27 @@ export function removePlan(trip: Trip, separatePlansId: string, pathId: string, 
   }
   if (last) t.separatePlans = t.separatePlans.filter((s) => s !== separatePlans);
   else {
-    separatePlans.paths[0]!.travelerIds.push(...path.travelerIds);
+    firstOf(separatePlans.paths).travelerIds.push(...path.travelerIds);
     separatePlans.paths = separatePlans.paths.filter((p) => p !== path);
   }
   validateTrip(t);
   return t;
 }
 
-export function moveSeparatePlans(trip: Trip, id: string, day: string, time: string, chosen?: string) {
+export function moveSeparatePlans(
+  trip: Trip,
+  id: SeparatePlansId,
+  day: string,
+  time: string,
+  chosen?: string,
+) {
   const next = structuredClone(trip);
   const separatePlans = next.separatePlans.find((row) => row.id === id);
   if (!separatePlans) throw Error("These separate plans are no longer available.");
 
   const visitIds = new Set(visitsInSeparatePlans(next, separatePlans).map((v) => v.id));
   const visits = next.visits.filter((visit) => visitIds.has(visit.id));
-  const clock = travelClock(next, undefined, visitIds);
+  const clock = travelClock(next);
   const zone = zoneForClock(clock, day, time, chosen);
   const before = separatePlans.time;
   const shifted = moveRange(before, day, time, zone);
@@ -217,7 +232,6 @@ export function moveSeparatePlans(trip: Trip, id: string, day: string, time: str
     rememberConfirmation(visit);
     visit.time = moveAlong(visit.time, { before, after: shifted, clock });
   }
-  finishTravelEdit(trip, next);
   return next;
 }
 

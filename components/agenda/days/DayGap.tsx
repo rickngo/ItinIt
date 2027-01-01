@@ -12,6 +12,101 @@ import type { AgendaState } from "../useAgenda";
 import { useGapTouch } from "../dragging/useGapTouch";
 import { useAnchor } from "../../ui/hooks/useAnchor";
 
+type Add = { minute: number; startNaming?: boolean };
+
+function gapMinute(agenda: AgendaState, { start, end }: Gap, event: MouseEvent<HTMLElement>) {
+  const { hourHeight, list, timeAtY } = agenda;
+  const byKeyboard = event.type === "click" ? !event.detail : event.button !== 2 && !event.ctrlKey;
+  const column = event.currentTarget.closest("[data-ag-day]");
+  return list || byKeyboard || !column || ((end - start) / 60) * hourHeight < 24
+    ? start
+    : Math.max(start, Math.min(end - 1, timeAtY(column, event.clientY)));
+}
+
+const canFill = ({ canAdd, list, showAdd, trip }: AgendaState, day: string) =>
+  (list ? showAdd : canAdd) && duringTrip(trip, day);
+
+function dragsPlans({ canMove, dragProps, list }: AgendaState, period?: SeparatePlansSpan) {
+  if (list || !period?.first) return {};
+  const { separatePlans } = period;
+  return { "data-separate-plans": canMove ? separatePlans.id : undefined, ...dragProps(separatePlans) };
+}
+
+function GapTools({
+  agenda,
+  day,
+  gap,
+  free,
+  open,
+  anchor,
+  add,
+}: {
+  agenda: AgendaState;
+  day: string;
+  gap: Gap;
+  free: string;
+  open: boolean;
+  anchor: string;
+  add: (adding: Add) => void;
+}) {
+  const { canAdd, list, onTransport, pressClosesStops } = agenda;
+  const { start, end, before, after } = gap;
+  const duration = durationLabel(end - start);
+  return (
+    <>
+      <button
+        type="button"
+        className="ag-add-gap"
+        style={{ "--menu-anchor": anchor } as CSSProperties}
+        aria-haspopup="true"
+        aria-expanded={open}
+        disabled={!canAdd}
+        aria-label={`Choose activity on ${dayWords(day)} at ${clockLabel(start)} · ${duration} gap`}
+        onClick={(event) => {
+          if (!pressClosesStops()) add({ minute: gapMinute(agenda, gap, event) });
+        }}
+      >
+        {list ? (
+          <span>{free}</span>
+        ) : (
+          <>
+            <span className="ag-gap-length">{duration}</span>
+            <span className="ag-gap-choose">
+              Choose<span> activity</span>
+            </span>
+          </>
+        )}
+      </button>
+      <button
+        type="button"
+        className="ag-gap-tool"
+        disabled={!canAdd}
+        data-hint="New activity"
+        aria-label={`New activity on ${dayWords(day)} at ${clockLabel(start)}`}
+        onClick={(event) => add({ minute: gapMinute(agenda, gap, event), startNaming: true })}
+      >
+        <MapPinPlus size={14} />
+        <span>New activity</span>
+      </button>
+      {before && after && onTransport && (
+        <button
+          type="button"
+          className="ag-gap-tool"
+          disabled={!canAdd}
+          data-hint="Add transport"
+          aria-label={`Add transport on ${dayWords(day)} at ${clockLabel(start)}`}
+          onClick={() =>
+            onTransport(day, minuteTime(start), gapLocation(before, "to"), gapLocation(after, "from"))
+          }
+        >
+          <TrainPlus size={14} />
+          <span>Add transport</span>
+        </button>
+      )}
+    </>
+  );
+}
+
 export function DayGap({
   agenda,
   day,
@@ -25,24 +120,9 @@ export function DayGap({
   period?: SeparatePlansSpan;
   raised?: boolean;
 }) {
-  const {
-    canAdd,
-    canMove,
-    dayStart,
-    dragProps,
-    dropTarget,
-    pressClosesStops,
-    hourHeight,
-    list,
-    onMenu,
-    onTransport,
-    settings,
-    showAdd,
-    timeAtY,
-    trip,
-  } = agenda;
+  const { dayStart, dropTarget, pressClosesStops, hourHeight, list, onMenu, onTransport, settings } = agenda;
   const anchor = useAnchor("--gap");
-  const [adding, add] = useState<{ minute: number; startNaming?: boolean }>();
+  const [adding, add] = useState<Add>();
   const open = !!adding;
   const {
     gap: box,
@@ -56,20 +136,13 @@ export function DayGap({
     pressAlreadyUsed: pressClosesStops,
   });
   const { start, end, before, after } = gap;
-  const editable = (list ? showAdd : canAdd) && duringTrip(trip, day);
+  const editable = canFill(agenda, day);
   if (!list && !editable) return null;
   const minutes = end - start;
   const duration = durationLabel(minutes);
   const short = minutes < 15;
   const label = period ? "" : openLabel(gap);
   const free = label || duration + " gap";
-  function pressed(event: MouseEvent<HTMLElement>) {
-    const byKeyboard = event.type === "click" ? !event.detail : event.button !== 2 && !event.ctrlKey;
-    const column = event.currentTarget.closest("[data-ag-day]");
-    return list || byKeyboard || !column || (minutes / 60) * hourHeight < 24
-      ? start
-      : Math.max(start, Math.min(end - 1, timeAtY(column, event.clientY)));
-  }
   return (
     <>
       <div
@@ -79,15 +152,14 @@ export function DayGap({
         data-shown={shown}
         data-separate={!!period}
         data-raised={raised}
-        data-separate-plans={!list && canMove && period?.first ? period.separatePlans.id : undefined}
-        {...(!list && period?.first ? dragProps(period.separatePlans) : {})}
+        {...dragsPlans(agenda, period)}
         data-minute={start}
         data-short={short}
         data-open={open}
         data-drop={list && dropTarget?.day === day && dropTarget.minute === start}
         data-tools={before && after && onTransport ? 2 : 1}
         onContextMenu={(event) =>
-          onMenu(event, { kind: "freeTime", day, minute: pressed(event), before, after })
+          onMenu(event, { kind: "freeTime", day, minute: gapMinute(agenda, gap, event), before, after })
         }
         onPointerDown={noteTouch}
         onClickCapture={onClickCapture}
@@ -110,57 +182,7 @@ export function DayGap({
         }
       >
         {editable ? (
-          <>
-            <button
-              type="button"
-              className="ag-add-gap"
-              style={{ "--menu-anchor": anchor } as CSSProperties}
-              aria-haspopup="true"
-              aria-expanded={open}
-              disabled={!canAdd}
-              aria-label={`Choose activity on ${dayWords(day)} at ${clockLabel(start)} · ${duration} gap`}
-              onClick={(event) => {
-                if (!pressClosesStops()) add({ minute: pressed(event) });
-              }}
-            >
-              {list ? (
-                <span>{free}</span>
-              ) : (
-                <>
-                  <span className="ag-gap-length">{duration}</span>
-                  <span className="ag-gap-choose">
-                    Choose<span> activity</span>
-                  </span>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              className="ag-gap-tool"
-              disabled={!canAdd}
-              data-hint="New activity"
-              aria-label={`New activity on ${dayWords(day)} at ${clockLabel(start)}`}
-              onClick={(event) => add({ minute: pressed(event), startNaming: true })}
-            >
-              <MapPinPlus size={14} />
-              <span>New activity</span>
-            </button>
-            {before && after && onTransport && (
-              <button
-                type="button"
-                className="ag-gap-tool"
-                disabled={!canAdd}
-                data-hint="Add transport"
-                aria-label={`Add transport on ${dayWords(day)} at ${clockLabel(start)}`}
-                onClick={() =>
-                  onTransport(day, minuteTime(start), gapLocation(before, "to"), gapLocation(after, "from"))
-                }
-              >
-                <TrainPlus size={14} />
-                <span>Add transport</span>
-              </button>
-            )}
-          </>
+          <GapTools agenda={agenda} day={day} gap={gap} free={free} open={open} anchor={anchor} add={add} />
         ) : (
           <span>{free}</span>
         )}

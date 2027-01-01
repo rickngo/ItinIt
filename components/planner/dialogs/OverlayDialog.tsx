@@ -3,7 +3,15 @@
 import { type ReactNode, useState } from "react";
 import { Check, LoaderCircle, Luggage, Palette as PaletteIcon, Plus } from "lucide-react";
 import { dateRange } from "@/lib/stays";
-import { clockFields, type Trip, duringTrip, calendarDays, dayAt, travelClock } from "@/lib/model";
+import {
+  type TripId,
+  clockFields,
+  type Trip,
+  duringTrip,
+  calendarDays,
+  dayAt,
+  travelClock,
+} from "@/lib/model";
 import { eraseOffline } from "@/lib/offline";
 import SeparatePlansEditor from "../../travelers/SeparatePlansEditor";
 import { Travelers } from "../../travelers/Travelers";
@@ -27,17 +35,22 @@ export function OverlayDialog({
   panels,
   dialogs,
   saves,
+  saving,
   travelers,
   notices,
   overlay,
-}: Pick<Planner, "app" | "view" | "page" | "panels" | "dialogs" | "saves" | "travelers" | "notices"> & {
+}: Pick<
+  Planner,
+  "app" | "view" | "page" | "panels" | "dialogs" | "saves" | "saving" | "travelers" | "notices"
+> & {
   overlay: Overlay;
 }) {
   const { account, appearance, store } = app;
-  const { cloudTrip, colors, trip } = view;
+  const { colors, trip } = view;
   const { setActive } = page;
-  const { editColors, open } = dialogs;
-  const { busy, persist } = saves;
+  const { editColors, feedback, open } = dialogs;
+  const { create } = saves;
+  const { busy } = saving;
   const { setResult } = notices;
   const close = () => {
     if (!busy) open(null);
@@ -50,8 +63,7 @@ export function OverlayDialog({
           busy={busy}
           onClose={close}
           onSave={async (created) => {
-            await persist(created, true);
-            setActive(created.id);
+            setActive((await create(created)).id);
             open(null);
           }}
         />
@@ -59,25 +71,24 @@ export function OverlayDialog({
     case "trip-settings":
       return (
         <Dialog title="Edit trip" onClose={close}>
-          <TripSettings view={view} page={page} dialogs={dialogs} saves={saves} base={overlay.base} />
+          <TripSettings
+            view={view}
+            page={page}
+            dialogs={dialogs}
+            saves={saves}
+            saving={saving}
+            base={overlay.base}
+          />
         </Dialog>
       );
     case "trips":
       return (
         <Dialog title="My trips" onClose={close}>
-          <TripChoices app={app} view={view} page={page} dialogs={dialogs} saves={saves} />
+          <TripChoices app={app} view={view} page={page} dialogs={dialogs} saving={saving} />
         </Dialog>
       );
     case "share":
-      return (
-        <Dialog title="Share trip" onClose={close}>
-          <Sharing
-            key={trip.id}
-            cloudTrip={cloudTrip}
-            onRevoke={async () => store.apply(await store.reload({ only: [trip.id] }))}
-          />
-        </Dialog>
-      );
+      return <ShareTrip app={app} view={view} close={close} />;
     case "legend":
       return (
         <Dialog
@@ -110,6 +121,7 @@ export function OverlayDialog({
     case "feedback":
       return (
         <SendFeedback
+          drafts={feedback}
           trip={trip.id}
           section={page.tab}
           close={close}
@@ -129,6 +141,7 @@ export function OverlayDialog({
           panels={panels}
           dialogs={dialogs}
           saves={saves}
+          saving={saving}
           notices={notices}
           overlay={overlay}
         />
@@ -140,12 +153,25 @@ export function OverlayDialog({
           view={view}
           dialogs={dialogs}
           saves={saves}
+          saving={saving}
           travelers={travelers}
           notices={notices}
           overlay={overlay}
         />
       );
   }
+}
+
+function ShareTrip({ app, view, close }: Pick<Planner, "app" | "view"> & { close: () => void }) {
+  return (
+    <Dialog title="Share trip" onClose={close}>
+      <Sharing
+        key={view.trip.id}
+        cloudTrip={view.cloudTrip}
+        onRevoke={async () => app.store.apply(await app.store.reload({ only: [view.trip.id] }))}
+      />
+    </Dialog>
+  );
 }
 
 type OverlayOf<K extends Overlay["kind"]> = Extract<Overlay, { kind: K }>;
@@ -155,16 +181,18 @@ function TravelerList({
   view,
   dialogs,
   saves,
+  saving,
   travelers,
   notices,
   overlay,
-}: Pick<Planner, "app" | "view" | "dialogs" | "saves" | "travelers" | "notices"> & {
+}: Pick<Planner, "app" | "view" | "dialogs" | "saves" | "saving" | "travelers" | "notices"> & {
   overlay: OverlayOf<"travelers">;
 }) {
   const { account, store } = app;
   const { cloudTrip, historyKey, trip } = view;
   const { open } = dialogs;
-  const { commitEdit, pending } = saves;
+  const { commitEdit } = saves;
+  const { pending } = saving;
   const { changeTraveler, goWith } = travelers;
   const { setResult } = notices;
   return (
@@ -195,15 +223,17 @@ function SeparatePlans({
   panels,
   dialogs,
   saves,
+  saving,
   notices,
   overlay,
-}: Pick<Planner, "view" | "page" | "panels" | "dialogs" | "saves" | "notices"> & {
+}: Pick<Planner, "view" | "page" | "panels" | "dialogs" | "saves" | "saving" | "notices"> & {
   overlay: OverlayOf<"separatePlans">;
 }) {
-  const { identity, planningFor, viewer } = view;
+  const { identity, viewer } = view;
   const { jump, setTab, workingDay } = page;
   const { open } = dialogs;
-  const { busy, commitEdit, repeated } = saves;
+  const { commitEdit, repeated } = saves;
+  const { busy } = saving;
   const { setResult } = notices;
   return (
     <SeparatePlansEditor
@@ -213,7 +243,7 @@ function SeparatePlans({
       day={overlay.slot?.day ?? workingDay}
       startTime={overlay.slot?.time}
       busy={busy}
-      viewer={!overlay.mode || overlay.mode === "new" ? planningFor : viewer}
+      viewer={viewer}
       selfId={identity}
       fromVisit={overlay.fromVisit}
       mode={overlay.mode}
@@ -282,12 +312,14 @@ function TripSettings({
   page,
   dialogs,
   saves,
+  saving,
   base,
-}: Pick<Planner, "view" | "page" | "dialogs" | "saves"> & { base: Trip }) {
+}: Pick<Planner, "view" | "page" | "dialogs" | "saves" | "saving"> & { base: Trip }) {
   const { cloudTrip } = view;
   const { jump, workingDay } = page;
   const { open } = dialogs;
-  const { busy, settle } = saves;
+  const { settle } = saves;
+  const { busy } = saving;
   return (
     <EditTrip
       initial={base}
@@ -343,17 +375,17 @@ function TripChoices({
   view,
   page,
   dialogs,
-  saves,
-}: Pick<Planner, "app" | "view" | "page" | "dialogs" | "saves">) {
+  saving,
+}: Pick<Planner, "app" | "view" | "page" | "dialogs" | "saving">) {
   const { cloud, store } = app;
   const { trip } = view;
   const { visitTrip } = page;
   const { open, showClosed } = dialogs;
-  const { busy } = saves;
+  const { busy } = saving;
   const opening = useTask();
-  const [chosen, choose] = useState<string>();
+  const [chosen, choose] = useState<TripId>();
   const left = useClosed();
-  const show = (id: string) =>
+  const show = (id: TripId) =>
     opening.run(async () => {
       choose(id);
       const found = await store.openTrip(id);

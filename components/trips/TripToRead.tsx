@@ -1,5 +1,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import {
+  asId,
+  type AccountId,
   agendaItems,
   formatDate,
   formatTime,
@@ -41,7 +43,7 @@ function Details({
 }) {
   const record = timedPlans(trip).find((v) => v.id === item.id) ?? trip.stays.find((s) => s.id === item.id);
   const leg = trip.transport.flatMap((j) => j.legs).find((l) => l.id === item.id);
-  const activity = trip.activities.find((a) => a.id === item.activityId);
+  const activity = trip.activities.find((a) => "activityId" in item && a.id === item.activityId);
   const visit = item.kind === "visit" ? item : undefined;
   const name = (id?: string) => trip.activities.find((a) => a.id === id)?.name;
   const reserved = record?.bookings ?? [];
@@ -50,8 +52,8 @@ function Details({
   );
   const rows: [string, ReactNode][] = [
     ["When", when(item)],
-    ["Route", visit?.route && commitmentName(visit)],
-    ["Address", item.location],
+    ["Route", item.kind === "leg" && commitmentName(item)],
+    ["Address", "location" in item && item.location],
     ["Booking", bookings.join("\n")],
     ["Service", [leg?.service, leg?.seat && "Seat " + leg.seat].filter(Boolean).join(" · ")],
     [
@@ -91,7 +93,7 @@ export function TripToRead({
   notice,
   children,
 }: {
-  account: string;
+  account: AccountId;
   cloudTrip: CloudTrip;
   design: Design;
   notice: ReactNode;
@@ -115,7 +117,7 @@ export function TripToRead({
                 <select
                   aria-label="Viewing itinerary"
                   value={person}
-                  onChange={(e) => choose(e.target.value)}
+                  onChange={(e) => choose(asId(e.target.value))}
                 >
                   {trip.travelers.map((t) => (
                     <option key={t.id} value={t.id}>

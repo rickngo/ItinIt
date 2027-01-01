@@ -1,6 +1,8 @@
 import { type RefObject, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { lessMotion } from "../../ui/motion";
 import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaView } from "../agendaProps";
+import { sure } from "@/lib/sure";
 
 const sections = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>("[data-ag-section]")];
 
@@ -13,9 +15,8 @@ export function useTripListScroll(
   function glide(box: HTMLElement, top: number, smooth: boolean) {
     const target = Math.round(Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight)));
     if (Math.abs(target - box.scrollTop) < 2) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     gliding.current = target;
-    box.scrollTo({ top: target, behavior: smooth && !still ? "smooth" : "instant" });
+    box.scrollTo({ top: target, behavior: smooth && !lessMotion() ? "smooth" : "instant" });
   }
   const dayTop = (box: HTMLElement, day?: string) =>
     sections(box).find((section) => section.dataset.agSection === day)?.offsetTop;
@@ -25,7 +26,7 @@ export function useTripListScroll(
     if (top !== undefined) glide(box, top, false);
   });
   useLayoutEffect(() => {
-    const box = scrollRef.current!;
+    const box = sure(scrollRef.current);
     const measure = () => {
       if (!box.clientHeight) return;
       box.style.setProperty("--ag-list-height", box.clientHeight + "px");
@@ -43,7 +44,7 @@ export function useTripListScroll(
     if (!box || !reveal || shown.current === reveal) return;
     shown.current = reveal;
     const { day, item, region } = reveal;
-    const card = item && box.querySelector<HTMLElement>(`[data-ag-entry="${CSS.escape(region || item)}"]`);
+    const card = item && box.querySelector<HTMLElement>(`[data-ag-item="${CSS.escape(region || item)}"]`);
     const top = dayTop(box, day);
     if (!card) {
       if (top !== undefined) glide(box, top, true);
@@ -62,7 +63,7 @@ export function useTripListScroll(
       return;
     }
     const day = sections(box).findLast((section) => section.offsetTop <= box.scrollTop + 40);
-    if (day) onVisibleDay?.(day.dataset.agSection!);
+    if (day) onVisibleDay?.(sure(day.dataset.agSection));
   }
   function stopPaging() {
     gliding.current = undefined;

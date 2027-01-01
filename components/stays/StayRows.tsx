@@ -1,20 +1,20 @@
 import { Fragment } from "react";
 import { Moon, Plus, TrainFront } from "lucide-react";
 import { dateRange, type Dates, datesOf, nightsLabel } from "@/lib/stays";
-import { addDays, formatDate, guests, type Stay, stayStatus, type Trip } from "@/lib/model";
+import { type TravelerId, addDays, formatDate, guests, type Stay, stayStatus, type Trip } from "@/lib/model";
 import { inParts, PeopleTogether } from "../travelers/PeopleMarks";
 import type { Night } from "./NightCell";
 import type { NightsProps } from "./NightStrip";
 import { checkInNotes, StayStatus, stayTitle } from "./NightCopy";
 
-type Row = Dates & { stay?: Stay; night: Night; people?: string[] };
+type Row = Dates & { stay?: Stay; night: Night; people?: TravelerId[] };
 
 const same = (a?: string[], b?: string[]) => a?.join() === b?.join();
 
 function rowsOf(trip: Trip, nights: Night[], byNight?: boolean): Row[] {
   const rows: Row[] = [];
   const listed = new Set<string>();
-  const some = (ids: string[]) => (inParts(trip, ids) ? ids : undefined);
+  const some = (ids: TravelerId[]) => (inParts(trip, ids) ? ids : undefined);
   for (const night of nights) {
     const { day, stays, without } = night;
     const next = addDays(day, 1);

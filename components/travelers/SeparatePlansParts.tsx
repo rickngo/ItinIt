@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 import { Check, Plus } from "lucide-react";
-import { addDays, type Traveler } from "@/lib/model";
+import { sameName, type TravelerId, addDays, type Traveler } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
 import type { Clock } from "./separatePlansDraft";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
+import { DateInput } from "../ui/fields/DateInput";
 
 export function People({
   people,
@@ -15,10 +16,10 @@ export function People({
   onChange,
 }: {
   people: Traveler[];
-  selected: string[];
+  selected: TravelerId[];
   fixed?: string;
-  self?: string;
-  onChange: (ids: string[]) => void;
+  self?: TravelerId;
+  onChange: (ids: TravelerId[]) => void;
 }) {
   return (
     <div className="plan-people">
@@ -54,7 +55,7 @@ export function GuestField({
   name: string;
   setName: (name: string) => void;
 }) {
-  const duplicate = people.some((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+  const duplicate = people.some((p) => sameName(p.name, name));
   function submit() {
     if (!name.trim() || duplicate) return;
     add(name.trim());
@@ -124,7 +125,7 @@ export function PlanDialog({
               {error}
             </div>
           )}
-          <button type="button" disabled={busy} onClick={cancel ?? onCancel}>
+          <button className="outline-new" type="button" disabled={busy} onClick={cancel ?? onCancel}>
             {confirm ? "Cancel" : "Close"}
           </button>
           {confirm && (
@@ -152,12 +153,11 @@ export function PeriodFields({ form }: { form: SeparatePlansFormState }) {
     <div className="plan-period">
       <label>
         Start date
-        <input
-          type="date"
+        <DateInput
           min={trip.startDate}
           max={trip.endDate}
           value={start.date}
-          onChange={(e) => setStart({ ...start, date: e.target.value })}
+          onChange={(day) => setStart({ ...start, date: day })}
         />
       </label>
       <label>
@@ -170,12 +170,11 @@ export function PeriodFields({ form }: { form: SeparatePlansFormState }) {
       </label>
       <label>
         End date
-        <input
-          type="date"
+        <DateInput
           min={start.date}
           max={addDays(trip.endDate, 1)}
           value={end.date}
-          onChange={(e) => setEnd({ ...end, date: e.target.value })}
+          onChange={(day) => setEnd({ ...end, date: day })}
         />
       </label>
       <label>

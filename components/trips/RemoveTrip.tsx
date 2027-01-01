@@ -1,5 +1,6 @@
 "use client";
 
+import { type TripId } from "@/lib/model";
 import { type CloudTrip, deleteTrip, getViewLink, leaveTrip } from "@/lib/cloud";
 import { Dialog } from "../ui/windows/Dialog";
 import { useLoaded } from "../ui/hooks/useLoaded";
@@ -13,9 +14,8 @@ export function RemoveTrip({
 }: {
   cloudTrip: CloudTrip;
   close: () => void;
-  /** Loads what is shown afterwards, before anything is lost. */
-  prepare: () => Promise<string | undefined>;
-  removed: (next?: string) => void;
+  prepare: () => Promise<TripId | undefined>;
+  removed: (next?: TripId) => void;
 }) {
   const { trip, members = [] } = cloudTrip;
   const owner = cloudTrip.role === "owner";
@@ -65,7 +65,7 @@ export function RemoveTrip({
           </p>
         )}
         <footer>
-          <button data-autofocus disabled={busy} onClick={close}>
+          <button className="outline-new" data-autofocus disabled={busy} onClick={close}>
             Cancel
           </button>
           {!known && problem ? (
@@ -73,7 +73,7 @@ export function RemoveTrip({
               Try again
             </button>
           ) : (
-            <button className="confirm-delete" disabled={busy || !known} onClick={() => void remove()}>
+            <button className="danger confirm-delete" disabled={busy || !known} onClick={() => void remove()}>
               {owner ? "Delete permanently" : "Leave trip"}
             </button>
           )}

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { agendaItems, newRow, makeRange, validateTrip, type Trip } from "../../lib/model";
+import { agendaItems, makeRange, validateTrip, type Trip } from "../../lib/model";
 import {
   addTravelers,
   changeSelection,
@@ -13,19 +13,20 @@ import {
   selectionScope,
 } from "../../lib/planning";
 import { changeReview } from "../../components/selection/changeReview";
-import { lisbon, plan } from "../trips";
+import { lisbon, plan, matcha, exploreGion } from "../trips";
+import { idFor, me, traveler } from "../ids";
 const monday = sampleTrip.startDate;
 const [coffee, temple, lunch] = sampleTrip.visits;
 const visit = (trip: Trip, id: string) => agendaItems(trip).find((i) => i.id === id)!;
 function tripApart() {
   const trip = addTravelers(
     sampleTrip,
-    ["Alex", "Emi", "Leo"].map((name, i) => ({ ...newRow(sampleTrip, i ? name : "local-traveler"), name })),
+    ["Alex", "Emi", "Leo"].map((name, i) => traveler(sampleTrip, name, i ? undefined : me)),
   );
   return planSeparately(trip, {
     time: makeRange(monday, "09:30", "14:30", trip.timeZone),
-    forId: "local-traveler",
-    joining: ["local-traveler"],
+    forId: me,
+    joining: [me],
     guests: [],
     action: "copy",
     choices: { [lunch.id]: "shared" },
@@ -38,10 +39,10 @@ test("a parent activity and its selected child travel once, including untimed st
   const v = t.visits.find((v) => v.parentId)!;
   if (v.plan.kind !== "activity") throw Error();
   v.bookings = [{ activityId: v.plan.activityId, reference: "TEST" }];
-  const ids = [v.id, "explore-gion", v.id];
+  const ids = [v.id, exploreGion.id, v.id];
   const next = changeSelection(t, ids, { kind: "shift", minutes: 45 });
   expect(visit(next, v.id)).toMatchObject({ time: "16:15", endTime: "17:45", ticketTime: v.time });
-  expect(visit(next, "idea-matcha").time).toBeNull();
+  expect(visit(next, matcha.id).time).toBeNull();
   const copy = changeSelection(t, ids, { kind: "duplicate", date: "2027-04-09" });
   const parent = copy.visits.at(-1)!;
   expect(copy.visits).toHaveLength(t.visits.length + 2);
@@ -51,13 +52,13 @@ test("a parent activity and its selected child travel once, including untimed st
   expect(() => changeSelection(t, [v.id], { kind: "shift", minutes: 90 })).toThrow(/parent activity/);
   const removed = changeSelection(t, ids, { kind: "remove" });
   expect(removed.visits.some((v) => v.holds)).toBe(false);
-  expect(removed.dayIdeas.some((i) => i.id === "idea-matcha")).toBe(false);
+  expect(removed.dayIdeas.some((i) => i.id === matcha.id)).toBe(false);
   expect(removed.activities).toEqual(t.activities);
   expect(changeReview(t, removed).bookings.join()).toContain("TEST");
 });
 
 test("a move to a day without that hour is refused", () => {
-  // Lisbon skips the hour from 1 to 2 on March 28, 2027.
+  // Outside: Lisbon skips the hour from 1 to 2 on March 28, 2027.
   const dates = { startDate: "2027-03-26", endDate: "2027-03-29", timeZone: "Europe/Lisbon" };
   const trip = plan({ ...lisbon("Clock change"), ...dates }, "Night market", dates.startDate, "01:30");
   const { id } = trip.visits[0]!;
@@ -106,7 +107,7 @@ test("booked transport and stays preserve original references, protect connectio
     t,
     undefined,
     ["07:00", "08:30"].map((time, i) => ({
-      id: "train" + i,
+      id: idFor("train" + i),
       mode,
       route: { from: i ? "Port" : "Station", to: i ? "River" : "Port" },
       date: monday,
@@ -119,13 +120,13 @@ test("booked transport and stays preserve original references, protect connectio
       time: makeRange(monday, time, null, t.timeZone),
     })),
   );
-  expect(() => changeSelection(connected, ["train0"], { kind: "shift", minutes: 60 })).toThrow(
+  expect(() => changeSelection(connected, [idFor("train0")], { kind: "shift", minutes: 60 })).toThrow(
     /River.*previous arrival/,
   );
-  const ids = ["train0", "train1", t.stays[0].id];
+  const ids = [idFor("train0"), idFor("train1"), t.stays[0].id];
   const moved = changeSelection(connected, ids, { kind: "move", date: "2027-04-06" });
   const ticket = (t: Trip) =>
-    agendaItems(t).flatMap((i) => (i.kind === "visit" && i.id === "train0" ? [i.ticketTime] : []));
+    agendaItems(t).flatMap((i) => (i.kind === "leg" && i.id === idFor("train0") ? [i.ticketTime] : []));
   expect(ticket(moved)).toEqual(ticket(connected));
   expect(moved.stays[0].bookings[0].reserved?.checkIn).toBe(monday);
   expect(changeReview(connected, moved).bookings).toHaveLength(2);

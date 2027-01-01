@@ -1,10 +1,19 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import { z } from "zod";
-import { daysBetween, formatDate, instantOf, localEndpoint, type Trip } from "@/lib/model";
+import {
+  type StayId,
+  type TravelerId,
+  daysBetween,
+  formatDate,
+  instantOf,
+  localEndpoint,
+  type Trip,
+} from "@/lib/model";
 import { coverage, type Dates, everyonesNights } from "@/lib/stays";
 import { ListHeading } from "../ui/lists/ListHeading";
 import { usePhone } from "../ui/hooks/useMedia";
+import { useMinute } from "../ui/hooks/useMinute";
 import { usePreference } from "../ui/hooks/usePreference";
 import { LayoutToggle, nightsOrPlaces } from "../ui/lists/LayoutToggle";
 import { EveryonesNights } from "./EveryonesNights";
@@ -12,6 +21,7 @@ import type { Night } from "./NightCell";
 import { NightStrip, type NightsProps } from "./NightStrip";
 import { StayRows } from "./StayRows";
 import { StaysTable } from "./StaysTable";
+import { sure } from "@/lib/sure";
 
 const layouts = z.enum(["nights", "places"]);
 
@@ -30,14 +40,14 @@ export function Stays({
   onDeparture,
 }: {
   trip: Trip;
-  person: string;
+  person: TravelerId;
   everyone: boolean;
   profiles: ReactNode;
   workingDay: string;
   disabled: boolean;
   selected?: string;
-  onEdit: (id: string) => void;
-  onDates: (id: string, dates: Dates) => void;
+  onEdit: (id: StayId) => void;
+  onDates: (id: StayId, dates: Dates) => void;
   onAdd: NightsProps["onAdd"];
   onDeparture: () => void;
   comparisonRef: (node: HTMLDivElement | null) => void;
@@ -48,6 +58,7 @@ export function Stays({
   );
   const chosen = usePreference("itinit.stays-layout", layouts, "places");
   const phone = usePhone();
+  const minute = useMinute();
   const [lastGap, setLastGap] = useState("");
   const gaps = nights.filter((n) => n.status === "No stay yet");
   const guestsFor = (night: Night) => night.without?.find((group) => group.status === night.status)?.ids;
@@ -57,12 +68,12 @@ export function Stays({
     const label = status.startsWith("Comparing") ? "comparing" : status.toLowerCase();
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
-  const today = localEndpoint({ instant: instantOf(new Date().getTime()), zone: trip.timeZone }).date;
+  const today = localEndpoint({ instant: instantOf(minute * 60_000), zone: trip.timeZone }).date;
   const visible = new Set(nights.flatMap((n) => n.stays));
   const deadlines = [...visible].flatMap((s) =>
     s.options.flatMap((o) => {
       if (!o.deadline || daysBetween(today, o.deadline) > 7 || o.deadline < today) return [];
-      const placeToStay = trip.activities.find((a) => a.id === o.activityId)!;
+      const placeToStay = sure(trip.activities.find((a) => a.id === o.activityId));
       return (
         <button className="activity-link" key={s.id + o.activityId} onClick={() => onEdit(s.id)}>
           {placeToStay.name} · Cancel by {formatDate(o.deadline)}

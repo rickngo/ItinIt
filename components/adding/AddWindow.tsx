@@ -3,6 +3,8 @@
 import { use, useState } from "react";
 import { CircleDot, MapPinPlus } from "lucide-react";
 import {
+  type ActivityId,
+  type VisitId,
   type AgendaItem,
   clockLabel,
   type ItemDraft,
@@ -15,7 +17,7 @@ import {
 } from "@/lib/model";
 import { suggestedType } from "@/lib/suggestedType";
 import { blankItem } from "../ui/items";
-import { useTyping } from "../ui/windows/DetailLine";
+import { useTyping } from "../ui/windows/typing";
 import { useVisitForm } from "../visits/useVisitForm";
 import { type Adding, AddingTo } from "./adding";
 import { ChooseSaved } from "./ChooseSaved";
@@ -25,11 +27,12 @@ import { choiceGroups, plannedActivities, regionsNear, savedToPlan } from "./sav
 import { useAddWindow } from "./useAddWindow";
 import { dayName } from "../ui/dayName";
 import { WindowForm } from "./WindowForm";
+import { sure } from "@/lib/sure";
 
 type AddWindowProps = {
   day?: string;
   minute?: number;
-  parentId?: string;
+  parentId?: VisitId;
   near?: (AgendaItem | undefined)[];
   startNaming?: boolean;
   anchor: string;
@@ -96,13 +99,13 @@ function OpenAddWindow({
 
   function when() {
     const draft = form.entered();
-    if ("problem" in draft) return [day!, time] as const;
+    if ("problem" in draft) return [sure(day), time] as const;
     const zone = zoneToKeep(
       calendarDays(travelClock(trip, adding.travelerId), trip),
-      draft.date!,
+      sure(draft.date),
       draft.agendaZone,
     );
-    return [dayIn(draft.date!, zone), draft.time ?? undefined] as const;
+    return [dayIn(sure(draft.date), zone), draft.time ?? undefined] as const;
   }
   function startNew() {
     if (!name) setTitle(search);
@@ -113,12 +116,12 @@ function OpenAddWindow({
     const draft = day ? form.entered() : form.item;
     adding.pause(named("problem" in draft ? form.item : draft), form.trip);
   }
-  const plan = (id: string) => finish(() => adding.plan(id, ...when(), parentId));
+  const plan = (id: ActivityId) => finish(() => adding.plan(id, ...when(), parentId));
   const openDetails = () => {
     const entered = form.dirty || !!name;
     const open = (draft: ItemDraft) =>
       finish(() => adding.openDetails(entered ? named(draft) : draft, form.trip, entered));
-    if (day) void form.submit(state.form.current!, open);
+    if (day) void form.submit(sure(state.form.current), open);
     else open(form.item);
   };
   function submit() {
@@ -130,7 +133,7 @@ function OpenAddWindow({
     }
     setNameMissing(!name);
     if (!name) state.focusFirst();
-    else if (day) void form.submit(state.form.current!);
+    else if (day) void form.submit(sure(state.form.current));
     else finish(() => adding.save(named(form.item), form.trip));
   }
   return (

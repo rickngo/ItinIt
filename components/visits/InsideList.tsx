@@ -1,7 +1,7 @@
 import { AddWindow } from "../adding/AddWindow";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
-import { hoursLabel, type PlacedActivity } from "@/lib/model";
-import { ListHeading } from "../ui/windows/DetailLine";
+import { type VisitId, type ItemId, hoursLabel, type PlacedActivity } from "@/lib/model";
+import { LineHeading } from "../ui/windows/LineHeading";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
 
@@ -13,13 +13,13 @@ export function InsideList({
 }: {
   inside: PlacedActivity[];
   disabled: boolean;
-  open: (id: string) => void;
-  parent?: { id: string; date: string };
+  open: (id: ItemId) => void;
+  parent?: { id: VisitId; date: string };
 }) {
   const { anchor, button, close, open: adding } = useAnchoredWindow("--inside");
   return (
     <>
-      <ListHeading
+      <LineHeading
         words="Inside"
         add={
           parent && {
@@ -39,7 +39,7 @@ export function InsideList({
         <ul className="detail-list">
           {inside.map((item) => (
             <li key={item.id}>
-              <button type="button" className="detail-entry" onClick={() => open(item.id)}>
+              <button type="button" className="detail-item" onClick={() => open(item.id)}>
                 <ItemIcon kind={lookOf(item)} subcategory={item.subcategory} size={16} />
                 <strong>{item.title}</strong>
                 <span>{item.time ? hoursLabel(item.time, item.endTime) : "Possible stop"}</span>

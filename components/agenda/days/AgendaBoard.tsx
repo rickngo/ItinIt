@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from "react";
 import { useExpandingCardNames } from "../../ui/marks/ExpandingNames";
 import { PersonName } from "../../travelers/PeopleMarks";
 import { MenuPoint } from "../../ui/windows/ContextMenu";
@@ -14,6 +14,51 @@ type Scroll = {
   rememberClickedDay?: (event: MouseEvent<HTMLElement>) => void;
 };
 
+function scrolling(agenda: BoardState & Scroll): HTMLAttributes<HTMLElement> {
+  const { aim, followScroll, forgetTap, rememberClickedDay, scrollWhileDragging } = agenda;
+  const { stopEdgeScroll, stopPaging, swallowTap } = agenda;
+  return {
+    onScroll: (event) => followScroll(event.currentTarget),
+    onScrollEnd: stopPaging,
+    onWheel: stopPaging,
+    onPointerDownCapture: forgetTap,
+    onPointerDown: (event) => {
+      if (!(event.target as Element).closest(".ag-pager")) stopPaging();
+    },
+    onClickCapture: (event) => {
+      if (!swallowTap(event)) rememberClickedDay?.(event);
+    },
+    onContextMenuCapture: rememberClickedDay,
+    onDragEnterCapture: scrollWhileDragging,
+    onDragOverCapture: scrollWhileDragging,
+    onDragLeave: (event) => {
+      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      stopEdgeScroll();
+      aim(null);
+    },
+  };
+}
+
+function DragGhost({ agenda }: { agenda: BoardState }) {
+  const { dropTarget, feedback, ghost } = agenda;
+  return (
+    <div className="ag-ghost" ref={ghost} popover="manual" aria-hidden="true">
+      {dropTarget && (
+        <span className="ag-feedback" data-conflict={feedback?.conflict}>
+          {dropTarget.strip === "idea" ? (
+            <b>Anytime</b>
+          ) : dropTarget.strip === "stay" || !feedback ? null : (
+            <>
+              <b>{feedback.range}</b> {feedback.conflict && feedback.status}
+            </>
+          )}
+        </span>
+      )}
+      <div className="ag-ghost-card" />
+    </div>
+  );
+}
+
 export function AgendaBoard({
   agenda,
   label,
@@ -26,29 +71,7 @@ export function AgendaBoard({
   children: ReactNode;
 }) {
   const cardNames = useExpandingCardNames((id) => <PersonName trip={agenda.trip} id={id} />);
-  const {
-    aim,
-    dropTarget,
-    feedback,
-    followScroll,
-    forgetTap,
-    ghost,
-    lifted,
-    list,
-    overview,
-    rememberClickedDay,
-    saving,
-    scrollRef,
-    scrollWhileDragging,
-    settings,
-    stopEdgeScroll,
-    stopPaging,
-    swallowTap,
-    trip,
-    items,
-    travelerId,
-    ownEdit,
-  } = agenda;
+  const { lifted, list, overview, saving, scrollRef, settings, trip, items, travelerId, ownEdit } = agenda;
   return (
     <section
       {...cardNames.board}
@@ -64,48 +87,17 @@ export function AgendaBoard({
         className="ag-scroll"
         ref={scrollRef}
         inert={saving}
-        onScroll={(event) => followScroll(event.currentTarget)}
-        onScrollEnd={stopPaging}
-        onWheel={stopPaging}
-        onPointerDownCapture={forgetTap}
-        onPointerDown={(event) => {
-          if (!(event.target as Element).closest(".ag-pager")) stopPaging();
-        }}
-        onClickCapture={(event) => {
-          if (!swallowTap(event)) rememberClickedDay?.(event);
-        }}
-        onContextMenuCapture={rememberClickedDay}
+        {...scrolling(agenda)}
         tabIndex={0}
         role="region"
         aria-label={label}
-        onDragEnterCapture={scrollWhileDragging}
-        onDragOverCapture={scrollWhileDragging}
-        onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-            stopEdgeScroll();
-            aim(null);
-          }
-        }}
       >
         <div className="ag-surface" style={style}>
           {children}
           {agenda.menu.shown && <MenuPoint anchor={agenda.menu.anchor} at={agenda.menu.shown.at} />}
         </div>
       </div>
-      <div className="ag-ghost" ref={ghost} popover="manual" aria-hidden="true">
-        {dropTarget && (
-          <span className="ag-feedback" data-conflict={feedback?.conflict}>
-            {dropTarget.strip === "idea" ? (
-              <b>Anytime</b>
-            ) : dropTarget.strip === "stay" || !feedback ? null : (
-              <>
-                <b>{feedback.range}</b> {feedback.conflict && feedback.status}
-              </>
-            )}
-          </span>
-        )}
-        <div className="ag-ghost-card" />
-      </div>
+      <DragGhost agenda={agenda} />
       <ItineraryMenu agenda={agenda} />
       {cardNames.window}
       <PlanMotion trip={trip} items={items} travelerId={travelerId} ownEdit={ownEdit} board={scrollRef} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { sameName } from "@/lib/model";
 import { useMemo, useState } from "react";
 import { isTimeZone, timeZoneNames } from "@/lib/timeZones";
 import { SuggestField } from "./SuggestField";
@@ -50,7 +51,7 @@ export function TimeZoneField({
     ? zones.filter((zone) => terms.every((term) => zone.toLowerCase().includes(term)))
     : [...suggestions.values()];
   const suggested = options.map((zone) => ({ id: zone, text: zone }));
-  const exact = suggested.find(({ id }) => id.toLowerCase() === value.toLowerCase());
+  const exact = suggested.find(({ id }) => sameName(id, value));
   return (
     <SuggestField
       above

@@ -1,5 +1,13 @@
 import { datesOf } from "../stays";
-import { type Stay, newRow, type NightOverride, type ItemDraft, type Trip, validateTrip } from "../model";
+import {
+  type TravelerId,
+  type Stay,
+  newRow,
+  type NightOverride,
+  type ActivityDraft,
+  type Trip,
+  validateTrip,
+} from "../model";
 import { activityFields } from "./records";
 
 export function preserveReservations(before: Stay, after: Stay) {
@@ -9,7 +17,7 @@ export function preserveReservations(before: Stay, after: Stay) {
   }
 }
 
-export function saveStay(trip: Trip, stay: Stay, additions: ItemDraft[] = []) {
+export function saveStay(trip: Trip, stay: Stay, additions: ActivityDraft[] = []) {
   const next = structuredClone(trip);
   const row = structuredClone(stay);
   const original = next.stays.find((s) => s.id === row.id);
@@ -24,11 +32,10 @@ export function saveStay(trip: Trip, stay: Stay, additions: ItemDraft[] = []) {
   return next;
 }
 
-/** Without people, the change is for everyone. */
 export const changeNights = (
   trip: Trip,
   day: string,
-  people: string[],
+  people: TravelerId[],
   status?: NightOverride["status"],
   reason?: string,
 ) =>
@@ -40,7 +47,7 @@ export const changeNights = (
 export function changeNight(
   trip: Trip,
   day: string,
-  travelerId?: string,
+  travelerId?: TravelerId,
   status?: NightOverride["status"],
   reason?: string,
 ) {

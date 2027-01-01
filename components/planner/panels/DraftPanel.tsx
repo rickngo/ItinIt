@@ -8,7 +8,7 @@ import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 
 export function useDraftSave(
-  { panels, panels: { panelFocus }, saves: { busy: planning } }: Pick<Planner, "panels" | "saves">,
+  { panels, panels: { panelFocus }, saving: { busy: planning } }: Pick<Planner, "panels" | "saving">,
   editor: VisitEditor,
   noun: string,
   openWindow?: string,
@@ -85,7 +85,7 @@ export function DraftPanel({
       aria-modal="false"
       aria-label={label}
       hidden={editor !== panels.active}
-      className="activity-panel visit-panel"
+      className="sheet activity-panel visit-panel"
     >
       <PanelHeader title={title} close={panels.close} dirty={editor.dirty} disabled={busy} />
       <div className="form" aria-busy={busy}>

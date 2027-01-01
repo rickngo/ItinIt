@@ -3,11 +3,13 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
 import comments from "@eslint-community/eslint-plugin-eslint-comments";
 import effects from "eslint-plugin-react-you-might-not-need-an-effect";
+import itinit from "./lint/rules.mjs";
 
 const accessibility = nextVitals.find((config) => config.plugins?.["jsx-a11y"]).plugins["jsx-a11y"];
 const component = ":matches(FunctionDeclaration, VariableDeclarator)[id.name=/^[A-Z]/]";
 const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "requestIdleCallback"];
-const timer = "Act when the page has changed, not after a guess. For a real pause, use useTimer.";
+const timer =
+  "Act when the page has changed, not after a guess. For a real pause, use useTimer or components/ui/timers.";
 const effect = "CallExpression[callee.name=/^use(Layout|Insertion)?Effect$/]";
 
 const oldWord = String.raw`/(^|\s)(?<!hotel )(splits?|journeys?|accommodations?|hotels|alternatives?)(?=[\s.,:;·]|$)/i`;
@@ -31,20 +33,31 @@ const hours = {
   message: "Write times from and to with hoursLabel or periodLabel, as on the cards.",
 };
 
-// Tests still use these.
-const kept =
-  "moveEntry|startEntry|deleteEntry|collections|Collection|entries|getEntriesByType|agEntry|fromEntries|Hotel";
+const kept = "entries|getEntriesByType|getEntriesByName|fromEntries|Hotel";
 const manyInputs = {
   selector: "ObjectPattern.params[properties.length>16], :function[params.length>7]",
-  message: "It takes more than 16 inputs. Group those that belong together, or split it.",
+  message:
+    "It takes more than 16 inputs. Split what it does first. Group only what always belongs together, such as a place and its time.",
 };
 const names = {
   selector: [
-    String.raw`Identifier[name=/entr(y|ies)|collection|accommodation|hotel|journey|splits?($|[A-Z])|alternative/i]:not([name=/^(${kept})$/]):not(MemberExpression > .property):not(Property > .key)`,
+    String.raw`Identifier[name=/entr(y|ies)|collection|accommodation|hotel|journey|splits?($|[A-Z])|alternative|outing/i]:not([name=/^(${kept})$/]):not(MemberExpression > .property):not(Property > .key)`,
     String.raw`ImportDeclaration > Literal[value=/\/[^\/]*(entr(y|ies)|collection|accommodation|hotel|journey|split|alternative)[^\/]*$/i]`,
+    "JSXAttribute[name.name='className'] Literal[value=/\\b(entry|entries|collection|outing|journey)\\b/]",
   ].join(", "),
   message:
     "Use the words in GLOSSARY.md: item, visit, stay, place to stay, library, transport, leg, separate plans, option.",
+};
+
+const lowered = "CallExpression[callee.property.name=/^to(Locale)?LowerCase$/]";
+const sameNames = {
+  selector: `BinaryExpression[operator=/^[!=]==$/] > ${lowered}`,
+  message: "Use sameName or nameKey, which also leave out spaces around a name.",
+};
+
+const order = {
+  selector: "CallExpression[callee.object.property.name='id'][callee.property.name='localeCompare']",
+  message: "Use sortById. A language has its own order, and the database goes by the characters.",
 };
 
 export default defineConfig([
@@ -89,11 +102,10 @@ export default defineConfig([
     files: ["app/**/*.tsx", "components/**/*.tsx"],
     rules: {
       ...accessibility.flatConfigs.recommended.rules,
-      // It doesn't know aria-description, which every element supports since ARIA 1.3.
+      // Outside: The plugin doesn't know aria-description, which every element supports since ARIA 1.3.
       "jsx-a11y/role-supports-aria-props": "off",
-      // Forms and pop-ups open because the traveler asked for them, and typing goes there next.
       "jsx-a11y/no-autofocus": "off",
-      // A container may follow the keys pressed on the controls inside it.
+      "jsx-a11y/label-has-associated-control": ["error", { controlComponents: ["DateInput"] }],
       "jsx-a11y/no-static-element-interactions": [
         "error",
         { handlers: ["onClick", "onMouseDown", "onMouseUp"] },
@@ -102,7 +114,6 @@ export default defineConfig([
         "error",
         { handlers: ["onClick", "onMouseDown", "onMouseUp"] },
       ],
-      // The calendar scrolls, so arrow keys need to reach it.
       "jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["tabpanel", "region"], tags: [] }],
     },
   },
@@ -150,39 +161,64 @@ export default defineConfig([
         instants,
         names,
         manyInputs,
+        order,
+        sameNames,
       ],
     },
   },
   {
-    // React Compiler leaves out what it can't handle without a word, and that code redraws needlessly.
+    // Outside: React Compiler leaves out what it can't handle without a word.
     files: ["app/**", "components/**"],
     rules: { "react-hooks/todo": "error", "react-hooks/invariant": "error", "react-hooks/syntax": "error" },
   },
   {
-    // Every unexpected error goes through noteProblem, so that alerts need connecting only once.
     files: ["app/**", "components/**", "lib/**"],
     ignores: ["lib/problems.ts"],
     rules: { "no-console": "error" },
   },
   {
     files: ["lib/**"],
-    rules: { "no-restricted-syntax": ["error", wording, hours, instants, names, manyInputs] },
+    rules: {
+      "no-restricted-syntax": ["error", wording, hours, instants, names, manyInputs, order, sameNames],
+    },
   },
   {
-    // Only the app's own files: following imports into the test database's build overflows the parser.
+    // Outside: Following imports into the build of the test database overflows the parser.
     files: ["app/**", "components/**", "lib/**"],
-    rules: { "import/no-cycle": "error" },
+    rules: { "import/no-cycle": "error", "@typescript-eslint/no-non-null-assertion": "error" },
   },
   {
-    files: ["**/*.{ts,tsx,js,mjs}"],
-    ignores: ["tests/**"],
-    rules: { "max-lines": ["error", 500] },
+    files: ["**/*.{ts,tsx,js,mjs,mts}"],
+    plugins: { itinit },
+    rules: { "max-lines": ["error", 500], "itinit/no-comments": "error" },
+  },
+  {
+    files: ["lib/cloud/functions.ts"],
+    rules: { "itinit/no-comments": "off" },
+  },
+  {
+    files: ["app/**/*.tsx", "components/**/*.tsx"],
+    ignores: ["components/ui/fields/DateInput.tsx"],
+    rules: { "itinit/shared-dates": "error" },
   },
   {
     files: ["app/**", "components/**", "lib/**"],
     rules: {
+      "itinit/few-hooks": "error",
+      "itinit/few-inputs": "error",
       complexity: ["error", 40],
       "max-lines-per-function": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    // Outside: React Compiler reads only components and hooks.
+    files: ["app/**/*.ts", "components/**/*.ts"],
+    ignores: ["**/use[A-Z]*"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["**/attempt"], message: "Here, use try, catch and finally." }] },
+      ],
     },
   },
   {
@@ -215,7 +251,7 @@ export default defineConfig([
   },
   {
     files: ["app/**", "components/**", "lib/**"],
-    ignores: ["lib/storage.ts"],
+    ignores: ["lib/storage.ts", "components/ui/timers.ts", "components/ui/hooks/useResize.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
@@ -235,8 +271,8 @@ export default defineConfig([
     },
   },
   {
-    // Playwright's fixtures call their callback "use", like the React hook.
-    files: ["tests/**"],
+    // Outside: Playwright's fixtures call their callback "use", like the React hook.
+    files: ["tests/app.ts", "tests/*.spec.ts"],
     rules: { "react-hooks/rules-of-hooks": "off" },
   },
   globalIgnores([

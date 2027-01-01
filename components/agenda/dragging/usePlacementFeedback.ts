@@ -1,6 +1,6 @@
 import { type RefObject, useLayoutEffect, useMemo, useRef } from "react";
 import { placementPreview } from "../agendaPreview";
-import type { DropTarget } from "./useAgendaDrag";
+import type { DropTarget } from "./landing";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
 

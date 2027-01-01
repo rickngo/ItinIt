@@ -1,0 +1,194 @@
+.interest-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.interest-button.compact {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-color: transparent;
+  min-width: 32px;
+  padding: 2px 3px;
+}
+.interest-button:hover {
+  color: var(--alert);
+}
+.activity-row .interest-button.compact {
+  position: static;
+  transform: none;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  max-width: 100%;
+}
+#planning-sidebar .interest-button.compact {
+  right: 0;
+}
+.choice-list .interest-button {
+  position: static;
+  transform: none;
+  justify-self: end;
+}
+.detail-actions .interest-button {
+  font-weight: 400;
+  color: var(--ink);
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  #planning-sidebar .interest-row .interest-button {
+    min-width: 0;
+    min-height: 28px;
+    position: static;
+    transform: none;
+    grid-area: 2 / 2;
+    justify-content: start;
+    width: 32px;
+    height: 26px;
+    border: 0;
+    padding: 0 0 0 2.5px;
+  }
+  #planning-sidebar .interest-row .interest-button > svg {
+    box-sizing: border-box;
+    width: 23px;
+    height: 23px;
+    padding: 2.5px;
+  }
+}
+
+.interest-heart {
+  display: flex;
+  position: relative;
+}
+.interest-heart + .interest-heart {
+  margin-inline-start: -16px;
+}
+.interest-heart:nth-child(2) {
+  z-index: 2;
+}
+.interest-heart:nth-child(3) {
+  z-index: 1;
+}
+.interest-heart svg {
+  stroke: var(--paper);
+  stroke-width: 1.3;
+  fill: var(--alert);
+}
+
+.detail-actions .interest-button > svg {
+  width: 16px;
+}
+
+.interest-heart[data-current="true"] {
+  z-index: 3;
+}
+.interest-heart[data-active="false"] svg {
+  stroke: var(--alert);
+  fill: var(--paper);
+}
+.choice-list .interest-heart + .interest-heart {
+  margin-inline-start: -19px;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  #planning-sidebar .interest-heart + .interest-heart {
+    margin-inline-start: -20px;
+  }
+}
+
+.interest-extra {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.choice-list .interest-extra {
+  display: none;
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  #planning-sidebar .interest-extra {
+    display: none;
+  }
+}
+
+.interest-stack {
+  display: inline-flex;
+  align-items: center;
+  isolation: isolate;
+}
+
+.interest-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  min-width: min(128px, calc(100vw - 16px));
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-popup);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-names);
+  font-size: 0.8125rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.interest-tooltip ul {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.popup-interest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.detail-actions .popup-interest [role="alert"] {
+  padding-left: 26px;
+}
+
+.expanding-names {
+  min-width: 0;
+  padding: 3px 9px 7px;
+  line-height: 1.2;
+  pointer-events: none;
+  animation: expand-names 0.14s ease-out;
+}
+.expanding-names ul {
+  margin: 0;
+  gap: 7px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .expanding-names {
+    animation: none;
+  }
+}
+
+.expanding-person {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@keyframes expand-names {
+  from {
+    clip-path: inset(0 35% 65% 0 round var(--radius-popup));
+  }
+  to {
+    clip-path: inset(-20px);
+  }
+}

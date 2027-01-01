@@ -1,8 +1,9 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { newId, type Trip } from "../lib/model";
-import { row, rpc, session } from "./cloudFixture";
-import { me, outside, type Person, readTrip, writeTrip } from "./person";
+import { row, session } from "./cloudFixture";
+import { type Person, readTrip, writeTrip, createFor } from "./person";
 import { copyTrip } from "./trips";
+import { me } from "./ids";
 import { sampleTrip } from "../lib/sampleTrip";
 
 const planners = new WeakMap<Page, Person>();
@@ -38,8 +39,7 @@ export async function signIn(page: Page, active?: string) {
 export async function open(page: Page, trip: Trip = sampleTrip) {
   const person = planner(page);
   if (person.trip) return void (await page.goto("/"));
-  person.trip = trip;
-  await rpc(person.n, "save_trip", outside(person, trip), null);
+  await createFor(person, trip);
   await signIn(page, person.id);
 }
 
@@ -104,7 +104,6 @@ export function loseSignals(page: Page) {
   return page.routeWebSocket(/\/realtime\//, () => {});
 }
 
-/** Click a day's area name where it stands. Its hover window opens over it, so a plain click can miss. */
 export async function clickDay(page: Page, day: string) {
   await page.locator(`[data-ag-header="${day}"] button.ag-place`).hover();
   await page.mouse.down();
@@ -113,7 +112,6 @@ export async function clickDay(page: Page, day: string) {
 
 export const tick = (page: Page, hour: string) => page.locator(".ag-tick").getByText(hour, { exact: true });
 
-/** How far an hour is from the top of its day. */
 export const hourTop = (page: Page, hour: string) =>
   tick(page, hour).evaluate((el: HTMLElement) => el.offsetTop);
 

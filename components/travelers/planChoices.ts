@@ -2,7 +2,6 @@ import { fitsSeparatePlans, pathFor, timeOverlaps, type TimedVisit } from "@/lib
 import { affectedVisits, type VisitAction } from "@/lib/planning";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
 
-/** Who can still leave the current plan at that time. */
 export function companions({
   draft: { guests, joining },
   people,
@@ -33,7 +32,6 @@ export function companions({
 }
 export type Companions = ReturnType<typeof companions>;
 
-/** What is already planned at that time, and what happens to it. */
 export function visitsInside({ draft, time, trip, viewer, visit }: SeparatePlansFormState) {
   const { action, choices, keepBookings } = draft;
   const affected = time ? affectedVisits(trip, time, viewer.id).filter((v) => v !== visit) : [];

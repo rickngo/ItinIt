@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { elapsedTime, endpointLabel, formatTime, localEndpoint, ticketEndpoint } from "@/lib/model";
+import { elapsedTime, endpointLabel, formatTime, happensTwice, localEndpoint } from "@/lib/model";
 import { isTimeZone } from "@/lib/timeZones";
 import { PlaceField } from "../ui/fields/PlaceField";
 import { RequiredLabel } from "../ui/fields/RequiredLabel";
@@ -10,16 +10,7 @@ import { zoneFrom } from "./changeMode";
 import { airportCode, changeDay, type Clock, type LegDraft } from "./transportDraft";
 import { airportZone, useAirportZones } from "./useAirportZones";
 import type { LegEditing } from "./useLegDraft";
-
-function happensTwice({ date, time, zone }: Clock) {
-  try {
-    return (
-      !!time && ticketEndpoint(date, time, zone).instant !== ticketEndpoint(date, time, zone, true).instant
-    );
-  } catch {
-    return false;
-  }
-}
+import { DateInput } from "../ui/fields/DateInput";
 
 function Repeated({ value, label, onChange }: { value: Clock; label: string; onChange: (v: Clock) => void }) {
   if (!happensTwice(value)) return null;
@@ -84,15 +75,11 @@ export function DepartureDay({ draft: { leg, change } }: { draft: LegEditing }) 
   return (
     <label>
       Day
-      <input
-        type="date"
+      <DateInput
         data-field="date"
         required
         value={leg.start.date}
-        onChange={(e) => {
-          const day = e.target.value;
-          change((now) => ({ ...now, ...changeDay(now, day) }));
-        }}
+        onChange={(day) => change((now) => ({ ...now, ...changeDay(now, day) }))}
       />
     </label>
   );
@@ -144,11 +131,10 @@ export function ArrivalDay({ draft }: { draft: LegEditing }) {
   return (
     <label>
       Arrival day
-      <input
-        type="date"
+      <DateInput
         data-field="arrivalDate"
         value={end.date}
-        onChange={(e) => updating(draft)({ end: { ...end, date: e.target.value } })}
+        onChange={(day) => updating(draft)({ end: { ...end, date: day } })}
       />
     </label>
   );

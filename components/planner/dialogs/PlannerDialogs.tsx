@@ -14,11 +14,22 @@ export function PlannerDialogs({
   ...shared
 }: Pick<
   Planner,
-  "app" | "view" | "page" | "group" | "panels" | "dialogs" | "saves" | "travelers" | "notices" | "palette"
+  | "app"
+  | "view"
+  | "page"
+  | "group"
+  | "panels"
+  | "dialogs"
+  | "saves"
+  | "saving"
+  | "travelers"
+  | "notices"
+  | "palette"
 >) {
-  const { dialogs, notices, saves } = shared;
+  const { dialogs, notices, saves, saving } = shared;
   const { editColors, editingColors, overlay } = dialogs;
-  const { answer, asking, busy, clash, persist, skipParentWarning } = saves;
+  const { answer, persist, skipParentWarning } = saves;
+  const { asking, busy, clash } = saving;
   const { setNotice, setResult } = notices;
   const { baseColors, personalColors, saveColors } = palette;
   return (
@@ -26,10 +37,11 @@ export function PlannerDialogs({
       {group.review && (
         <GroupEdits
           selection={group}
+          review={group.review}
           busy={busy}
           onSave={async (next, base, label, reviewed) => {
-            await persist(next, false, base, { label, reviewed });
-            group.cancel();
+            await persist(next, base, { label, reviewed });
+            group.finish();
             setResult(label + " · Saved");
           }}
         />

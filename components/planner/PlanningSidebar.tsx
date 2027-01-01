@@ -5,6 +5,10 @@ import { Sidebar } from "../library/Sidebar";
 import { TransportSidebar } from "../transport/Transport";
 import { focusLibraryType } from "./pageFocus";
 import type { Planner } from "./usePlanner";
+import { keysOf } from "@/lib/keysOf";
+import { chosen } from "../ui/fields/chosen";
+
+const libraryTypes = { all: "All types", activity: "Activities", stay: "Stays", transport: "Transport" };
 
 function TypePicker({ workspace }: Pick<Planner["page"], "workspace">) {
   return (
@@ -13,14 +17,15 @@ function TypePicker({ workspace }: Pick<Planner["page"], "workspace">) {
       aria-label="Library type"
       value={workspace.section}
       onChange={(event) => {
-        flushSync(() => workspace.select(event.target.value as typeof workspace.section));
+        flushSync(() => workspace.select(chosen(event, keysOf(libraryTypes))));
         focusLibraryType();
       }}
     >
-      <option value="all">All types</option>
-      <option value="activity">Activities</option>
-      <option value="stay">Stays</option>
-      <option value="transport">Transport</option>
+      {keysOf(libraryTypes).map((type) => (
+        <option key={type} value={type}>
+          {libraryTypes[type]}
+        </option>
+      ))}
     </select>
   );
 }
@@ -30,16 +35,16 @@ export function PlanningSidebar({
   page,
   panels,
   openers,
-  saves,
+  saving,
   changes,
   library,
   interest,
-}: Pick<Planner, "view" | "page" | "panels" | "openers" | "saves" | "changes" | "library" | "interest">) {
+}: Pick<Planner, "view" | "page" | "panels" | "openers" | "saving" | "changes" | "library" | "interest">) {
   const { colors, items, travelerId, trip } = view;
   const { workingDay, workspace } = page;
   const { section } = workspace;
   const typePicker = <TypePicker workspace={workspace} />;
-  const shared = { trip, colors, typePicker, disabled: saves.busy };
+  const shared = { trip, colors, typePicker, disabled: saving.busy };
   if (section === "transport")
     return (
       <TransportSidebar
