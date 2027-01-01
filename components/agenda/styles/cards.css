@@ -91,7 +91,7 @@
   span {
   opacity: 0;
 }
-@container (height < 36px) {
+@container (height < 2.25rem) {
   .ag-event .ag-resize {
     height: 5px;
   }
@@ -153,35 +153,35 @@
 .ag-board[data-phone="true"][data-density="3"]:not(.ag-list) .ag-card-copy {
   row-gap: 0;
 }
-@container (height < 12px) {
+@container (height < 0.75rem) {
   .ag-parent-visits .ag-card-copy {
     display: none;
   }
 }
-@container (width < 130px) {
+@container (width < 8.125rem) {
   .ag-event:not(.ag-leg) .ag-card-pin:has(.avatar) > .ag-card-copy {
     position: sticky;
     top: calc(var(--ag-pinned-height, 0px) + 6px);
   }
 }
-@container (width < 130px) and (height >= 100px) {
+@container (width < 8.125rem) and (height >= 6.25rem) {
   .ag-event-title .ag-marks:has(.avatar) + .ag-card-copy {
     flex: 0 1 auto;
     min-height: 0;
     overflow: hidden;
   }
 }
-@container (width < 130px) and (height >= 58px) {
+@container (width < 8.125rem) and (height >= 3.625rem) {
   .ag-event-title .ag-marks:has(.avatar) + .ag-card-copy {
     --mark-space: 0;
   }
 }
-@container (width < 130px) and (height < 58px) {
+@container (width < 8.125rem) and (height < 3.625rem) {
   .ag-event-title .ag-marks:has(.avatar) + .ag-card-copy {
     --mark-space: 18px;
   }
 }
-@container (width < 146px) {
+@container (width < 9.125rem) {
   .ag-card-copy[data-icon="true"] > :not(:first-child) {
     margin-left: 0;
   }

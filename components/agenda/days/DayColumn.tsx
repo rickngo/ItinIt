@@ -7,6 +7,7 @@ import { AddWay } from "./AddWay";
 import { DayGap } from "./DayGap";
 import { ZoneLine } from "./ZoneLine";
 import { AddWindow } from "../../adding/AddWindow";
+import { readTextScale } from "../../ui/hooks/useTextScale";
 import { useAnchor } from "../../ui/hooks/useAnchor";
 import { ParentCard } from "../cards/ParentCard";
 import { SeparatePlansCard } from "../separatePlans/SeparatePlansCard";
@@ -33,7 +34,7 @@ const wayHeight = 40;
 function plansUnder({ target, pointerType }: PointerEvent) {
   const gap =
     pointerType !== "touch" && (target as Element).closest<HTMLElement>(".ag-gap[data-separate-plans]");
-  return gap && gap.clientHeight >= wordsAndLine ? gap.dataset.separatePlans : undefined;
+  return gap && gap.clientHeight >= wordsAndLine * readTextScale() ? gap.dataset.separatePlans : undefined;
 }
 
 export const DayColumn = dayMemo(function DayColumn({
@@ -72,6 +73,7 @@ export const DayColumn = dayMemo(function DayColumn({
     zones,
     placement,
     cardMinimum,
+    textScale,
   } = agenda;
   const { day, from = 0, until = Infinity, regions, visible, windows: periods } = layout;
   const [aimedPlans, aimAt] = useState<string>();
@@ -82,7 +84,8 @@ export const DayColumn = dayMemo(function DayColumn({
     ? undefined
     : gaps.find(
         (gap) =>
-          ((gap.end - gap.start) / 60) * hourHeight >= wayHeight && !periods.some((w) => during(gap, w)),
+          ((gap.end - gap.start) / 60) * hourHeight >= wayHeight * textScale &&
+          !periods.some((w) => during(gap, w)),
       );
   const rows = [...visible, ...gaps].sort((a, b) => a.start - b.start);
   const current =

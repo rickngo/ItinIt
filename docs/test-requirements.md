@@ -12,7 +12,7 @@ What must always work, and the cheapest kind of test that can prove it. Rick app
 | Browser | Uses a real browser. Only for dragging, scrolling, size, position, the look, and what browsers do themselves | `tests/*.spec.ts` |
 | Lint | Reads the code and the styles without running them | `eslint.config.mjs`, `stylelint.config.mjs` |
 
-Every Monday, [Planted mistakes](../.github/workflows/mistakes.yml) changes the rules in `lib/model/` in small ways, one at a time, and lists the changes that no rule test notices. It fails when they notice less than 78%. GitHub runs it only once it is on `main`. Start it by hand on another branch, under Actions.
+Every Monday, [Planted mistakes](../.github/workflows/mistakes.yml) changes the rules in `lib/model/` and `lib/planning/` in small ways, one at a time, and lists the changes that no rule test notices. It fails when they notice less than 78%. GitHub runs it only once it is on `main`. Start it by hand on another branch, under Actions.
 
 Choose the first kind in this table that can prove the requirement. A simulated page has no layout, no scrolling and no real dragging, and its pop-up windows are stand-ins.
 
@@ -263,6 +263,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 14.6 | The same thing looks the same everywhere: the Booked mark, toggles, category colors, written times, toolbar icons and panel width. | Browser |
 | 14.7 | A new device starts in its own light or dark, and follows it until somebody chooses. | Page |
 | 14.8 | Every screen and window on desktop and phone follows WCAG 2.2, levels A and AA: contrast, names, headings and the size of what can be clicked. | Browser |
+| 14.9 | With larger text in the browser, hours get taller and days wider, and the hours and the menu names fit. | Browser |
 
 ## 15. The browser itself
 

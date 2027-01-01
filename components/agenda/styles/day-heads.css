@@ -75,7 +75,7 @@
 .ag-weekday {
   min-width: 0;
 }
-@container (width < 163px) {
+@container (width < 10.1875rem) {
   .planner .ag-day-head .ag-day-label {
     flex: 1;
   }
@@ -85,7 +85,7 @@
   color: var(--muted);
   font-size: 0.75rem;
 }
-@container (width < 163px) {
+@container (width < 10.1875rem) {
   .planner .ag-day-head .ag-weekday {
     flex: 1;
   }
@@ -107,7 +107,7 @@
 .planner .ag-day-head[data-working="true"] .ag-date {
   color: var(--action);
 }
-@container (width < 200px) {
+@container (width < 12.5rem) {
   .planner .ag-day-head .ag-date {
     min-width: 31px;
     height: 31px;
@@ -157,7 +157,7 @@ button.ag-place {
 .ag-board[data-phone="true"] .ag-place {
   display: flex;
 }
-@container (width < 163px) {
+@container (width < 10.1875rem) {
   .planner .ag-day-head .ag-place > span:not(:empty) ~ svg {
     display: none;
   }
@@ -316,7 +316,7 @@ button + .day-places .day-areas {
 .planner .ag-list .ag-place-detail {
   display: block;
 }
-@container (height >= 70px) and (width >= 159px) {
+@container (height >= 4.375rem) and (width >= 9.9375rem) {
   .planner .ag-event .ag-place-detail {
     display: block;
     white-space: nowrap;

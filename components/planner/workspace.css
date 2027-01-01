@@ -16,7 +16,7 @@
 @media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
   .planner[data-navigation="rail"] {
     grid-template-rows: auto minmax(0, 1fr);
-    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+    grid-template-columns: 4.5rem minmax(0, 1fr);
   }
 }
 

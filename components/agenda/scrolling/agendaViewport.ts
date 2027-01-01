@@ -17,6 +17,8 @@ export function panelCover(box: HTMLElement) {
 export function dayVisible(box: HTMLElement, header: HTMLElement) {
   const day = header.getBoundingClientRect();
   const { left } = box.getBoundingClientRect();
-  const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
-  return day.left >= left + gutter - 1 && day.right <= left + box.clientWidth - panelCover(box) + 1;
+  return day.left >= left + gutterWidth(box) - 1 && day.right <= left + box.clientWidth - panelCover(box) + 1;
 }
+
+export const gutterWidth = (box: HTMLElement) =>
+  box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;

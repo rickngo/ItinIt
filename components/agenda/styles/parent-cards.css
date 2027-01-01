@@ -124,7 +124,7 @@
 .ag-region-visit:has(:focus-visible) .ag-visit-focus {
   display: block;
 }
-@container (height < 36px) {
+@container (height < 2.25rem) {
   .ag-region-visit:hover .ag-visit-focus {
     display: block;
   }

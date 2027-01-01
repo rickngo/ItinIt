@@ -1,10 +1,15 @@
 import { sure } from "@/lib/sure";
+import { readTextScale } from "../../ui/hooks/useTextScale";
+import { gutterWidth } from "./agendaViewport";
 import { readableDays } from "../../planner/layout/workspaceLayout";
 
 const rowsShare = 0.4;
 
-export function sizeDays(box: HTMLElement, width: number) {
-  box.style.setProperty("--auto-days", String(readableDays(width)));
+/** In pixels at the normal text size, so larger text means less room. */
+export const roomForDays = (box: HTMLElement) => (box.clientWidth - gutterWidth(box)) / readTextScale();
+
+export function sizeDays(box: HTMLElement, room: number) {
+  box.style.setProperty("--auto-days", String(readableDays(room)));
 }
 
 /** Gives the pinned rows their heights. Answers how much is left for the hours. */

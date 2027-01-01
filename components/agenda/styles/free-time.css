@@ -236,7 +236,7 @@
 .ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
   left: calc(50% + 22px);
 }
-@container ag-gap (width < 150px) {
+@container ag-gap (width < 9.375rem) {
   .ag-board:not(.ag-list) .ag-gap .ag-add-gap > .ag-gap-choose,
   .ag-board:not(.ag-list) .ag-gap[data-tools="2"] .ag-add-gap > .ag-gap-choose {
     right: 2px;
@@ -245,7 +245,7 @@
     transform: translateY(-50%);
   }
 }
-@container ag-gap (width < 200px) {
+@container ag-gap (width < 12.5rem) {
   .ag-gap-choose > span {
     display: none;
   }

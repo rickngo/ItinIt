@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTextScale } from "../ui/hooks/useTextScale";
 import { agendaScale, separatePlansSpans } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
 import type { useAgendaDays } from "./useAgendaDays";
@@ -9,15 +10,16 @@ export function useDayLayout(
   { cut, dates, dayStart, firstHour, opening, timed, until }: ReturnType<typeof useAgendaDays>,
   available: number,
 ) {
+  const textScale = useTextScale();
   const hourHeight = {
-    Compact: 40,
-    Comfortable: 53,
-    Detailed: 86,
+    Compact: 40 * textScale,
+    Comfortable: 53 * textScale,
+    Detailed: 86 * textScale,
     "Fit day": available / Math.max(1, until - opening),
   }[settings.zoom];
   const { layoutDay, placement, cardMinimum } = useMemo(
-    () => agendaScale(hourHeight, dayStart),
-    [hourHeight, dayStart],
+    () => agendaScale(hourHeight, dayStart, textScale),
+    [hourHeight, dayStart, textScale],
   );
   const dayAgenda = useMemo(
     () =>
@@ -40,5 +42,5 @@ export function useDayLayout(
       : "var(--ag-day-min)";
   });
   const hours = Array.from({ length: Math.max(0, until - firstHour) }, (_, i) => firstHour + i);
-  return { cardMinimum, dayAgenda, hourHeight, hours, layoutDay, placement, widths };
+  return { cardMinimum, dayAgenda, hourHeight, hours, layoutDay, placement, textScale, widths };
 }

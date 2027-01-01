@@ -3,7 +3,7 @@ import { type RefObject, useEffectEvent, useLayoutEffect } from "react";
 import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaView } from "../agendaProps";
 import type { AgendaPlan } from "../useAgendaPlan";
-import { sizeDays, sizePinned } from "./agendaSizes";
+import { roomForDays, sizeDays, sizePinned } from "./agendaSizes";
 import { revealItem } from "./revealItem";
 import { useDayPosition } from "./useDayPosition";
 import { useHourPosition } from "./useHourPosition";
@@ -35,16 +35,17 @@ export function useAgendaScroll(
     const box = scrollRef.current;
     if (!box) return;
     const update = () => updateLimits(box);
-    let width = box.clientWidth;
+    let room = roomForDays(box);
     if (workspaceAgenda && !box.style.getPropertyValue("--auto-days")) {
-      if (width) sizeDays(box, width);
+      if (room > 0) sizeDays(box, room);
       alignDay(box);
     }
     const measure = () => {
       if (box.clientHeight && pinned.current) setAvailable(sizePinned(box, pinned.current));
-      if (box.clientWidth && box.clientWidth !== width) {
-        width = box.clientWidth;
-        if (workspaceAgenda) sizeDays(box, width);
+      const latest = roomForDays(box);
+      if (latest > 0 && latest !== room) {
+        room = latest;
+        if (workspaceAgenda) sizeDays(box, room);
         resized(box);
       }
       update();

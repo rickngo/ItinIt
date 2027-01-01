@@ -57,12 +57,12 @@
   pointer-events: auto;
 }
 .ag-separate-plans[data-side] {
-  --head: 36px;
+  --head: 2.25rem;
   --lift: calc(var(--head) + var(--rise));
   pointer-events: auto;
 }
 .ag-separate-plans[data-side="switch"] {
-  --head: 42px;
+  --head: 2.625rem;
 }
 
 .ag-separate-plans-edge {
@@ -228,7 +228,7 @@ button.ag-separate-plans-edge:hover {
 .ag-separate-plans-names:has(> :nth-child(3)) span + span {
   display: block;
 }
-@container (width < 220px) {
+@container (width < 13.75rem) {
   .ag-separate-plans-names button {
     flex: 1 0 auto;
   }

@@ -94,8 +94,19 @@ export default function Agenda({
 
 function Calendar({ options, view }: { options: AgendaOptions; view: AgendaView }) {
   const agenda = useCalendar(options, view);
-  const { dayAgenda, earlier, firstHour, hasFlexible, hourHeight, hours, list, opening, settings, widths } =
-    agenda;
+  const {
+    dayAgenda,
+    earlier,
+    firstHour,
+    hasFlexible,
+    hourHeight,
+    hours,
+    list,
+    opening,
+    settings,
+    textScale,
+    widths,
+  } = agenda;
   return (
     <AgendaBoard
       agenda={agenda}
@@ -119,7 +130,7 @@ function Calendar({ options, view }: { options: AgendaOptions; view: AgendaView 
         <div className="ag-gutter ag-axis">
           {!list &&
             hours.map((hour) => (
-              <div className="ag-tick" key={hour} data-skip={hourHeight < 15 && hour % 2 === 1}>
+              <div className="ag-tick" key={hour} data-skip={hourHeight < 15 * textScale && hour % 2 === 1}>
                 {formatTime(minuteTime(hour * 60)).replace(":00", "")}
                 {hour === 24 && <small> +1 day</small>}
               </div>

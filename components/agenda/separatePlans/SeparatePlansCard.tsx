@@ -12,23 +12,25 @@ import {
 } from "./SeparatePlansParts";
 import { SeparatePlansSwitch } from "./SeparatePlansSwitch";
 import { type SeparatePlansSpan, separatePlansEdge } from "../agendaLayout";
-import { panelCover } from "../scrolling/agendaViewport";
+import { gutterWidth, panelCover } from "../scrolling/agendaViewport";
 import type { AgendaState } from "../useAgenda";
 import { useLiftScroll } from "../dragging/useLiftScroll";
 import { type OpenSeparatePlans, showsOpen } from "./useSeparatePlans";
 import { useEscape, useListener } from "../../ui/hooks/useListener";
+import { readTextScale } from "../../ui/hooks/useTextScale";
 import { sure } from "@/lib/sure";
 
-const narrowestPlan = 130 + separatePlansEdge;
+const planWidth = (words: number) => words * readTextScale() + separatePlansEdge;
 
 function findRoom(column: HTMLElement, others: number): Pick<OpenSeparatePlans, "side" | "width"> {
   const box = sure(column.closest<HTMLElement>(".ag-scroll"));
   const day = column.getBoundingClientRect();
   const view = box.getBoundingClientRect();
-  const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
+  const gutter = gutterWidth(box);
   const right = view.left + box.clientWidth - panelCover(box) - day.right;
   const left = day.left - view.left - gutter;
-  const wanted = others * Math.max(narrowestPlan, Math.min(240 + separatePlansEdge, day.width));
+  const narrowestPlan = planWidth(130);
+  const wanted = others * Math.max(narrowestPlan, Math.min(planWidth(240), day.width));
   if (right >= wanted) return { side: "right", width: wanted };
   if (left >= wanted) return { side: "left", width: wanted };
   const most = Math.max(left, right);

@@ -7,6 +7,8 @@ export function watchSize(elements: Iterable<Element>, changed: () => void) {
   return () => observer.disconnect();
 }
 
+export const watchPage = (changed: () => void) => watchSize([document.documentElement], changed);
+
 export function useResize<T extends HTMLElement>(
   ref: RefObject<T | null>,
   measure: (element: T) => void,

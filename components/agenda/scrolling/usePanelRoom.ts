@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { firstOf } from "@/lib/sure";
-import { onPhone, timeGutter } from "../../planner/layout/workspaceLayout";
-import { dayHeaders, dayVisible, panelCover } from "./agendaViewport";
+import { onPhone } from "../../planner/layout/workspaceLayout";
+import { dayHeaders, dayVisible, gutterWidth, panelCover } from "./agendaViewport";
 
 /** Moves the day being edited out from under the open panel, and back once the panel closes. */
 export function usePanelRoom(
@@ -28,7 +28,7 @@ export function usePanelRoom(
       if (!header || dayVisible(box, header)) return;
       const before = box.scrollLeft;
       const start = (h: HTMLElement) => h.offsetLeft - firstOf(headers).offsetLeft;
-      const room = box.clientWidth - timeGutter - panelCover(box);
+      const room = box.clientWidth - gutterWidth(box) - panelCover(box);
       const target =
         start(header) < before
           ? header

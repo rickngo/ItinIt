@@ -26,6 +26,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 - **The trip opens on the itinerary,** with days side by side and time from top to bottom, so openings can be compared.
 - **Auto changes the number of days, not their width.** Big screens show more days instead of wider ones.
+- **The calendar grows with the browser’s text size.** Hours get taller and days wider, so Auto shows fewer of them. Otherwise names and times are cut off for those who need larger text most.
 - **The menu's place depends only on the window's width,** so opening a panel never moves it or the calendar.
 - **A stay that isn’t for everyone shows how many people it is for,** and their names open over it. Circles there took the room of the stay’s name. With Everyone chosen, a line also says who has no stay yet.
 - **The Stay row is divided by day,** with check-in and checkout marked, however many stays there are. No bar across several days.

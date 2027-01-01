@@ -2,12 +2,12 @@
 .ag-card-pin {
   display: contents;
 }
-@container (height >= 100px) {
+@container (height >= 6.25rem) {
   .ag-card-pin:has(+ :is(.ag-new-zone, .ag-landing-time)) {
     margin-bottom: 15px;
   }
 }
-@container (height >= 60px) {
+@container (height >= 3.75rem) {
   .ag-card-pin {
     display: flex;
     flex: none;
@@ -18,12 +18,12 @@
     top: calc(var(--ag-pinned-height, 0px) + 6px);
   }
 }
-@container (width < 130px) {
+@container (width < 8.125rem) {
   .ag-event:not(.ag-leg) .ag-card-pin:has(.avatar) {
     display: contents;
   }
 }
-@container (width < 130px) and (height < 100px) {
+@container (width < 8.125rem) and (height < 6.25rem) {
   .ag-leg .ag-card-pin:has(.avatar) {
     display: contents;
   }

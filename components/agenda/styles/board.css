@@ -5,10 +5,10 @@
   --ag-grid: var(--grid);
   --ag-ink: var(--ink);
   --ag-muted: var(--muted);
-  --ag-gutter: 68px;
-  --ag-day-min: 205px;
-  --ag-lane-min: 122px;
-  --ag-region-lane-min: 184px;
+  --ag-gutter: 4.25rem;
+  --ag-day-min: 12.8125rem;
+  --ag-lane-min: 7.625rem;
+  --ag-region-lane-min: 11.5rem;
   min-width: 0;
   overflow: hidden;
   color: var(--ag-ink);
@@ -19,7 +19,7 @@
   position: relative;
 }
 .calendar-wrap .ag-board {
-  --ag-gutter: var(--time-gutter);
+  --ag-gutter: 3.625rem;
 }
 .ag-board *,
 .ag-board *::before,
@@ -36,7 +36,7 @@
   cursor: grabbing;
 }
 .ag-board[data-phone="true"] {
-  --ag-gutter: 48px;
+  --ag-gutter: 3rem;
 }
 .ag-board [data-ag-item][data-lifted="true"] {
   opacity: 0.35;
@@ -55,7 +55,7 @@
   min-height: calc(100% + var(--ag-opening, 0px));
 }
 .calendar-wrap .ag-surface {
-  --ag-day-min: max(138px, (100cqw - var(--ag-gutter)) / var(--ag-days));
+  --ag-day-min: max(8.625rem, (100cqw - var(--ag-gutter)) / var(--ag-days));
 }
 .calendar-wrap [data-density="Auto"] .ag-surface {
   --ag-day-min: calc((100cqw - var(--ag-gutter)) / var(--auto-days, 5));
@@ -74,7 +74,7 @@
 }
 @media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
   .planner [data-overview="true"] .ag-surface {
-    --ag-lane-min: clamp(108px, var(--ag-day-min) / 2, 122px);
+    --ag-lane-min: clamp(6.75rem, var(--ag-day-min) / 2, 7.625rem);
   }
 }
 
@@ -236,7 +236,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-@container (width < 164px) {
+@container (width < 10.25rem) {
   .ag-today-clock span {
     display: none;
   }

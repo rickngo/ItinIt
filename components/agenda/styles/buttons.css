@@ -54,7 +54,7 @@
   background: transparent;
   color: var(--muted);
 }
-@container (width < 163px) {
+@container (width < 10.1875rem) {
   .planner .ag-day-head .ag-add {
     position: absolute;
     top: 5px;

@@ -284,11 +284,11 @@ export function endsLeg(span: Span) {
   return legSegment === "marker" || (date === item.date && timeMinutes(time) === end);
 }
 
-export function agendaScale(hourHeight: number, dayStart = 0) {
-  const minEvent = 19;
+export function agendaScale(hourHeight: number, dayStart = 0, textScale = 1) {
+  const minEvent = 19 * textScale;
   function cardMinimum(span: Span) {
-    if (span.endpoint) return span.newZone ? 70 : span.legSegment === "first" ? 58 : 49;
-    return span.newZone ? 49 : minEvent;
+    if (span.endpoint) return (span.newZone ? 70 : span.legSegment === "first" ? 58 : 49) * textScale;
+    return span.newZone ? 49 * textScale : minEvent;
   }
 
   function occupiedEnd(span: Span) {
