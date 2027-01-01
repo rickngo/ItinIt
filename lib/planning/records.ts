@@ -74,6 +74,10 @@ export function stable(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** In the order of the database, which goes by character and not by language. */
+export const sortById = <T extends { id: string }>(rows: T[]) =>
+  rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
 export function sameRecord(a: RecordRow, b: RecordRow) {
   return stable({ ...a, revision: 0 }) === stable({ ...b, revision: 0 });
 }

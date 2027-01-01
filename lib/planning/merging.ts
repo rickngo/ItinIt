@@ -13,7 +13,7 @@ import { tripDetailKeys } from "./clocks";
 import { joinModes } from "./joinModes";
 import { clockConflict, newOverlap, parentConflict, peopleConflict, reviewIsStale } from "./mergeConflicts";
 import { type Edits, onLatestClock, settleClock } from "./oneClock";
-import { changedRecords, sameRecord, stable } from "./records";
+import { changedRecords, sameRecord, sortById, stable } from "./records";
 
 export class EditConflict extends Error {
   constructor() {
@@ -47,7 +47,7 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
 export function foreseeEdit(base: Trip, next: Trip, latest: Trip, reviewed?: string[]): Trip {
   const result = mergeEdit(base, next, latest, reviewed);
   // The database returns these by ID. Use its order now, so that nothing moves when the reply arrives.
-  for (const key of orderedById) result[key].sort((a, b) => a.id.localeCompare(b.id));
+  for (const key of orderedById) sortById<RecordRow>(result[key]);
   return result;
 }
 

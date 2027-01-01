@@ -4,6 +4,7 @@ import {
   collections,
   ideaPeople,
   isTimed,
+  type RecordRow,
   timedPlans,
   timeOverlaps,
   travelClock,
@@ -11,7 +12,7 @@ import {
 } from "../model";
 import { visitsInSeparatePlans } from "./attendance";
 import type { Edits } from "./oneClock";
-import { stable, timedLists } from "./records";
+import { sortById, stable, timedLists } from "./records";
 
 const differs = (a: Trip, b: Trip, key: keyof Trip) => stable(a[key]) !== stable(b[key]);
 const onCalendar = [...timedLists, "transport"] as const;
@@ -29,9 +30,7 @@ export function reviewIsStale({ base, latest }: Edits, reviewed: string[]) {
     for (const visit of trip.visits) if (visit.parentId && ids.has(visit.parentId)) needed.add(visit.id);
     for (const { id, placement } of trip.dayIdeas)
       if (placement.kind === "parent" && ids.has(placement.parentId)) needed.add(id);
-    return collections.map((key) =>
-      trip[key].filter((row) => needed.has(row.id)).sort((a, b) => a.id.localeCompare(b.id)),
-    );
+    return collections.map((key) => sortById((trip[key] as RecordRow[]).filter((row) => needed.has(row.id))));
   };
   return ids.size > 0 && stable(snapshot(base)) !== stable(snapshot(latest));
 }
@@ -82,17 +81,22 @@ export function clockConflict({ base, next, latest }: Edits) {
   );
 }
 
+/** Moving a parent activity moves the visits inside it, and removing it also concerns its possible stops. */
+function insideParent(trip: Trip, id: string, stops: boolean) {
+  const visits: RecordRow[] = trip.visits.filter((visit) => visit.parentId === id);
+  const ideas = trip.dayIdeas.filter(
+    ({ placement }) => placement.kind === "parent" && placement.parentId === id,
+  );
+  return stable(sortById([...visits, ...(stops ? ideas : [])]).map((row) => [row.id, row.revision]));
+}
+
 export function parentConflict({ base, next, latest }: Edits) {
   return base.visits.some((parent) => {
     if (!parent.holds) return false;
     const now = next.visits.find((visit) => visit.id === parent.id);
     if (now?.holds && now.time.start.instant === parent.time.start.instant) return false;
-    const inside = (trip: Trip) =>
-      trip.visits
-        .filter((visit) => visit.parentId === parent.id)
-        .map((visit) => [visit.id, visit.revision])
-        .sort();
-    return stable(inside(base)) !== stable(inside(latest));
+    const gone = !now?.holds;
+    return insideParent(base, parent.id, gone) !== insideParent(latest, parent.id, gone);
   });
 }
 

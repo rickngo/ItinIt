@@ -60,6 +60,14 @@ test("a change holds nothing that stayed the same", () => {
   expect(change.details).toEqual({});
   expect(Object.keys(change.records)).toEqual(["visits"]);
   expect(change.records.visits!.saved.map((row) => row.id)).toEqual([coffee.id]);
+  expect(change.records.visits!.removed).toEqual([]);
+});
+
+test("news names what is gone, and nothing else", () => {
+  const next = deleteEntry(sampleTrip, coffee.id);
+  const news = newsBetween(sampleTrip, next);
+  expect(news.changed).toEqual([coffee.id]);
+  expect(withNews(sampleTrip, news)).toEqual(next);
 });
 
 test("news between two versions has a record whose revision alone changed", () => {

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { type Collection, collections, type RecordRow, type Trip } from "../model";
 import { id, tripSchema } from "../model/schema";
 import { tripDetailKeys } from "./clocks";
-import { changedRecords, stable } from "./records";
+import { changedRecords, sortById, stable } from "./records";
 import type { Edit } from "./ownEdits";
 
 /** What an edit changes, for a database that already has the trip it started from. */
@@ -73,7 +73,7 @@ export function withNews(trip: Trip, { changed, news }: Omit<TripNews, "since">)
     });
     const list = [...kept, ...fresh.values()];
     const byId = orderedById.some((name) => name === key);
-    return [key, byId ? list.sort((a, b) => a.id.localeCompare(b.id)) : list] as const;
+    return [key, byId ? sortById(list) : list] as const;
   });
   return { ...news, ...Object.fromEntries(lists) };
 }
