@@ -15,6 +15,7 @@ import { joinModes } from "./joinModes";
 import { clockConflict, newOverlap, parentConflict, peopleConflict, reviewIsStale } from "./mergeConflicts";
 import { type Edits, onLatestClock, settleClock } from "./oneClock";
 import { changedRecords, sameRecord, sortById, stable } from "./records";
+import { sure } from "../sure";
 
 export class EditConflict extends Error {
   constructor() {
@@ -35,7 +36,7 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
       const index = rows.findIndex((row) => row.id === id);
       if (index < 0) {
         if (mine) rows.push(structuredClone(mine));
-      } else if (mine) rows[index] = { ...structuredClone(mine), revision: rows[index]!.revision };
+      } else if (mine) rows[index] = { ...structuredClone(mine), revision: sure(rows[index]).revision };
       else rows.splice(index, 1);
     }
   }

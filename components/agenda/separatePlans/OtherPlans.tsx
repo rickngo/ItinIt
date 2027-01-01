@@ -9,6 +9,7 @@ import { daySpans, during, isParent, isVisit, type SeparatePlansSpan } from "../
 import { readOnlyPlan } from "../readOnlyPlan";
 import type { AgendaState } from "../useAgenda";
 import { pathItems } from "./useSeparatePlans";
+import { sure } from "@/lib/sure";
 
 export function OtherPlans({
   agenda,
@@ -58,7 +59,12 @@ export function OtherPlans({
                 const key = row.item.id + (row.legSegment ?? "");
                 if (isParent(row))
                   return (
-                    <ParentCard key={key} agenda={reading} span={row} layout={regions.get(row.item.id)!} />
+                    <ParentCard
+                      key={key}
+                      agenda={reading}
+                      span={row}
+                      layout={sure(regions.get(row.item.id))}
+                    />
                   );
                 return isVisit(row) && <VisitCard key={key} agenda={reading} span={row} />;
               })}

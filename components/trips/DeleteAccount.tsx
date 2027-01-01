@@ -3,6 +3,7 @@ import { type Account, deleteAccount, type ListedTrip } from "@/lib/cloud";
 import { eraseDevice } from "@/lib/storage";
 import { Dialog } from "../ui/windows/Dialog";
 import { useTask } from "../ui/hooks/useTask";
+import { firstOf } from "@/lib/sure";
 
 export function DeleteAccount({
   account,
@@ -22,7 +23,7 @@ export function DeleteAccount({
   const alone = owned.filter((t) => !t.friends.length);
   const [chosen, choose] = useState<Record<string, string>>({});
   const heir = ({ trip, friends }: (typeof owned)[number]) =>
-    (friends.find((f) => f.id === chosen[trip.id]) ?? friends[0]!).id;
+    (friends.find((f) => f.id === chosen[trip.id]) ?? firstOf(friends)).id;
   const { busy, error, run } = useTask();
   const remove = () =>
     run(async () => {

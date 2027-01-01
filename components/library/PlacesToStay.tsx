@@ -16,6 +16,7 @@ import type { PlaceFillTarget } from "./areaPrompt";
 import { placeToStayFacets, placeToStayFits } from "./placeToStayFilters";
 import { placeToStayOrders, type PlaceToStayRow, sortPlacesToStay, staysAt } from "./placeToStayRows";
 import { type LibraryMemory, useLibraryView } from "./libraryMemory";
+import { sure } from "@/lib/sure";
 
 const nothing = new Set<string>();
 const none: string[] = [];
@@ -86,7 +87,7 @@ export function PlacesToStay({
   for (const row of rows) {
     const key = grouped ? regionKey(row.a.region) : "";
     if (!groups.has(key)) groups.set(key, { label: row.regionName || "Unassigned", rows: [] });
-    groups.get(key)!.rows.push(row);
+    sure(groups.get(key)).rows.push(row);
   }
   const ordered = [...groups].sort(([x, a], [y, b]) => (!x ? 1 : !y ? -1 : compare(a.label, b.label)));
   return (

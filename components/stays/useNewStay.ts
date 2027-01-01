@@ -6,6 +6,7 @@ import { type ActivityDetails, draftDetails } from "../library/activityDetails";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 import { blankItem } from "../ui/items";
 import type { StayPlan } from "./stayPlan";
+import { firstOf, sure } from "@/lib/sure";
 
 export function useNewStay(editor: VisitEditor, changed: () => void) {
   const { base: trip, initial, travelerId, stayCandidates } = editor;
@@ -21,7 +22,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     if (editor.stay) return editor.stay.plan;
     const placeToStay = { ...blankItem(null, null, "stay"), title: initial.title };
     const first = stayCandidates?.[0] ?? initial.activityId;
-    const checkIn = initial.date!;
+    const checkIn = sure(initial.date);
     const checkOut = initial.endDate ?? addDays(checkIn, 1);
     const stay: Stay = {
       ...newRow(trip, initial.id),
@@ -74,7 +75,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
   }
   const canAutoQuote = (current: Stay) =>
     current.options.length === 1 &&
-    (!current.options[0]!.quote || prefilled.has(current.options[0]!.activityId));
+    (!firstOf(current.options).quote || prefilled.has(firstOf(current.options).activityId));
   function pick(id: string) {
     const autoQuote = canAutoQuote(plan.stay);
     if (autoQuote) setPrefilled(savedQuote(id, plan.stay) ? new Set([id]) : new Set());
@@ -134,7 +135,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     plan: { ...plan, stay },
     several,
     placesToStay,
-    night: nightInfo(trip, initial.date!, people[0]),
+    night: nightInfo(trip, sure(initial.date), people[0]),
     save,
     newDetails,
     name: unsaved ? unsaved.title : placesToStay.find((placeToStay) => placeToStay.id === activityId)?.name,
@@ -145,11 +146,13 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     pick,
     rename,
     settle: () => {
-      if (called.length === 1) pick(called[0]!.id);
+      if (called.length === 1) pick(firstOf(called).id);
     },
     settled: (): StayPlan => {
       const now = { ...plan, stay };
-      return called.length === 1 ? { stay: at(now, called[0]!.id, canAutoQuote(now.stay)), added: [] } : now;
+      return called.length === 1
+        ? { stay: at(now, firstOf(called).id, canAutoQuote(now.stay)), added: [] }
+        : now;
     },
   };
 }

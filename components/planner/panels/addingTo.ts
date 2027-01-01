@@ -9,6 +9,7 @@ import type { PlannerTab } from "../usePage";
 import type { panelOpeners } from "./panelOpeners";
 import type { usePanelFocus } from "./usePanelFocus";
 import type { useVisitPanels, VisitEditor } from "./useVisitPanels";
+import { firstOf, sure } from "@/lib/sure";
 
 export function addingTo({
   trip,
@@ -107,7 +108,7 @@ export function addingTo({
   ): VisitEditor => ({
     ...editor,
     dirty: entered,
-    initial: { ...editor.initial, date: legs[0]!.start.date || editor.initial.date },
+    initial: { ...editor.initial, date: firstOf(legs).start.date || editor.initial.date },
     transport: { legs, open: window },
   });
   async function extend(stay: Stay, base: Trip, day: string): Promise<void> {
@@ -126,7 +127,7 @@ export function addingTo({
   return {
     adding,
     addingStay: (editor: VisitEditor) => ({
-      extend: (stay: Stay) => void extend(stay, editor.base, editor.initial.date!),
+      extend: (stay: Stay) => void extend(stay, editor.base, sure(editor.initial.date)),
       save: (stay: StartedStay) =>
         void send(stayEditor(editor, stay), "stay", (kept) => saveNewStay(kept, stay.plan)),
       openDetails: (stay: StartedStay) => openDraft(stayEditor(editor, stay)),

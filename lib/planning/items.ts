@@ -28,6 +28,7 @@ import { finishTravelEdit, moveRange } from "./clocks";
 import { emptyParent, moveInside } from "./parents";
 import { activityFields, removePlacement, savedKind } from "./records";
 import { saveStay } from "./stays";
+import { sure } from "../sure";
 
 type Timed = ItemDraft & { date: string; time: string };
 type Before = { visit?: TimedVisit; item?: VisitItem };
@@ -172,7 +173,7 @@ function visitBookings(
   return bookings.map((booking) => {
     const previous = before(booking.activityId);
     const ticketTime =
-      booking.ticketTime ?? structuredClone(previous?.ticketTime ?? (previous ? visit!.time : time));
+      booking.ticketTime ?? structuredClone(previous?.ticketTime ?? (previous ? sure(visit).time : time));
     return { ...booking, ticketTime };
   });
 }

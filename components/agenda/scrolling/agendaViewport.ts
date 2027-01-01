@@ -1,8 +1,9 @@
+import { firstOf } from "@/lib/sure";
 export const dayHeaders = (box: Element) => Array.from(box.querySelectorAll<HTMLElement>("[data-ag-header]"));
 
 export function nearestDay(box: HTMLElement) {
   const headers = dayHeaders(box);
-  const distance = (h: HTMLElement) => Math.abs(h.offsetLeft - headers[0]!.offsetLeft - box.scrollLeft);
+  const distance = (h: HTMLElement) => Math.abs(h.offsetLeft - firstOf(headers).offsetLeft - box.scrollLeft);
   return headers.length
     ? headers.reduce((a, b) => (distance(b) < distance(a) ? b : a)).dataset.agHeader
     : undefined;

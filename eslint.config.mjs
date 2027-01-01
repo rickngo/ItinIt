@@ -171,7 +171,7 @@ export default defineConfig([
   {
     // Only the app's own files: following imports into the test database's build overflows the parser.
     files: ["app/**", "components/**", "lib/**"],
-    rules: { "import/no-cycle": "error" },
+    rules: { "import/no-cycle": "error", "@typescript-eslint/no-non-null-assertion": "error" },
   },
   {
     files: ["**/*.{ts,tsx,js,mjs}"],
@@ -183,6 +183,17 @@ export default defineConfig([
     rules: {
       complexity: ["error", 40],
       "max-lines-per-function": ["error", { max: 250, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    // React Compiler reads only components and hooks.
+    files: ["app/**/*.ts", "components/**/*.ts"],
+    ignores: ["**/use[A-Z]*"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["**/attempt"], message: "Here, use try, catch and finally." }] },
+      ],
     },
   },
   {

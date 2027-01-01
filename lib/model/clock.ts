@@ -10,6 +10,7 @@ import {
   instantOf,
   localEndpoint,
 } from "./time";
+import { sure } from "../sure";
 
 export type ZoneChange = {
   leg: string;
@@ -32,14 +33,14 @@ type Ride = Pick<ZoneChange, "leg" | "from" | "zone" | "flight"> & {
 type Departure = { leg: string; zone: string; date: string; timed: boolean; instant: string };
 
 function rideOf(trip: Trip, link: Leg, counts: boolean): Ride {
-  const { id, time, pending } = link;
+  const { id } = link;
   const flight = modeOf(trip, link).type === "Flight";
   const ride = { leg: id, counts, assumed: !!link.zoneAssumed, flight };
-  if (!pending) {
-    const { start, end } = time!;
+  if (link.time) {
+    const { start, end } = link.time;
     return { ...ride, from: start.zone, zone: end.zone, departure: start.instant, arrival: end.instant };
   }
-  const { date, arrivalDate, departureZone, arrivalZone } = pending;
+  const { date, arrivalDate, departureZone, arrivalZone } = link.pending;
   return { ...ride, from: departureZone, zone: arrivalZone, date, arrivalDate };
 }
 
@@ -139,7 +140,7 @@ export function zoneForClock(
   chosen?: string,
 ): string {
   for (let i = changes.length - 1; i >= 0; i--) {
-    const change = changes[i]!;
+    const change = sure(changes[i]);
     const { zone, instant } = change;
     if (Date.parse(instantAt(date, time, zone)) < Date.parse(instant)) continue;
     if (chosen === zone || !landsEarlier(change)) return zone;
@@ -184,8 +185,9 @@ export function inZone(range: TimeRange, zone: string): TimeRange {
 
 export function clocksDiffer(instant: string, a: string, b: string) {
   if (a === b) return false;
-  const [one, other] = [a, b].map((zone) => localEndpoint({ instant, zone }));
-  return one!.date !== other!.date || one!.time !== other!.time;
+  const one = localEndpoint({ instant, zone: a });
+  const other = localEndpoint({ instant, zone: b });
+  return one.date !== other.date || one.time !== other.time;
 }
 
 export function bookingZoneKept(
@@ -197,7 +199,7 @@ export function bookingZoneKept(
 
 export function fixedByBooking(visit: TimedVisit) {
   return visit.bookings.some(
-    (b) => bookingZoneKept(visit, b) && !differentTicketTime(b.ticketTime!, visit.time),
+    (b) => bookingZoneKept(visit, b) && !differentTicketTime(sure(b.ticketTime), visit.time),
   );
 }
 

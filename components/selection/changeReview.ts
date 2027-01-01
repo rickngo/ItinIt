@@ -6,14 +6,14 @@ import {
   formatDate,
   type AgendaItem,
   transportLeg,
-  type TimedPlan,
   timedPlans,
   travelerNames,
   type Trip,
 } from "@/lib/model";
 import { coverage, dateRange } from "@/lib/stays";
 import { commitmentName, visitTime } from "@/lib/editQuestions";
-import { changedRecords, stable } from "@/lib/planning";
+import { changedRecords } from "@/lib/planning";
+import { sure } from "@/lib/sure";
 
 function when(item: AgendaItem) {
   if (isTimed(item)) return visitTime(item);
@@ -23,11 +23,6 @@ function when(item: AgendaItem) {
 }
 const people = (item: AgendaItem) => item.attendeeIds ?? [];
 const pathOf = (item: AgendaItem) => (item.kind === "visit" ? item.pathId : undefined);
-
-function changedPlans(before: TimedPlan[], after: TimedPlan[]) {
-  const [old, now] = [before, after].map((plans) => new Map(plans.map((p) => [p.id, stable(p)])));
-  return [...new Set([...old!.keys(), ...now!.keys()])].filter((id) => old!.get(id) !== now!.get(id));
-}
 
 type Review = {
   base: Trip;
@@ -39,14 +34,15 @@ type Review = {
 };
 
 function reviewOf(base: Trip, next: Trip, labels?: Map<string, string>): Review {
-  const [before, after] = [base, next].map((trip) => byId(agendaItems(trip)));
+  const before = byId(agendaItems(base));
+  const after = byId(agendaItems(next));
   const changed = new Set([
-    ...changedPlans(timedPlans(base), timedPlans(next)),
+    ...changedRecords(timedPlans(base), timedPlans(next)),
     ...changedRecords(base.dayIdeas, next.dayIdeas),
     ...changedRecords(base.stays, next.stays),
   ]);
-  for (const [id, item] of before!) {
-    const other = after!.get(id);
+  for (const [id, item] of before) {
+    const other = after.get(id);
     if (
       other &&
       (item.date !== other.date ||
@@ -55,7 +51,7 @@ function reviewOf(base: Trip, next: Trip, labels?: Map<string, string>): Review 
     )
       changed.add(id);
   }
-  return { base, next, before: before!, after: after!, changed, labels };
+  return { base, next, before, after, changed, labels };
 }
 
 function separatePlansRows({ base, next }: Review) {
@@ -75,7 +71,7 @@ function separatePlansRows({ base, next }: Review) {
 function itemRow({ base, next, before, after, labels }: Review, id: string) {
   const old = before.get(id);
   const planned = after.get(id);
-  const item = planned ?? old!;
+  const item = planned ?? sure(old);
   const guests = people(item).length
     ? travelerNames(planned ? next : base, people(item), undefined, labels)
     : "";
@@ -93,7 +89,7 @@ function overlapRows({ after, changed }: Review) {
     if (!planned || !("conflictIds" in planned)) continue;
     for (const other of planned.conflictIds) {
       const key = JSON.stringify([other, id].sort());
-      const conflict = after.get(other)!;
+      const conflict = sure(after.get(other));
       if (!pairs.has(key))
         pairs.set(
           key,
@@ -113,7 +109,7 @@ function bookingRows({ base, next, before, after }: Review, id: string) {
   const reserved = (activityId: string | undefined, ticket = plan?.time) =>
     ticket
       ? periodLabel(ticket, true)
-      : dateRange(stay!.bookings.find((b) => b.activityId === activityId)?.reserved ?? stay!);
+      : dateRange(sure(stay).bookings.find((b) => b.activityId === activityId)?.reserved ?? sure(stay));
   return (plan?.bookings ?? stay?.bookings ?? []).map((booking) => {
     const { activityId, reference } = booking;
     const kept = target?.bookings.some((b) => b.activityId === activityId && b.reference === reference);
@@ -151,7 +147,7 @@ function connectionRows({ base, next, changed }: Review) {
     if (!legs.some((leg) => changed.has(leg.id))) continue;
     const rides = transport.legs.map((leg) => transportLeg(next, leg));
     rides.slice(1).forEach((to, i) => {
-      const from = rides[i]!;
+      const from = sure(rides[i]);
       if (!from.arrival || !to.departure) return;
       const wait = Date.parse(to.departure.instant) - Date.parse(from.arrival.instant);
       rows.push(from.label + " to " + to.label + " · " + Math.round(wait / 60000) + " min between legs");

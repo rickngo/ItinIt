@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import { ListFilter } from "lucide-react";
 import { ViewMenu } from "./ViewMenu";
+import { sure } from "@/lib/sure";
 
 export type FacetList = {
   key: string;
@@ -24,7 +25,7 @@ function FilterPanes({ facets, clear }: Filters) {
     if (to === undefined) return;
     e.preventDefault();
     const next = (to + facets.length) % facets.length;
-    pick(facets[next]!.key);
+    pick(sure(facets[next]).key);
     e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[next]?.focus();
   }
   return (

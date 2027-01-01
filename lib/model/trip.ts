@@ -1,4 +1,5 @@
 import { type Stay, type Trip, TRIP_FORMAT } from "./schema";
+import { firstOf } from "../sure";
 
 export function newId(): string {
   return crypto.randomUUID();
@@ -7,7 +8,7 @@ export function newId(): string {
 /** The chosen place to stay, or the first one while they are still being compared. */
 export const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]));
 
-export const leadPlaceToStay = (s: Stay) => s.primaryActivityId ?? s.options[0]!.activityId;
+export const leadPlaceToStay = (s: Stay) => s.primaryActivityId ?? firstOf(s.options).activityId;
 
 export function stayStatus(s: Stay) {
   if (!s.primaryActivityId) return `Comparing · ${s.options.length} options`;

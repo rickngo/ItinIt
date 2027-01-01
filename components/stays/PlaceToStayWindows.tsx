@@ -11,6 +11,7 @@ import { DetailAction } from "../ui/windows/DetailLine";
 import { EditWindow } from "../ui/windows/EditWindow";
 import { blankItem } from "../ui/items";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
+import { sure } from "@/lib/sure";
 
 export function TimesWindow({
   details,
@@ -31,7 +32,7 @@ export function TimesWindow({
     const time = kind === "check-in" ? stay.arrival || hours.policyIn : stay.departure || hours.policyOut;
     if (draft.dirty) await draft.keep();
     shared.commit(true);
-    schedule!(kind, time);
+    sure(schedule)(kind, time);
   }
   return (
     <EditWindow
@@ -156,7 +157,7 @@ export function CompareWindow({
     const added = saved ? undefined : { ...blankItem(null, null, "stay"), title: name };
     return props.save(
       {
-        stay: compareWith(plan.stay, (saved ?? added)!.id, quoteFromPlace(saved, plan.stay)),
+        stay: compareWith(plan.stay, sure(saved ?? added).id, quoteFromPlace(saved, plan.stay)),
         added: added ? [...plan.added, added] : plan.added,
       },
       trip,

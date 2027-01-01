@@ -43,6 +43,7 @@ import { CompareWindow, StayNotesWindow, TimesWindow } from "./PlaceToStayWindow
 import { taxesLabel } from "./PriceFields";
 import type { StayPlan, StayWindowName, StayWindowProps } from "./stayPlan";
 import { BookingWindow, CancellationWindow, DatesWindow, GuestsWindow, PriceWindow } from "./StayWindows";
+import { firstOf, sure } from "@/lib/sure";
 
 export type StayLinesProps = {
   trip: Trip;
@@ -69,7 +70,7 @@ export function StayLines(props: StayLinesProps) {
   const { stay } = plan;
   const options = stay.options;
   const several = options.length > 1;
-  const one = several ? options.find((o) => o.activityId === props.placeToStay) : options[0]!;
+  const one = several ? options.find((o) => o.activityId === props.placeToStay) : firstOf(options);
   const whole = !several || !one;
   const details = one && props.detailsOf(one.activityId);
   const line = (name: StayWindowName) => ({
@@ -139,7 +140,7 @@ export function StayLines(props: StayLinesProps) {
         {props.children}
       </div>
       {several && one ? (
-        <DropPlaceToStay {...props} placeToStay={one.activityId} name={details!.values.title} />
+        <DropPlaceToStay {...props} placeToStay={one.activityId} name={sure(details).values.title} />
       ) : (
         props.remove && <RemoveLine words="Remove from itinerary" disabled={disabled} remove={props.remove} />
       )}
@@ -267,7 +268,7 @@ type FormProps = Pick<StayWindowProps, "trip" | "plan" | "unsaved" | "save" | "c
 type PlaceToStayLineProps = StayLinesProps & { placeToStay: string; form: FormProps };
 
 function BookingLine({ plan: { stay }, placeToStay, form, window, disabled }: PlaceToStayLineProps) {
-  const { link } = stay.options.find((o) => o.activityId === placeToStay)!;
+  const { link } = sure(stay.options.find((o) => o.activityId === placeToStay));
   const booking = stay.bookings.find((b) => b.activityId === placeToStay);
   const reserved = differentStayDates(stay, placeToStay);
   return (
@@ -301,7 +302,7 @@ function BookingLine({ plan: { stay }, placeToStay, form, window, disabled }: Pl
 }
 
 function PriceLine({ plan: { stay }, placeToStay, form, window, disabled }: PlaceToStayLineProps) {
-  const { quote } = stay.options.find((o) => o.activityId === placeToStay)!;
+  const { quote } = sure(stay.options.find((o) => o.activityId === placeToStay));
   const price = quote && quoteAmounts(quote, stay);
   return (
     <DetailLine
@@ -327,7 +328,7 @@ function CancellationLine({
   window,
   disabled,
 }: PlaceToStayLineProps & { details: ActivityDetails }) {
-  const { deadline } = stay.options.find((o) => o.activityId === placeToStay)!;
+  const { deadline } = sure(stay.options.find((o) => o.activityId === placeToStay));
   const policy = details.values.cancellationPolicy.trim();
   return (
     <DetailLine

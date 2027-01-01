@@ -12,6 +12,7 @@ import { useOpenWindow } from "../../ui/windows/DetailLine";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, useDraftSave, useFirstField } from "./DraftPanel";
+import { firstOf } from "@/lib/sure";
 
 export function NewTransportPanel({
   view,
@@ -31,7 +32,7 @@ export function NewTransportPanel({
   const window = useOpenWindow<TransportWindowName>(editor.transport?.open, () => setWrong(undefined));
   const form = useDraftSave({ panels, saves }, editor, "transport", window.name);
   const { busy } = form;
-  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : legs[0]!;
+  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : firstOf(legs);
   const name = one ? routeName(one) || "New transport" : transportName(legs);
   useFirstField();
 
@@ -65,13 +66,13 @@ export function NewTransportPanel({
         <NameHeading
           name={name}
           kind="transport"
-          subcategory={(one ?? legs[0]!).mode.type}
+          subcategory={(one ?? firstOf(legs)).mode.type}
           colors={colors}
           disabled={busy}
         />
       }
       state={form}
-      action={"Add to " + formatDate(legs[0]!.start.date, { weekday: "long" })}
+      action={"Add to " + formatDate(firstOf(legs).start.date, { weekday: "long" })}
       submit={submit}
     >
       <TransportLines

@@ -19,6 +19,7 @@ import { applyItem } from "./items";
 import { emptyParent, moveInside } from "./parents";
 import { dropQuickItems, rememberConfirmation, removePlacement } from "./records";
 import { preserveReservations } from "./stays";
+import { sure } from "../sure";
 
 export type Placement = {
   date: string;
@@ -131,7 +132,7 @@ export function startEntry(trip: Trip, id: string, time: string): Trip {
   if (item?.kind !== "visit") throw Error("This plan is no longer available.");
   if (!item.holds) return applyItem(trip, { ...item, time });
   const t = structuredClone(trip);
-  const visit = t.visits.find((v) => v.id === id)!;
+  const visit = sure(t.visits.find((v) => v.id === id));
   rememberConfirmation(visit);
   const zone = zoneForClock(travelClock(t), item.date, time, item.agendaZone);
   visit.time = makeRange(item.date, time, item.endTime, zone);
@@ -141,7 +142,7 @@ export function startEntry(trip: Trip, id: string, time: string): Trip {
 
 export function keepQuickItem(trip: Trip, activityId: string): Trip {
   const t = structuredClone(trip);
-  delete t.activities.find((a) => a.id === activityId)!.itineraryOnly;
+  delete sure(t.activities.find((a) => a.id === activityId)).itineraryOnly;
   return t;
 }
 

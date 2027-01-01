@@ -17,11 +17,12 @@ import type { AgendaState } from "../useAgenda";
 import { useLiftScroll } from "../dragging/useLiftScroll";
 import { type OpenSeparatePlans, showsOpen } from "./useSeparatePlans";
 import { useEscape, useListener } from "../../ui/hooks/useListener";
+import { sure } from "@/lib/sure";
 
 const narrowestPlan = 130 + separatePlansEdge;
 
 function findRoom(column: HTMLElement, others: number): Pick<OpenSeparatePlans, "side" | "width"> {
-  const box = column.closest<HTMLElement>(".ag-scroll")!;
+  const box = sure(column.closest<HTMLElement>(".ag-scroll"));
   const day = column.getBoundingClientRect();
   const view = box.getBoundingClientRect();
   const gutter = box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;
@@ -63,7 +64,8 @@ export function SeparatePlansCard({
   const card = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLDivElement>(null);
-  const open = showsOpen(opened, span);
+  const shown = showsOpen(opened, span) ? opened : undefined;
+  const open = !!shown;
   const { start: top, end } = shownHours(agenda, span);
   const height = ((end - top) / 60) * hourHeight;
   const drag = span.first ? dragProps(separatePlans) : {};
@@ -86,8 +88,8 @@ export function SeparatePlansCard({
     "document",
     "click",
     ({ target, clientX: x, clientY: y }) => {
-      if (card.current!.contains(target as Node)) return;
-      const { left, right, top, bottom } = card.current!.getBoundingClientRect();
+      if (sure(card.current).contains(target as Node)) return;
+      const { left, right, top, bottom } = sure(card.current).getBoundingClientRect();
       const onCard =
         (target as Element).closest(".ag-scroll") && x >= left && x <= right && y >= top && y <= bottom;
       if (!onCard) close(false);
@@ -97,7 +99,7 @@ export function SeparatePlansCard({
 
   function toggle() {
     if (open) return close(true);
-    const column = card.current!.closest<HTMLElement>(".ag-column")!;
+    const column = sure(sure(card.current).closest<HTMLElement>(".ag-column"));
     const place =
       settings.phone || onPublicGroup
         ? ({ side: "switch", width: 0 } as const)
@@ -107,7 +109,7 @@ export function SeparatePlansCard({
 
   const initialsThatFit = Math.floor((height - 24) / 21);
   const mark = <SeparatePlansMark agenda={agenda} span={span} initialsThatFit={initialsThatFit} />;
-  const side = open ? opened!.side : undefined;
+  const { side, width = 0 } = shown ?? {};
   return (
     <div
       ref={card}
@@ -125,7 +127,7 @@ export function SeparatePlansCard({
           height,
           "--rise": ((start - topMinute) / 60) * hourHeight + "px",
           "--share": 100 / separatePlans.paths.length + "%",
-          "--others": (open ? opened!.width : 0) + "px",
+          "--others": width + "px",
         } as CSSProperties
       }
     >
@@ -156,7 +158,7 @@ export function SeparatePlansCard({
               <SeparatePlansSwitch
                 agenda={agenda}
                 span={span}
-                onEdit={canEdit ? () => onEditSeparatePlans!(separatePlans.id) : undefined}
+                onEdit={canEdit ? () => sure(onEditSeparatePlans)(separatePlans.id) : undefined}
                 onClose={() => close(true)}
               />
             ) : canEdit ? (
@@ -164,7 +166,7 @@ export function SeparatePlansCard({
                 type="button"
                 aria-label="Edit separate plans"
                 data-hint="Edit separate plans"
-                onClick={() => onEditSeparatePlans!(separatePlans.id)}
+                onClick={() => sure(onEditSeparatePlans)(separatePlans.id)}
               >
                 {period}
               </button>

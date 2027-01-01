@@ -14,6 +14,7 @@ import { startDraftDrag } from "../agenda/agendaDrag";
 import { TransportItems } from "./TransportItems";
 import { TransportTable } from "./TransportTable";
 import { transportRow, type TransportRow, transportZones } from "./transportRows";
+import { firstOf } from "@/lib/sure";
 
 function TransportSummary({ rows }: { rows: TransportRow[] }) {
   const booked = rows.filter((row) => row.status === "Booked").length;
@@ -29,7 +30,7 @@ function TransportSummary({ rows }: { rows: TransportRow[] }) {
       </span>
       <span>
         <Clock3 size={16} aria-hidden="true" />
-        {zones.size === 1 ? zoneName([...zones][0]!) : "Local times"}
+        {zones.size === 1 ? zoneName(firstOf([...zones])) : "Local times"}
       </span>
     </div>
   );

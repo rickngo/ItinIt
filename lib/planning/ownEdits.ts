@@ -24,7 +24,7 @@ export const sentVersions = (edit: Edit) => [
   ...changedRows(edit).flatMap(({ after }) => (after ? [version(after)] : [])),
 ];
 
-const idsIn = (text: string) => [...text.matchAll(/"id":("[^"]+")/g)].map(([, id]) => id!);
+const idsIn = (text: string) => [...text.matchAll(/"id":("[^"]+")/g)].flatMap(([, id]) => id ?? []);
 
 /** Making the same edit twice gives new records other IDs, so those are left out. */
 export function editName(edit: Edit) {
@@ -42,12 +42,21 @@ export function editName(edit: Edit) {
   return added.reduce((name, id, i) => name.replaceAll(id, '"new ' + i + '"'), text);
 }
 
+const fieldsOf = (row: RecordRow) => new Map<string, unknown>(Object.entries(row));
+
 function onto(theirs: RecordRow, before: RecordRow, after: RecordRow): RecordRow {
-  const [from, to] = [before, after].map((row) => new Map<string, unknown>(Object.entries(row)));
-  const fields = new Set([...from!.keys(), ...to!.keys()]);
+  const from = fieldsOf(before);
+  const to = fieldsOf(after);
+  const fields = new Set([...from.keys(), ...to.keys()]);
   fields.delete("revision");
-  const mine = [...fields].filter((field) => stable(from!.get(field)) !== stable(to!.get(field)));
-  return { ...theirs, ...Object.fromEntries(mine.map((field) => [field, to!.get(field)])) };
+  const mine = [...fields].filter((field) => stable(from.get(field)) !== stable(to.get(field)));
+  return { ...theirs, ...Object.fromEntries(mine.map((field) => [field, to.get(field)])) };
+}
+
+/** In the place of the record with the same ID, or else at the end. */
+function put(rows: RecordRow[], row: RecordRow) {
+  const place = rows.findIndex(({ id }) => id === row.id);
+  rows.splice(place < 0 ? rows.length : place, 1, row);
 }
 
 /** Starts an edit from the traveler’s own earlier edits. Whatever others changed still counts as a conflict. */
@@ -59,19 +68,15 @@ export function afterOwnEdits(
   const edit = { base: structuredClone(base), next: structuredClone(next) };
   let followed = false;
   function follow(key: Collection, theirs: RecordRow) {
-    const [before, after] = [edit.base, edit.next].map((trip) => trip[key] as RecordRow[]);
-    const old = before!.findIndex((row) => row.id === theirs.id);
-    if (!sent.has(version(theirs)) || (old >= 0 && sameRecord(before![old]!, theirs))) return;
+    const before: RecordRow[] = edit.base[key];
+    const after: RecordRow[] = edit.next[key];
+    const old = before.find((row) => row.id === theirs.id);
+    if (!sent.has(version(theirs)) || (old && sameRecord(old, theirs))) return;
     followed = true;
-    const mine = after!.findIndex((row) => row.id === theirs.id);
-    if (mine >= 0)
-      after![mine] =
-        old >= 0
-          ? onto(theirs, before![old]!, after![mine]!)
-          : { ...after![mine]!, revision: theirs.revision };
-    else if (old < 0) after!.push(theirs);
-    if (old >= 0) before![old] = theirs;
-    else before!.push(theirs);
+    const mine = after.find((row) => row.id === theirs.id);
+    if (mine) put(after, old ? onto(theirs, old, mine) : { ...mine, revision: theirs.revision });
+    else if (!old) put(after, theirs);
+    put(before, theirs);
   }
   for (const key of tripDetailKeys) {
     if (base[key] === latest[key] || !sent.has(detailVersion(latest, key))) continue;

@@ -3,6 +3,7 @@ import { matchType } from "../../ui/marks/ExpandingNames";
 import { useAnchor } from "../../ui/hooks/useAnchor";
 import { staysOpenBehind } from "../../ui/windows/openWindows";
 import { useEscapeFirst, useOutsidePress } from "../../ui/hooks/useListener";
+import { sure } from "@/lib/sure";
 
 const edge = 12;
 const nameInset = 13;
@@ -35,7 +36,7 @@ export function useDayWindow(names: string[]) {
     const box = panel.current;
     const label = trigger.current;
     if (!open || !box || !label) return;
-    matchType(label, box.querySelector<HTMLElement>(".day-areas")!);
+    matchType(label, sure(box.querySelector<HTMLElement>(".day-areas")));
     box.showPopover();
     return () => box.hidePopover();
   }, [open]);
@@ -45,12 +46,12 @@ export function useDayWindow(names: string[]) {
     const label = trigger.current;
     if (!view || !box || !label) return;
     function place() {
-      const left = label!.getBoundingClientRect().left - nameInset;
+      const left = sure(label).getBoundingClientRect().left - nameInset;
       const page = document.documentElement.clientWidth - edge;
       const width = Math.min(340, page - edge);
-      box!.style.setProperty("--day-width", width + "px");
-      box!.style.setProperty("--day-room", Math.min(width, page - left) + "px");
-      box!.style.setProperty(
+      sure(box).style.setProperty("--day-width", width + "px");
+      sure(box).style.setProperty("--day-room", Math.min(width, page - left) + "px");
+      sure(box).style.setProperty(
         "--day-shift",
         (view === "agenda" ? Math.max(0, left + width - page) : 0) + "px",
       );

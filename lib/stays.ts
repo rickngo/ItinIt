@@ -20,6 +20,7 @@ import {
   type StayOption,
   type Trip,
 } from "./model";
+import { firstOf } from "./sure";
 
 export type Dates = Pick<Stay, "checkIn" | "checkOut">;
 export const datesOf = ({ checkIn, checkOut }: Dates) => ({ checkIn, checkOut });
@@ -103,7 +104,9 @@ export function everyonesNights(trip: Trip) {
     if (!stays.length && day === trip.endDate) return [];
     const without = day === trip.endDate ? [] : withoutStay(trip, day);
     const states = [...stays.map(stayStatus), ...without.map((group) => group.status)];
-    const status = leastSettled.flatMap((kind) => states.find((state) => state.startsWith(kind)) ?? [])[0]!;
+    const status = firstOf(
+      leastSettled.flatMap((kind) => states.find((state) => state.startsWith(kind)) ?? []),
+    );
     return [{ ...nightInfo(trip, day), day, stays, without, status }];
   });
 }

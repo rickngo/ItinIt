@@ -24,6 +24,7 @@ import { readOnlyPlan } from "../readOnlyPlan";
 import { showsOpen } from "../separatePlans/useSeparatePlans";
 import type { AgendaState } from "../useAgenda";
 import type { AgendaPlan } from "../useAgendaPlan";
+import { sure } from "@/lib/sure";
 
 const wordsAndLine = 24;
 const wayHeight = 40;
@@ -128,7 +129,7 @@ export const DayColumn = memo(function DayColumn({
     return (
       <Fragment key={key}>
         {active === row && nowLine}
-        {isParent(span) && <ParentCard agenda={shown} span={span} layout={regions.get(span.item.id)!} />}
+        {isParent(span) && <ParentCard agenda={shown} span={span} layout={sure(regions.get(span.item.id))} />}
         {isVisit(span) && <VisitCard agenda={shown} span={span} />}
         {isVisit(span) && span.newZone && (
           <ZoneLine name={span.newZone} top={list ? undefined : below(span)} labeled={list} />

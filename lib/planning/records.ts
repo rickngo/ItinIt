@@ -2,7 +2,6 @@ import {
   byId,
   type Category,
   type ItemDraft,
-  type RecordRow,
   type SavedActivity,
   type TimedLeg,
   type TimedVisit,
@@ -79,11 +78,11 @@ export function stable(value: unknown): string {
 export const sortById = <T extends { id: string }>(rows: T[]) =>
   rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-export function sameRecord(a: RecordRow, b: RecordRow) {
+export function sameRecord(a: object, b: object) {
   return stable({ ...a, revision: 0 }) === stable({ ...b, revision: 0 });
 }
 
-export function changedRecords<T extends RecordRow>(before: T[], after: T[]) {
+export function changedRecords<T extends { id: string }>(before: T[], after: T[]) {
   const prior = byId(before);
   const ids = new Set<string>();
   for (const r of after) {

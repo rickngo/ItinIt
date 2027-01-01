@@ -4,6 +4,7 @@ import { commitmentName } from "@/lib/editQuestions";
 import { applyItem, deleteEntry, deleteMode, saveMode, shareOutside } from "@/lib/planning";
 import type { VisitEditor } from "../panels/useVisitPanels";
 import type { EditContext } from "./editContext";
+import { lastOf } from "@/lib/sure";
 
 /** What the panel of an activity can do to the plan. */
 export function savedVisits({
@@ -32,7 +33,7 @@ export function savedVisits({
     const reveal = () => {
       open(null);
       if (occurrence) showOnAgenda(occurrence);
-      else shown?.(next.activities.at(-1)!.id);
+      else shown?.(lastOf(next.activities).id);
     };
     const saved = await commitEdit(next, base, {
       editor,

@@ -1,4 +1,5 @@
 import type { DragEvent } from "react";
+import { sure } from "@/lib/sure";
 
 export const separatePlansCard = (inside: Element, id: string) =>
   inside
@@ -29,7 +30,7 @@ export function copyCard(card: HTMLElement) {
     margin: "0",
   });
   if (!card.matches(".ag-separate-plans")) return copy;
-  for (const plan of card.parentElement!.querySelectorAll<HTMLElement>(
+  for (const plan of sure(card.parentElement).querySelectorAll<HTMLElement>(
     ":scope > :is(.ag-event, .ag-region)",
   )) {
     const at = plan.getBoundingClientRect();
@@ -50,7 +51,7 @@ export function showDragged(event: DragEvent, card: HTMLElement) {
   const { left, top } = card.getBoundingClientRect();
   const copy = copyCard(card);
   Object.assign(copy.style, { position: "fixed", inset: "0 auto auto -9999px" });
-  card.closest(".ag-board")!.append(copy);
+  sure(card.closest(".ag-board")).append(copy);
   event.dataTransfer.setDragImage(copy, event.clientX - left, event.clientY - top);
   window.addEventListener("drag", () => copy.remove(), { once: true });
 }

@@ -38,6 +38,7 @@ import { usePage } from "./usePage";
 import { usePlace } from "./usePlace";
 import { useTripColors } from "./useTripColors";
 import { useTripView } from "./useTripView";
+import { firstOf } from "@/lib/sure";
 
 const sectionNames = { agenda: "", activity: "Activities", stay: "Stays", transport: "Transport" };
 
@@ -58,7 +59,7 @@ export function usePlanner({ store, account, cloud, appearance }: PlannerProps) 
   const notices = useNotices(store.closed);
   const { report, setNotice, setResult } = notices;
   const [comparison, setComparison] = useState<HTMLDivElement | null>(null);
-  const cloudTrip = opened.find((c) => c.trip.id === place.trip) ?? opened[0]!;
+  const cloudTrip = opened.find((c) => c.trip.id === place.trip) ?? firstOf(opened);
   const trip = queue.shown(cloudTrip.trip);
   const historyKey = account.id + "/" + trip.id;
   const { dialogs, deferral, leave } = useDialogs(cloudTrip, historyKey, store);

@@ -2,6 +2,7 @@ import { periodLabel } from "@/lib/model";
 import type { VisitAction } from "@/lib/planning";
 import type { VisitsInside } from "./planChoices";
 import type { SeparatePlansFormState } from "./useSeparatePlansForm";
+import { sure } from "@/lib/sure";
 
 const actions = {
   fresh: "Start fresh",
@@ -78,7 +79,7 @@ export function VisitsOneByOne({ form: { change, draft, fill, label }, visits }:
             <small key={v.id}>
               {label(v.id)}
               {v.bookings.length > 0 && " · Booked"}
-              {crosses(v) && " · Crosses separate plans"} · {actions[draft.choices[v.id]!]}
+              {crosses(v) && " · Crosses separate plans"} · {actions[sure(draft.choices[v.id])]}
             </small>
           ))}
           <button className="activity-link" onClick={() => fill({ choices: {} })}>

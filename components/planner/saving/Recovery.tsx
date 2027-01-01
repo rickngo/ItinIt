@@ -11,46 +11,31 @@ import { changeReview } from "../../selection/changeReview";
 import { useScoped } from "../../ui/hooks/useScoped";
 import { focusIsLost } from "../pageFocus";
 import type { useVisitPanels } from "../panels/useVisitPanels";
-import { EarlierEditError } from "./useSaveQueue";
+import { type Direction, type History, noHistory, recorded, skipped, taken } from "./personalHistory";
+import { EarlierEditError } from "./saveQueue";
 import type { TripSaves } from "./useTripSaves";
 import { dialogInFront } from "../../ui/windows/openWindows";
 import { useListener } from "../../ui/hooks/useListener";
 
-type Direction = "Undo" | "Redo";
-type History = Record<Direction, PersonalEdit[]>;
 export function usePersonalHistory(key: string) {
   const [histories, setHistories] = useState<Record<string, History>>({});
   const latest = useRef(histories);
-  function update(change: (all: Record<string, History>) => Record<string, History>) {
-    latest.current = change(latest.current);
+  function change(next: (history: History) => History) {
+    latest.current = { ...latest.current, [key]: next(latest.current[key] ?? noHistory) };
     setHistories(latest.current);
   }
-  const history = histories[key] ?? { Undo: [], Redo: [] };
-  function record(step: PersonalEdit) {
-    update((all) => ({ ...all, [key]: { Undo: [...(all[key]?.Undo ?? []), step], Redo: [] } }));
+  /** Returns how to take it back when it isn't saved. */
+  function keep(changed: (history: History) => ReturnType<typeof taken>) {
+    const { history, revert } = changed(latest.current[key] ?? noHistory);
+    change(() => history);
+    return () => change(revert);
   }
-  function finish(direction: Direction, skip = false) {
-    const other = direction === "Undo" ? "Redo" : "Undo";
-    update((all) => {
-      const current = all[key]!;
-      const step = current[direction].at(-1)!;
-      return {
-        ...all,
-        [key]: {
-          ...current,
-          [direction]: current[direction].slice(0, -1),
-          [other]: skip
-            ? current[other]
-            : [...current[other], { before: step.after, after: step.before, label: step.label }],
-        },
-      };
-    });
-  }
-  function snapshot() {
-    const before = latest.current[key] ?? { Undo: [], Redo: [] };
-    return () => update((all) => ({ ...all, [key]: before }));
-  }
-  return { history, record, finish, snapshot };
+  return {
+    history: histories[key] ?? noHistory,
+    record: (edit: PersonalEdit) => keep((history) => recorded(history, edit)),
+    take: (direction: Direction) => keep((history) => taken(history, direction)),
+    skip: (direction: Direction) => change((history) => skipped(history, direction)),
+  };
 }
 
 /** What Undo and Redo can take back on this trip, and a step that waits for an answer. */
@@ -67,7 +52,7 @@ export function useRecovery({
   panels,
   persist,
   recall: {
-    history: { history, finish },
+    history: { history, take, skip },
     historyKey,
     decision: [decision, show],
   },
@@ -85,12 +70,11 @@ export function useRecovery({
   trip: Trip;
 }) {
   const [conflict, block] = useScoped<Direction | undefined>(historyKey, undefined);
-  async function save(next: Trip, notice: string, base: Trip, afterShown: () => void) {
+  async function save(next: Trip, notice: string, base: Trip, remember: () => () => void) {
     await persist(next, false, base, {
-      recovery: true,
       background: true,
+      remember,
       afterShown: () => {
-        afterShown();
         if (panels.active || (selected && !next.activities.some((a) => a.id === selected.id)))
           panels.switchTo();
       },
@@ -105,8 +89,9 @@ export function useRecovery({
     show(undefined);
     try {
       await save(next, notice, proposal.base, () => {
-        flushSync(() => finish(direction));
+        const revert = flushSync(() => take(direction));
         if (focusIsLost()) document.querySelector<HTMLButtonElement>(".recovery button:enabled")?.focus();
+        return revert;
       });
     } catch (e) {
       if (e instanceof EarlierEditError) return;
@@ -146,7 +131,7 @@ export function useRecovery({
     e.preventDefault();
     if (!e.repeat) perform(key === "y" || e.shiftKey ? "Redo" : "Undo");
   });
-  return { label, perform, commit, disabled, decision, show, conflict, block, finish };
+  return { label, perform, commit, disabled, decision, show, conflict, block, skip };
 }
 export type RecoveryState = ReturnType<typeof useRecovery>;
 
@@ -185,7 +170,7 @@ export function RecoveryButtons({ recovery, words = false }: { recovery: Recover
 }
 
 export function RecoveryDialogs({ recovery }: { recovery: RecoveryState }) {
-  const { label, commit, disabled, decision, show, conflict, block, finish } = recovery;
+  const { label, commit, disabled, decision, show, conflict, block, skip } = recovery;
   return (
     <>
       {decision && (
@@ -219,7 +204,7 @@ export function RecoveryDialogs({ recovery }: { recovery: RecoveryState }) {
             <footer>
               <button
                 onClick={() => {
-                  finish(conflict, true);
+                  skip(conflict);
                   block(undefined);
                 }}
               >

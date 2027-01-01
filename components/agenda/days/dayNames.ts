@@ -1,4 +1,5 @@
 import {
+  legDays,
   type AgendaItem,
   isPlacedActivity,
   type CalendarDay,
@@ -6,7 +7,6 @@ import {
   dayAt,
   instantAt,
   type Leg,
-  localEndpoint,
   type StayItem,
   type TravelClock,
   zoneForClock,
@@ -23,22 +23,15 @@ export function ridesOf(
   days: CalendarDay[],
   placeOf: (leg: Leg, end: "from" | "to") => string | undefined,
 ): Ride[] {
-  const endOf = (leg: Leg, end: "from" | "to"): End[] => {
-    const { time, pending } = leg;
-    const zoned = end === "from" ? time?.start : time?.end;
-    const date = end === "from" ? pending?.date : pending?.arrivalDate;
-    const zone = end === "from" ? pending?.departureZone : pending?.arrivalZone;
-    const instant = zoned?.instant ?? (date && zone ? instantAt(date, "00:00", zone) : undefined);
-    if (!instant) return [];
-    const local = zoned ? localEndpoint(zoned).date : date!;
-    return [{ place: placeOf(leg, end), day: dayAt(days, local, instant).day, at: Date.parse(instant) }];
+  const endOf = (leg: Leg, end: "from" | "to"): End => {
+    const { date, arrivalDate, departureZone, arrivalZone } = legDays(leg);
+    const [day, zone, time] =
+      end === "from" ? [date, departureZone, leg.time?.start] : [arrivalDate, arrivalZone, leg.time?.end];
+    const instant = time?.instant ?? instantAt(day, "00:00", zone);
+    return { place: placeOf(leg, end), day: dayAt(days, day, instant).day, at: Date.parse(instant) };
   };
   return legs
-    .flatMap((leg) => {
-      const [to] = endOf(leg, "to");
-      const [from] = endOf(leg, "from");
-      return to ? [{ from: from ?? { ...to, place: placeOf(leg, "from") }, to }] : [];
-    })
+    .map((leg) => ({ from: endOf(leg, "from"), to: endOf(leg, "to") }))
     .sort((a, b) => a.to.at - b.to.at);
 }
 

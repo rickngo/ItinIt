@@ -1,5 +1,6 @@
 import { nightInfo } from "@/lib/stays";
 import { addDays, formatDate, type Stay, type Trip, tripDays } from "@/lib/model";
+import { firstOf, lastOf } from "@/lib/sure";
 
 export function missingNights(trip: Trip, before: Stay, after: Stay) {
   const people = trip.travelers.length ? trip.travelers : [{ id: "", name: "" }];
@@ -24,8 +25,8 @@ export function missingNights(trip: Trip, before: Stay, after: Stay) {
     const days = key.split(",");
     const who = names.length === people.length && people.length > 1 ? "Everyone" : names.join(", ");
     const dates =
-      days.length > 2 && addDays(days[0]!, days.length - 1) === days.at(-1)
-        ? formatDate(days[0]!) + " – " + formatDate(days.at(-1)!)
+      days.length > 2 && addDays(firstOf(days), days.length - 1) === days.at(-1)
+        ? formatDate(firstOf(days)) + " – " + formatDate(lastOf(days))
         : days.map((day) => formatDate(day)).join(", ");
     return who ? who + " · " + dates : dates;
   });

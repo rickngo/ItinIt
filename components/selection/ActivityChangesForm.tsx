@@ -8,6 +8,7 @@ import { SubcategorySelect } from "../library/SubcategorySelect";
 import { Dialog } from "../ui/windows/Dialog";
 import { categoryNames } from "../ui/items";
 import { ConfirmChange, Lines } from "./ConfirmChange";
+import { firstOf } from "@/lib/sure";
 
 export type EditProps = {
   base: Trip;
@@ -33,7 +34,7 @@ export function ActivityChangesForm({ base, ids, busy, close, save, error }: Edi
   const region = entered.region ?? (others.every((other) => sameName(other, first)) ? first : "");
   const fields = region || !entered.subRegion ? entered : { ...entered, subRegion: undefined };
   const kinds = new Set(activities.map((a) => a.kind));
-  const kind = fields.category ?? (kinds.size === 1 ? activities[0]!.kind : undefined);
+  const kind = fields.category ?? (kinds.size === 1 ? firstOf(activities).kind : undefined);
   const general = activities.some((a) => fields.category && a.kind !== fields.category && a.subcategory);
   const next = edited(base, ids, fields);
   const valid = next && personalEdit(base, next, "Activities");

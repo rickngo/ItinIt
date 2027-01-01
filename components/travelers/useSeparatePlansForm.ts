@@ -20,6 +20,7 @@ import {
   type SeparatePlansDraft,
   type SeparatePlansStart,
 } from "./separatePlansDraft";
+import { sure } from "@/lib/sure";
 
 export type SeparatePlansFormProps = SeparatePlansStart & {
   selfId?: string;
@@ -79,7 +80,7 @@ export function useSeparatePlansForm(props: SeparatePlansFormProps) {
     people,
     mine: viewer.id === selfId,
     viewerName: labels.get(viewer.id) ?? viewer.name,
-    label: (id: string) => itemTitle(items.get(id)!),
+    label: (id: string) => itemTitle(sure(items.get(id))),
     names: (ids: string[]) => travelerNames({ ...trip, travelers: people }, ids, selfId),
     saving,
   };

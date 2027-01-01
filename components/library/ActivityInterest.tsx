@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import { type ActivityInterest, loadActivityInterests, setActivityInterest } from "@/lib/cloud";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../ui/attempt";
 import { joined, only, type Scope } from "@/lib/scope";
 import { message } from "../ui/message";
 import { hintDelayMs } from "../ui/windows/Hints";

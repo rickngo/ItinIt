@@ -1,5 +1,6 @@
 import { byId, applyTravelClock, travelClock, type TravelClock, type Trip, type RecordRow } from "../model";
 import { sameRecord, stable, timedLists } from "./records";
+import { sure } from "../sure";
 
 export type Edits = { base: Trip; next: Trip; latest: Trip };
 
@@ -37,7 +38,7 @@ export function onLatestClock(edits: Edits): Edits {
     for (const [i, row] of rows.entries()) {
       const old = original.get(row.id);
       if (!old) continue;
-      if (sameRecord(sent.get(row.id)!, moved.get(row.id)!)) rows[i] = structuredClone(old);
+      if (sameRecord(sure(sent.get(row.id)), sure(moved.get(row.id)))) rows[i] = structuredClone(old);
       else row.revision = old.revision;
     }
   }

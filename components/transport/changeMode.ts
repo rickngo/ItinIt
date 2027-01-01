@@ -1,6 +1,7 @@
 import type { Mode, Place, TimeRange, Trip } from "@/lib/model";
 import type { LegDraft } from "./transportDraft";
 import { airportZone, unknownAirport } from "./useAirportZones";
+import { firstOf } from "@/lib/sure";
 
 export function changeMode(
   l: LegDraft,
@@ -28,7 +29,7 @@ export function changeMode(
 
 export function zoneFrom(l: LegDraft, end: "from" | "to", { zones }: Place): LegDraft {
   if (zones.length !== 1) return l;
-  const zone = zones[0]!;
+  const zone = firstOf(zones);
   if (end === "to") return { ...l, end: { ...l.end, zone }, endChosen: true };
   return {
     ...l,

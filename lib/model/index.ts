@@ -100,6 +100,7 @@ export {
   modeOf,
   pendingArrival,
   routeLabel,
+  legDays,
   type TimedLeg,
   timedLegs,
   type TimedPlan,

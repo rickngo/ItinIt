@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { SavedActivity } from "@/lib/model";
 import { FieldProblem } from "../ui/windows/EditWindow";
 import { SuggestField } from "../ui/fields/SuggestField";
+import { sure } from "@/lib/sure";
 
 export function usePlacePick(
   free: SavedActivity[],
@@ -30,7 +31,7 @@ export function usePlacePick(
         }}
         onPick={(id) => {
           pick(id);
-          setName(free.find((place) => place.id === id)!.name);
+          setName(sure(free.find((place) => place.id === id)).name);
         }}
       />
     ),

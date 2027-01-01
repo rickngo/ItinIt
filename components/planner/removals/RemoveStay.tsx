@@ -5,6 +5,7 @@ import type { StayItem } from "@/lib/model";
 import { savedDetails } from "../../library/activityDetails";
 import { RemoveDialog } from "../../ui/windows/RemoveDialog";
 import type { Planner } from "../usePlanner";
+import { sure } from "@/lib/sure";
 
 export function RemoveStay({
   view: { trip },
@@ -20,9 +21,9 @@ export function RemoveStay({
   about?: string;
   close: () => void;
 }) {
-  const stay = trip.stays.find((s) => s.id === item.id)!;
+  const stay = sure(trip.stays.find((s) => s.id === item.id));
   const nameOf = (placeToStay: string) => {
-    const { activity, values } = savedDetails(trip, edits.find(placeToStay)!, edits);
+    const { activity, values } = savedDetails(trip, sure(edits.find(placeToStay)), edits);
     return values.title.trim() || activity.name;
   };
   return (

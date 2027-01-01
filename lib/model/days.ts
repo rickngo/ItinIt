@@ -1,6 +1,7 @@
 import { landsEarlier, type TravelClock, zoneAtInstant } from "./clock";
 import { addDays, timeMinutes } from "./dates";
 import { localEndpoint } from "./time";
+import { firstOf } from "../sure";
 
 /**
  * A day on the calendar. A flight that lands before it leaves gives a date a second time, in the zone it
@@ -23,7 +24,7 @@ export type CalendarDay = {
 const nightEnds = 5 * 60;
 
 export const dayIn = (date: string, zone?: string) => (zone ? date + "@" + zone : date);
-export const dateOf = (day: string) => day.split("@")[0]!;
+export const dateOf = (day: string) => firstOf(day.split("@"));
 export const zoneOf = (day: string) => day.split("@")[1];
 
 export const duringTrip = (trip: { startDate: string; endDate: string }, day: string) =>

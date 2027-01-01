@@ -38,16 +38,17 @@ export function placeLabel(item: Item) {
 function clockChangeLabel({ clock, clockChanges }: AgendaState, id: string) {
   const change = clockChanges.find((c) => c.leg === id && !c.departs);
   const before = change && zoneBefore(clock, change);
-  return change && before !== change.zone
-    ? `Clock changes from ${zoneName(before!)} to ${zoneName(change.zone)}`
+  return before && before !== change.zone
+    ? `Clock changes from ${zoneName(before)} to ${zoneName(change.zone)}`
     : "";
 }
 
 function legDetails({ item, legSegment, endpoint }: Span, narrow: boolean) {
   if (!legSegment || item.kind !== "leg") return;
   const { arrival, departure } = item;
-  const [from, to] = [departure, arrival].map((point) => localEndpoint(point));
-  const clocks = { from: formatTime(from!.time), to: formatTime(to!.time) };
+  const from = localEndpoint(departure);
+  const to = localEndpoint(arrival);
+  const clocks = { from: formatTime(from.time), to: formatTime(to.time) };
   const landing = endpoint === "arrival";
   return {
     route: routeLabel(item.route),
@@ -57,7 +58,7 @@ function legDetails({ item, legSegment, endpoint }: Span, narrow: boolean) {
     other: narrow ? "" : landing ? clocks.from + " →" : "→ " + clocks.to,
     end: landing ? clocks.to : "",
     duration: elapsedTime(departure, arrival),
-    differentClocks: departure.zone !== arrival.zone || from!.date !== to!.date,
+    differentClocks: departure.zone !== arrival.zone || from.date !== to.date,
   };
 }
 

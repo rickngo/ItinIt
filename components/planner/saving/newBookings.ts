@@ -2,6 +2,7 @@ import { transportFor, transportLeg, type Trip, agendaItems, dayOf } from "@/lib
 import { addFound } from "../../adding/paste/addFound";
 import type { Found } from "../../adding/paste/found";
 import type { AfterSaving } from "./afterSaving";
+import { firstOf } from "@/lib/sure";
 
 type Kept = {
   /** The paste isn't needed any more, because the trip shows it. */
@@ -26,7 +27,7 @@ export function newBookings({
       .sort((a, b) => a.checkIn.localeCompare(b.checkIn))[0];
     const legs = transportFor(next, travelerId)
       .filter(({ id }) => !old.has(id))
-      .map(({ id, legs }) => ({ transport: id, ...transportLeg(next, legs[0]!) }))
+      .map(({ id, legs }) => ({ transport: id, ...transportLeg(next, firstOf(legs)) }))
       .sort((a, b) => a.date.localeCompare(b.date));
     const leg = legs[0];
     if (tab === "transport" && leg) panelFocus.focusNext({ transport: leg.transport });

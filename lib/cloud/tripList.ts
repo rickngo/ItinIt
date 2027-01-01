@@ -16,6 +16,7 @@ import {
   unopenedTrip,
   withLatest,
 } from "./trips";
+import { firstOf } from "../sure";
 
 export type ClosedTrip = { id: string; title: string; reason: Closed };
 export type TripList = { trips: ListedTrip[]; closed: ClosedTrip[] };
@@ -51,7 +52,7 @@ const placeToOpen = () => askedPlace()?.trip ?? lastTrip();
 export const openingTrip = <T extends ListedTrip>(trips: T[]) =>
   [askedPlace()?.trip, lastTrip()].flatMap((id) => trips.filter((c) => c.trip.id === id))[0] ??
   trips.find((c) => c.access.prompt || c.automatic) ??
-  trips[0]!;
+  firstOf(trips);
 
 async function ask({ trips, closed }: TripList, { only, open }: TripRequest): Promise<TripList> {
   const opened = trips.filter(isOpened);

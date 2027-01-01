@@ -15,6 +15,7 @@ import { ItemPanel } from "./ItemPanel";
 import { RemoveVisit } from "../removals/RemoveVisit";
 import type { Planner } from "../usePlanner";
 import type { PlacedTarget } from "./useVisitPanels";
+import { sure } from "@/lib/sure";
 
 export function PlacedPanel({
   view,
@@ -53,7 +54,7 @@ export function PlacedPanel({
   const option = options?.find((o) => o.id === opened);
   const title = option?.title ?? itemTitle(placed);
   const named = placed.kind !== "visit" || !placed.primaryOptionId || option;
-  const activity = options && !option ? undefined : edits.find(option?.id ?? placed.activityId!);
+  const activity = options && !option ? undefined : edits.find(option?.id ?? sure(placed.activityId));
   const details = activity && savedDetails(trip, activity, edits);
 
   const change = (item: ItemDraft) =>

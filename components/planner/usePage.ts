@@ -10,6 +10,7 @@ import { useWorkspace, useWorkspaceLayout } from "./layout/useWorkspace";
 import type { useVisitPanels } from "./panels/useVisitPanels";
 import type { usePlace } from "./usePlace";
 import type { useTripView } from "./useTripView";
+import { firstOf } from "@/lib/sure";
 
 export type PlannerTab = TripSection;
 export const goneMessage = "That trip was deleted or is no longer shared with you";
@@ -75,7 +76,7 @@ export function usePage({
     if (item.kind === "stay" && agenda.closedStays) agenda.change({ closedStays: false });
     const separate = item.kind === "idea" || (item.kind === "visit" && item.pathId);
     const attending = separate ? item.attendeeIds : undefined;
-    if (attending?.length && !attending.includes(travelerId)) switchProfile(attending[0]!);
+    if (attending?.length && !attending.includes(travelerId)) switchProfile(firstOf(attending));
     jump(dayOf(item), item.id, item.kind === "idea" ? item.parentId : undefined);
     open(null);
   }

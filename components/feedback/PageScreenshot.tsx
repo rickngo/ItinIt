@@ -2,10 +2,11 @@
 
 import { Camera } from "lucide-react";
 import type { useTask } from "../ui/hooks/useTask";
+import { sure } from "@/lib/sure";
 
 /** A browser refuses to open a data address in a tab of its own. */
 function openLarge(picture: string) {
-  const bytes = Uint8Array.from(atob(picture.split(",")[1]!), (c) => c.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(sure(picture.split(",")[1])), (c) => c.charCodeAt(0));
   window.open(URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })), "_blank");
 }
 

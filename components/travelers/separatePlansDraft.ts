@@ -11,6 +11,7 @@ import {
   zoneOf,
 } from "@/lib/model";
 import { visitsInSeparatePlans, type VisitAction } from "@/lib/planning";
+import { sure } from "@/lib/sure";
 
 export type PlanMode = "new" | "edit" | "end" | "attendance" | "independent";
 export type Clock = ReturnType<typeof localEndpoint>;
@@ -105,7 +106,7 @@ export function openSeparatePlans({
 function endFor({ carry, end, length, start }: SeparatePlansDraft, next: Clock): Clock {
   if (carry && !Number.isNaN(instant(next))) {
     const [date, time] = new Date(instant(next) + length).toISOString().split("T");
-    return { ...end, date: date!, time: time!.slice(0, 5) };
+    return { ...end, date: sure(date), time: sure(time).slice(0, 5) };
   }
   const follows = next.date !== start.date && (start.date === end.date || end.date < next.date);
   return follows ? { ...end, date: next.date } : end;

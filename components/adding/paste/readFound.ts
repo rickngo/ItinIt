@@ -6,6 +6,7 @@ import { findZones } from "../../transport/useAirportZones";
 import { findCity } from "./cityZone";
 import { inTrip } from "./foundChecks";
 import type { Found, FoundStay, FoundTransport } from "./found";
+import { sure } from "@/lib/sure";
 
 type Values = PastedTransport["values"];
 
@@ -32,7 +33,7 @@ async function foundTransport(values: Values, trip: Trip, person: string): Promi
     (end, i) => (flight && codes[i]) || values[end] || values[`${end} city`] || codes[i] || "",
   );
   const blank: LegDraft = {
-    ...blankLeg(mode ?? train, day, zone, { from: from!, to: to! }),
+    ...blankLeg(mode ?? train, day, zone, { from: sure(from), to: sure(to) }),
     startChosen: flight,
     endChosen: flight,
     booked: true,

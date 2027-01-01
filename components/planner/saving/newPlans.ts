@@ -5,6 +5,7 @@ import { inspectLegs } from "../../transport/inspectLegs";
 import { transportName, type LegDraft } from "../../transport/transportDraft";
 import type { useVisitPanels, VisitEditor } from "../panels/useVisitPanels";
 import type { AfterSaving } from "./afterSaving";
+import { firstOf, sure } from "@/lib/sure";
 
 export function newPlans({
   trip,
@@ -39,8 +40,8 @@ export function newPlans({
     const { base } = editor;
     const plans = inspectLegs(base, legs, editor.travelerId).map((check) => check.plan);
     const next = saveTransport(base, undefined, plans);
-    const transport = next.transport.find((j) => !base.transport.some((old) => old.id === j.id))!;
-    const day = legs[0]!.start.date;
+    const transport = sure(next.transport.find((j) => !base.transport.some((old) => old.id === j.id)));
+    const day = firstOf(legs).start.date;
     const reveal = () => {
       if (tab === "transport") panelFocus.focusNext({ transport: transport.id });
       if (tab !== "agenda") return;

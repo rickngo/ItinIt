@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { Place } from "@/lib/model";
 import { searchPlaces } from "./searchPlaces";
 import { SuggestField } from "./SuggestField";
+import { sure } from "@/lib/sure";
 
 export const placeName = ({ name, area }: Place) => (area ? name + ", " + area : name);
 
@@ -89,7 +90,7 @@ export function PlaceField({
       }}
       onPick={(id) => {
         setQuery("");
-        onPick(places[Number(id)]!);
+        onPick(sure(places[Number(id)]));
       }}
     />
   );

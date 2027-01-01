@@ -2,10 +2,11 @@ import { formatDate, formatTime, localEndpoint, type Transport, type Trip } from
 import { DayTable } from "../ui/lists/DayTable";
 import { TransportPeople, TransportStatus } from "./TransportDeparture";
 import type { TransportRow } from "./transportRows";
+import { lastOf } from "@/lib/sure";
 
 function clockOf({ first, legs }: TransportRow) {
   const start = first.departure && localEndpoint(first.departure);
-  const arrival = legs.at(-1)!.arrival;
+  const arrival = lastOf(legs).arrival;
   const end = arrival && localEndpoint(arrival);
   if (!start && !end) return "Time pending";
   const later = end && end.date !== first.date ? " " + formatDate(end.date) : "";

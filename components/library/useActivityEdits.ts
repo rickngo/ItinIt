@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../ui/attempt";
 import {
   type Category,
   type ItemDraft,

@@ -12,6 +12,7 @@ import type { Night } from "./NightCell";
 import { NightStrip, type NightsProps } from "./NightStrip";
 import { StayRows } from "./StayRows";
 import { StaysTable } from "./StaysTable";
+import { sure } from "@/lib/sure";
 
 const layouts = z.enum(["nights", "places"]);
 
@@ -62,7 +63,7 @@ export function Stays({
   const deadlines = [...visible].flatMap((s) =>
     s.options.flatMap((o) => {
       if (!o.deadline || daysBetween(today, o.deadline) > 7 || o.deadline < today) return [];
-      const placeToStay = trip.activities.find((a) => a.id === o.activityId)!;
+      const placeToStay = sure(trip.activities.find((a) => a.id === o.activityId));
       return (
         <button className="activity-link" key={s.id + o.activityId} onClick={() => onEdit(s.id)}>
           {placeToStay.name} · Cancel by {formatDate(o.deadline)}

@@ -11,6 +11,7 @@ import {
   validateTrip,
 } from "./model";
 import { addTravelers, planSeparately } from "./planning";
+import { firstOf, sure } from "./sure";
 
 export const sampleTrip = emptyTrip({
   id: "b7ab7fb3-46bb-4099-966d-dd915124d10d",
@@ -227,8 +228,8 @@ function withCompany(trip: Trip, you: { id: string; name: string }) {
     keepBookings: true,
     choices: {},
   });
-  const path = next.separatePlans[0]!.paths[1]!;
-  const museum = next.activities.find((a) => a.name === "Kyoto Railway Museum")!;
+  const path = sure(firstOf(next.separatePlans).paths[1]);
+  const museum = sure(next.activities.find((a) => a.name === "Kyoto Railway Museum"));
   const ramen: SavedActivity = {
     ...newRow(next),
     name: "Ramen by the station",

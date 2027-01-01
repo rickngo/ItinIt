@@ -10,7 +10,7 @@ import {
   getViewLink,
   removeEditor,
 } from "@/lib/cloud";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../ui/attempt";
 import { message } from "../ui/message";
 import { Avatar, useTravelerPhotos } from "../ui/marks/Avatar";
 import { useLoaded } from "../ui/hooks/useLoaded";

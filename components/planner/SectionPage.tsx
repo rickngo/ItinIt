@@ -8,6 +8,7 @@ import { Stays } from "../stays/Stays";
 import { TransportList } from "../transport/Transport";
 import { ProfileSwitch } from "./header/ProfileSwitch";
 import type { Planner } from "./usePlanner";
+import { sure } from "@/lib/sure";
 
 type Props = Pick<
   Planner,
@@ -47,7 +48,7 @@ function StaysPage({
         comparisonRef={panels.setComparison}
         onEdit={(id) => panels.switchTo({ kind: "stay", id })}
         onDates={(id, dates) => {
-          const moved = trip.stays.find((s) => s.id === id)!;
+          const moved = sure(trip.stays.find((s) => s.id === id));
           changes
             .changeStay(saveStay(trip, { ...moved, ...dates }), trip, id)
             .catch((e: unknown) => notices.report("move this stay", e));

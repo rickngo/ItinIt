@@ -8,6 +8,7 @@ import { savedDetails } from "./activityDetails";
 import { type ActivityWindow, PlaceToStayLines, windowOf } from "./ActivityLines";
 import { useSavedFocus } from "./useSavedFocus";
 import { invalidField, SavedPanelFrame, type SavedPanelProps } from "./SavedPanelFrame";
+import { sure } from "@/lib/sure";
 
 export function PlaceToStayPanel(props: SavedPanelProps) {
   const { actions, trip, activity, items, busy, focusField, edit } = props;
@@ -44,7 +45,7 @@ export function PlaceToStayPanel(props: SavedPanelProps) {
                   type="button"
                   className="detail-entry"
                   aria-label={"Open stay · " + dateRange(stay) + " · " + status}
-                  onClick={() => edit(items.find((e) => e.id === stay.id)!)}
+                  onClick={() => edit(sure(items.find((e) => e.id === stay.id)))}
                 >
                   {booked && <BookingMark mismatch={mismatch} />}
                   <strong>{dateRange(stay)}</strong>

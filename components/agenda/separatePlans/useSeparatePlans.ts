@@ -11,6 +11,7 @@ import {
 } from "@/lib/model";
 import type { SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaOptions } from "../agendaProps";
+import { firstOf, sure } from "@/lib/sure";
 
 export type OpenSeparatePlans = {
   id: string;
@@ -47,9 +48,9 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
   const key = (separatePlans: SeparatePlans) => scope + separatePlans.id;
 
   const ownPath = (separatePlans: SeparatePlans) =>
-    pathFor(separatePlans, travelerId ?? "") ?? separatePlans.paths[0]!;
+    pathFor(separatePlans, travelerId ?? "") ?? firstOf(separatePlans.paths);
   function shownPath(separatePlans: SeparatePlans) {
-    if (onPublicGroup) return separatePlans.paths[publicGroups?.[separatePlans.id] ?? 0]!;
+    if (onPublicGroup) return sure(separatePlans.paths[publicGroups?.[separatePlans.id] ?? 0]);
     return (
       separatePlans.paths.find((path) => path.id === viewed[key(separatePlans)]) ?? ownPath(separatePlans)
     );

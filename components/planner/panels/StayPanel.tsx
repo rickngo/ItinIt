@@ -15,6 +15,7 @@ import { ItemPanel } from "./ItemPanel";
 import { RemoveStay } from "../removals/RemoveStay";
 import type { Planner } from "../usePlanner";
 import type { StayTarget } from "./useVisitPanels";
+import { sure } from "@/lib/sure";
 
 export function StayPanel({
   view,
@@ -40,7 +41,7 @@ export function StayPanel({
   const [placeToStay, openPlaceToStay] = useState(target.placeToStay);
   const [removing, setRemoving] = useState(false);
   const window = useOpenWindow<StayWindowName>(target.open, panels.settled);
-  const stay = trip.stays.find((s) => s.id === id)!;
+  const stay = sure(trip.stays.find((s) => s.id === id));
   const plan: StayPlan = { stay, added: [] };
   const options = stay.options;
   const several = options.length > 1;
@@ -48,7 +49,7 @@ export function StayPanel({
   const about = shown ? shown.activityId : (stay.primaryActivityId ?? undefined);
   const activity = about ? edits.find(about) : undefined;
   const details = activity && savedDetails(trip, activity, edits);
-  const detailsOf = (placeToStay: string) => savedDetails(trip, edits.find(placeToStay)!, edits);
+  const detailsOf = (placeToStay: string) => savedDetails(trip, sure(edits.find(placeToStay)), edits);
 
   const save = (next: StayPlan, base: Trip) =>
     changeStay(saveStay(base, next.stay, next.added), base, id, {

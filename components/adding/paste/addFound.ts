@@ -6,6 +6,7 @@ import { inspectLegs } from "../../transport/inspectLegs";
 import { blankItem } from "../../ui/items";
 import type { Found, StayFields } from "./found";
 import { transportIn } from "./foundChecks";
+import { firstOf } from "@/lib/sure";
 
 export const stayType = ({ name, type }: StayFields) => type ?? suggestedStay(name);
 
@@ -46,7 +47,7 @@ function addStay(trip: Trip, stay: StayFields, person: string) {
 export function addFound(trip: Trip, found: Found[], person: string): Trip {
   let next = trip;
   for (const transport of transportIn(found)) {
-    if (!transport[0]!.picked) continue;
+    if (!firstOf(transport).picked) continue;
     const legs = transport.map((ride) => ride.leg);
     next = saveTransport(
       next,

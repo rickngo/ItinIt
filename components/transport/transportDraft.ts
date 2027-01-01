@@ -15,6 +15,7 @@ import {
 } from "@/lib/model";
 import { ticketInput } from "../visits/ticket";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
+import { firstOf, sure, lastOf } from "@/lib/sure";
 
 export type Clock = ReturnType<typeof ticketInput>;
 export type LegDraft = {
@@ -80,12 +81,8 @@ export function savedLegs(trip: Trip, transport: Transport, travelerId?: string)
       passengers: l.travelerIds ?? null,
       startChosen: !l.zoneAssumed,
       endChosen: !l.zoneAssumed,
-      start: l.departure
-        ? ticketInput(l.departure)
-        : { date: l.date, time: "", zone: l.pending!.departureZone },
-      end: l.arrival
-        ? ticketInput(l.arrival)
-        : { date: l.pending!.arrivalDate, time: "", zone: l.pending!.arrivalZone },
+      start: l.departure ? ticketInput(l.departure) : { date: l.date, time: "", zone: l.departureZone },
+      end: l.arrival ? ticketInput(l.arrival) : { date: l.arrivalDate, time: "", zone: l.arrivalZone },
       duration:
         l.departure && l.arrival
           ? String((Date.parse(l.arrival.instant) - Date.parse(l.departure.instant)) / 60000)
@@ -99,10 +96,10 @@ export function savedLegs(trip: Trip, transport: Transport, travelerId?: string)
   });
 }
 
-export const train = usualModes.find((m) => m.type === "Train")!;
+export const train = sure(usualModes.find((m) => m.type === "Train"));
 
 export function newLeg({ initial, base, travelerId }: VisitEditor): LegDraft {
-  const day = initial.date!;
+  const day = sure(initial.date);
   const zone = zoneForClock(travelClock(base, travelerId), day, initial.time || "09:00");
   const leg = blankLeg(train, day, zone, initial.route);
   return initial.time ? placeLeg(leg, day, initial.time) : leg;
@@ -124,7 +121,7 @@ export function routeName(l: LegDraft) {
 }
 
 export const transportName = (legs: LegDraft[]) =>
-  routeName({ ...legs[0]!, to: legs.at(-1)!.to }) || "New transport";
+  routeName({ ...firstOf(legs), to: lastOf(legs).to }) || "New transport";
 
 export function changeDay(l: LegDraft, date: string) {
   const offset =

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../../ui/attempt";
 import { isFinal } from "@/lib/cloud";
 import type { Trip } from "@/lib/model";
 import type { Retry, useNotices } from "../header/useNotices";

@@ -1,5 +1,5 @@
 import { addDays, formatDate } from "./dates";
-import { leavesDuring, modeOf, pendingArrival } from "./transport";
+import { legDays, leavesDuring, modeOf, pendingArrival } from "./transport";
 import { attendees, ideaPeople } from "./people";
 import {
   type Collection,
@@ -176,10 +176,8 @@ function checkTransport(t: Trip, seen: Set<string>) {
 
 function checkLegDays(t: Trip, j: Transport, leg: Transport["legs"][number]) {
   const dayOk = during(t);
-  const { time, pending } = leg;
-  const day = pending?.date ?? localEndpoint(time!.start).date;
-  const arrival = pending?.arrivalDate ?? localEndpoint(time!.end).date;
-  if (!leavesDuring(t, day, arrival)) throw new RecordError(j, "Choose a departure date within the trip.");
+  const { date, arrivalDate: arrival } = legDays(leg);
+  if (!leavesDuring(t, date, arrival)) throw new RecordError(j, "Choose a departure date within the trip.");
   if (modeOf(t, leg).type === "Flight" && !dayOk(arrival))
     throw new RecordError(
       j,
@@ -189,11 +187,12 @@ function checkLegDays(t: Trip, j: Transport, leg: Transport["legs"][number]) {
     throw new RecordError(j, "The arrival falls outside this trip. Extend the trip to include it.");
 }
 
-function legArrival(j: Transport, { pending, route, time }: Transport["legs"][number], earliest: number) {
-  if (pending) return arrivalOf(j, earliest, pending);
-  if (Date.parse(time!.start.instant) < earliest)
+function legArrival(j: Transport, leg: Transport["legs"][number], earliest: number) {
+  if (leg.pending) return arrivalOf(j, earliest, leg.pending);
+  const { route, time } = leg;
+  if (Date.parse(time.start.instant) < earliest)
     throw new RecordError(j, route.from + " → " + route.to + " leaves before the previous arrival.");
-  return Date.parse(time!.end.instant);
+  return Date.parse(time.end.instant);
 }
 
 function checkStays(t: Trip) {

@@ -23,6 +23,7 @@ import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { lookOf } from "../ui/items";
 import { upNext } from "./upNext";
+import { sure } from "@/lib/sure";
 
 const placeOf = (item: TimedItem) =>
   item.kind === "leg" ? routeLabel(item.route) : areaLabel(item.region, item.subRegion);
@@ -53,7 +54,7 @@ export function NextUp({
   const first = later[0] ?? current ?? tonight;
   if (!first) return null;
   const when = later[0]
-    ? "Next · in " + durationLabel(wait!)
+    ? "Next · in " + durationLabel(sure(wait))
     : current
       ? "Now · until " + formatTime(current.endTime)
       : "Tonight";

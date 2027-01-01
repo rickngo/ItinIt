@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../ui/attempt";
 import { type Closed, CloudConflictError, type CloudTrip, removeDamagedPlans } from "@/lib/cloud";
 import type { Design } from "@/lib/accountSettings";
 import type { DamagedPlan } from "@/lib/planning";
@@ -7,6 +7,7 @@ import { RemoveDialog } from "../ui/windows/RemoveDialog";
 import { DetailRows } from "./DetailRows";
 import { TripToRead } from "./TripToRead";
 import type { TripsStore } from "./useTrips";
+import { sure } from "@/lib/sure";
 
 export type Trouble = NonNullable<CloudTrip["trouble"]>;
 
@@ -62,7 +63,7 @@ function RemovePlans({
   }
   return (
     <RemoveDialog
-      name={others.length ? plans.length + " damaged plans" : only!.title}
+      name={others.length ? plans.length + " damaged plans" : sure(only).title}
       busy={false}
       close={close}
       remove={remove}

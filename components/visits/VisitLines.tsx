@@ -38,6 +38,7 @@ import { useParents } from "./useParents";
 import type { VisitFormProps } from "./useVisitForm";
 import { whenLabel } from "./visitLabels";
 import { BookingWindow, NotesWindow, TimeWindow } from "./VisitWindows";
+import { sure } from "@/lib/sure";
 
 export type VisitWindowName =
   ActivityWindow | "when" | "booking" | "notes" | "options" | "parent" | "attending";
@@ -186,7 +187,7 @@ function AttendingLine({
   window,
 }: LineProps & { period: SeparatePlans; separate: NonNullable<VisitLinesProps["separate"]> }) {
   const names = useItineraryNames();
-  const planned = trip.visits.find((visit) => visit.id === item.id)!.time;
+  const planned = sure(trip.visits.find((visit) => visit.id === item.id)).time;
   return (
     <DetailLine
       label="Attending"
@@ -224,7 +225,7 @@ function PlanActions({
 }: LineProps & { saved: boolean; offers: ReturnType<typeof visitOffers>; joins: boolean }) {
   return (
     <div className="detail-actions">
-      {saved && renderInterest(item.activityId!)}
+      {saved && renderInterest(sure(item.activityId))}
       {placed && <OwnAttendance {...{ trip, placed, selfId, disabled, act }} />}
       {offers.planSeparately && separate && (
         <DetailAction

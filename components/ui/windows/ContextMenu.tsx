@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react";
 import { useEscapeFirst, useOutsidePress } from "../hooks/useListener";
+import { sure } from "@/lib/sure";
 
 const choicesIn = (menu: HTMLElement) => [...menu.querySelectorAll<HTMLElement>("button:enabled")];
 
@@ -23,7 +24,7 @@ function moveInMenu(event: KeyboardEvent<HTMLElement>) {
 
 function useShown(menu: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
-    const element = menu.current!;
+    const element = sure(menu.current);
     const before = document.activeElement as HTMLElement | null;
     element.showPopover();
     choicesIn(element)[0]?.focus({ preventScroll: true });

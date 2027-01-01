@@ -7,6 +7,7 @@ import { type Lifted, touchTarget } from "./touchTarget";
 import { type AgendaDrag, isSeparatePlans } from "./useAgendaDrag";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
+import { firstOf, sure } from "@/lib/sure";
 
 const holdTime = 380;
 const scrollSlop = 8;
@@ -74,7 +75,7 @@ export function useTouchDrag(
   });
 
   function carry({ at, offset }: Grab) {
-    ghost.current!.style.transform = `translate(${at.x - offset.x}px, ${at.y - offset.y}px)`;
+    sure(ghost.current).style.transform = `translate(${at.x - offset.x}px, ${at.y - offset.y}px)`;
   }
 
   const follow = useEffectEvent((now: number) => {
@@ -137,7 +138,7 @@ export function useTouchDrag(
     if (!state || !room) return;
     room.replaceChildren(copyCard(state.card));
     carry(state);
-    ghost.current!.showPopover();
+    sure(ghost.current).showPopover();
     state.lifted = true;
     hold(undefined);
     setLifted(state.what.id);
@@ -157,11 +158,11 @@ export function useTouchDrag(
     if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
     const plan = [...items, ...trip.separatePlans].find((row) => row.id === card.dataset.agEntry);
     if (!saved && (!plan || guests.has(plan.id))) return;
-    const id = saved ? saved.dataset.liftId! : plan!.id;
+    const id = saved ? sure(saved.dataset.liftId) : sure(plan).id;
     const kind = saved ? (saved.dataset.lift as "activity" | "transport") : "plan";
     const stay =
       kind === "activity" ? isPlaceToStay(id) : !!plan && !isSeparatePlans(plan) && plan.kind === "stay";
-    const { clientX: x, clientY: y } = event.touches[0]!;
+    const { clientX: x, clientY: y } = firstOf(event.touches);
     const corner = card.getBoundingClientRect();
     holding.stop();
     grab.current = {
@@ -181,7 +182,7 @@ export function useTouchDrag(
   const move = useEffectEvent((event: TouchEvent) => {
     const state = grab.current;
     if (!state) return;
-    const { clientX: x, clientY: y } = event.touches[0]!;
+    const { clientX: x, clientY: y } = firstOf(event.touches);
     if (state.lifted) {
       event.preventDefault();
       state.at = { x, y };
@@ -202,7 +203,7 @@ export function useTouchDrag(
   });
 
   useEffect(() => {
-    const box = scrollRef.current!.closest<HTMLElement>(".itinerary") ?? scrollRef.current!;
+    const box = sure(scrollRef.current).closest<HTMLElement>(".itinerary") ?? sure(scrollRef.current);
     const menu = (event: Event) => {
       if (grab.current) event.preventDefault();
     };

@@ -17,6 +17,7 @@ import { SuggestField } from "../../ui/fields/SuggestField";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";
+import { sure } from "@/lib/sure";
 
 export function NewStayPanel({
   view,
@@ -31,7 +32,7 @@ export function NewStayPanel({
   const { saveNewStay, saveNights } = changes;
   const { edits } = library;
   const { base, initial } = editor;
-  const day = initial.date!;
+  const day = sure(initial.date);
   const [fromSaved] = useState(!!initial.activityId);
   const [placeToStay, openPlaceToStay] = useState<string>();
   const window = useOpenWindow<StayWindowName>(editor.stay?.open);
@@ -47,7 +48,7 @@ export function NewStayPanel({
       : undefined;
   const about = several ? shown : leadPlaceToStay(plan.stay);
   const activity = about ? edits.find(about) : undefined;
-  const detailsOf = (id: string) => draft.newDetails(id) ?? savedDetails(base, edits.find(id)!, edits);
+  const detailsOf = (id: string) => draft.newDetails(id) ?? savedDetails(base, sure(edits.find(id)), edits);
   const details = about ? detailsOf(about) : undefined;
 
   const { busy } = form;

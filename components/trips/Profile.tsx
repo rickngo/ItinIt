@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { type Account, saveAccountName, saveAccountSettings, savePhoto, signOut } from "@/lib/cloud";
 import { type useAppearance, usePreview } from "../planner/layout/Appearance";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../ui/attempt";
 import { squarePhoto } from "@/lib/photo";
 import { message } from "../ui/message";
 import { Avatar } from "../ui/marks/Avatar";

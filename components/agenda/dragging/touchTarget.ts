@@ -1,4 +1,5 @@
 import { type Dragged, type DropTarget, isSeparatePlans } from "./useAgendaDrag";
+import { sure } from "@/lib/sure";
 
 export type Lifted = { id: string; kind: "plan" | "activity" | "transport"; stay: boolean; plan?: Dragged };
 
@@ -29,7 +30,7 @@ export function touchTarget(
   const sourceId = transport ? undefined : id;
   if (stay) return { day, strip: "stay", sourceId };
   if (strip) return { day, strip: strip.dataset.agStrip as DropTarget["strip"], sourceId };
-  const minute = list ? (nearestGap(column!, y) ?? planningStart) : timeAtY(column!, y - offset);
+  const minute = list ? (nearestGap(sure(column), y) ?? planningStart) : timeAtY(sure(column), y - offset);
   const parentId =
     transport || (plan && (isSeparatePlans(plan) || (plan.kind === "visit" && plan.holds)))
       ? undefined

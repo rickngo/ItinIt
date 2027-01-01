@@ -1,4 +1,3 @@
-import { attempt } from "@/lib/attempt";
 import { commitmentName } from "@/lib/editQuestions";
 import {
   agendaItems,
@@ -24,6 +23,7 @@ import {
 import { quickItem } from "../../visits/quickItems";
 import type { Retry } from "../header/useNotices";
 import type { EditContext } from "./editContext";
+import { sure } from "@/lib/sure";
 
 /** What can be done on the calendar itself: adding, moving and resizing. */
 export function calendarEdits({
@@ -41,9 +41,9 @@ export function calendarEdits({
   const addQuick = async (day: string, time?: string, name?: string, parentId?: string) => {
     const item = quickItem(day, time, name, parentId);
     if (!name) return show({ kind: "item", initial: item, fresh: true, base: trip });
-    const add = async () => {
+    try {
       const { next } = repeated({ base: trip, next: applyItem(trip, item, travelerId) });
-      const placed = agendaItems(next).find((row) => !items.some((old) => old.id === row.id))!;
+      const placed = sure(agendaItems(next).find((row) => !items.some((old) => old.id === row.id)));
       const applied = await commitEdit(next, trip, {
         adjust: () => adjust(item),
         background: true,
@@ -52,14 +52,13 @@ export function calendarEdits({
         },
       });
       if (applied) setResult(placement(placed), true);
-    };
-    await attempt(add, {
-      failed: (e) => report("add " + name, e, () => addQuick(day, time, name, parentId)),
-    });
+    } catch (e) {
+      report("add " + name, e, () => addQuick(day, time, name, parentId));
+    }
   };
   const keepQuick = async (item: PlacedActivity) => {
     try {
-      await keepChange(keepQuickItem(trip, item.activityId!), trip, {
+      await keepChange(keepQuickItem(trip, sure(item.activityId)), trip, {
         name: item.title,
         saved: () => setResult(item.title + " · Saved as activity", true),
       });
@@ -75,7 +74,7 @@ export function calendarEdits({
     const subject = planned && "time/" + id;
     if (subject) forget(subject);
     let retry: Retry | undefined;
-    const place = async () => {
+    try {
       const { next } = repeated({
         base: trip,
         next: moveEntry(trip, id, {
@@ -108,10 +107,9 @@ export function calendarEdits({
         },
       });
       if (applied && placed) setResult(placement(placed), true);
-    };
-    await attempt(place, {
-      failed: (e) => report((planned ? "move " : "schedule ") + name, e, retry, subject),
-    });
+    } catch (e) {
+      report((planned ? "move " : "schedule ") + name, e, retry, subject);
+    }
   };
   const resize = async (id: string, edge: { start: string } | { end: string }) => {
     const item = items.find((i) => i.id === id);
@@ -119,7 +117,7 @@ export function calendarEdits({
     const subject = "time/" + id;
     forget(subject);
     let retry: Retry | undefined;
-    const change = async () => {
+    try {
       const next =
         "start" in edge ? startEntry(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
       shareOutside(next, id);
@@ -132,12 +130,11 @@ export function calendarEdits({
       const placed = agendaItems(next).find((i) => i.id === id);
       const notice = attendanceNotice(item);
       if (saved && compact && placed?.time && "endTime" in placed)
-        setResult(placed.title + " · " + hoursLabel(placed.time, placed.endTime!) + notice, true);
+        setResult(placed.title + " · " + hoursLabel(placed.time, sure(placed.endTime)) + notice, true);
       else if (saved && notice) setResult(item.title + notice);
-    };
-    await attempt(change, {
-      failed: (e) => report("change " + commitmentName(item), e, retry, subject),
-    });
+    } catch (e) {
+      report("change " + commitmentName(item), e, retry, subject);
+    }
   };
   const changePlans = async (
     change: (trip: Trip) => Trip,
@@ -145,14 +142,15 @@ export function calendarEdits({
     saved?: () => void,
   ): Promise<void> => {
     let retry: Retry | undefined;
-    const keep = async () => {
+    try {
       const next = change(trip);
       validateTrip(next);
       if (!personalEdit(trip, next)) return;
       retry = () => changePlans(change, failed, saved);
       if (await commitEdit(next, trip, { background: true })) saved?.();
-    };
-    await attempt(keep, { failed: (e) => report(failed, e, retry) });
+    } catch (e) {
+      report(failed, e, retry);
+    }
   };
   const resizePlans = (id: string, time: string, edge: "start" | "end") =>
     changePlans((trip) => resizeSeparatePlans(trip, id, time, edge), "change the separate plans");

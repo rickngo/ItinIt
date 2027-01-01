@@ -21,6 +21,7 @@ import { SamePlaceToStay } from "./SamePlaceToStay";
 import { useAddWindow } from "./useAddWindow";
 import { useProblem } from "./useProblem";
 import { WindowActions, WindowForm } from "./WindowForm";
+import { sure } from "@/lib/sure";
 
 const typeOf = (placeToStay: ItemDraft) =>
   placeToStay.typed ? (placeToStay.subcategory ?? "") : suggestedStay(placeToStay.title);
@@ -62,7 +63,7 @@ export function AddStayWindow({
   const saved = placesToStay.find((each) => each.id === leadPlaceToStay(plan.stay));
   const settled = draft.settled();
   const known = placesToStay.find((each) => each.id === leadPlaceToStay(settled.stay));
-  const day = initial.date!;
+  const day = sure(initial.date);
   const { choice, longer, change: changeLonger } = useLongerStay(trip, editor.travelerId, day, settled);
   const dates = longer ?? plan.stay;
   const stayed = staysFor(trip, editor.travelerId).some((s) => s.checkIn <= day && day < s.checkOut);
@@ -121,7 +122,7 @@ export function AddStayWindow({
   const details = () => whenDated(() => openDetails(started()));
   function withDates(stay: StartedStay): StartedStay {
     if (!wrongDates(trip, plan.stay)) return stay;
-    const dates = { checkIn: day, checkOut: initial.endDate! };
+    const dates = { checkIn: day, checkOut: sure(initial.endDate) };
     return { ...stay, plan: { ...stay.plan, stay: { ...stay.plan.stay, ...dates } } };
   }
   const open = night.status === "No stay yet" && !night.override;

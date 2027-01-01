@@ -40,7 +40,7 @@ function settleAssumedZones(trip: Trip) {
       const after = legs.slice(i + 1).find((l) => !l.zoneAssumed);
       const { date, time } = link.time
         ? localEndpoint(link.time.start)
-        : { date: link.pending!.date, time: "12:00" };
+        : { date: link.pending.date, time: "12:00" };
       const zone =
         before?.time?.end.zone ??
         before?.pending?.arrivalZone ??

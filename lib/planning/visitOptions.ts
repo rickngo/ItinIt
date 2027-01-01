@@ -1,4 +1,5 @@
 import type { ItemDraft, Option, TimedVisit, Trip } from "../model";
+import { sure } from "../sure";
 
 type Booking = TimedVisit["bookings"][number];
 
@@ -52,7 +53,7 @@ export const chooseOption = (item: ItemDraft, option?: string): ItemDraft => ({
 });
 
 export function dropOption(trip: Trip, item: ItemDraft, option: string): ItemDraft {
-  const options = item.options!.filter((o) => o.id !== option);
+  const options = sure(item.options).filter((o) => o.id !== option);
   const [last] = options;
   const next: ItemDraft =
     item.bookedActivityId === option

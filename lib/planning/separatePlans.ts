@@ -22,6 +22,7 @@ import { affectedVisits, assignVisit, setAttendance, shareVisit, visitsInSeparat
 import { finishTravelEdit, moveRange, moveAlong } from "./clocks";
 import { copyVisit, isQuickItem, rememberConfirmation, removePlacement, stable } from "./records";
 import { addTravelers } from "./travelers";
+import { firstOf, sure } from "../sure";
 
 export type VisitAction = "fresh" | "shared" | "copy" | "take";
 
@@ -170,8 +171,8 @@ export function joinPlans(trip: Trip, travelerId: string, chosen: Record<string,
 
 export function removePlan(trip: Trip, separatePlansId: string, pathId: string, unschedule = false) {
   const t = structuredClone(trip);
-  const separatePlans = t.separatePlans.find((s) => s.id === separatePlansId)!;
-  const path = separatePlans.paths.find((p) => p.id === pathId)!;
+  const separatePlans = sure(t.separatePlans.find((s) => s.id === separatePlansId));
+  const path = sure(separatePlans.paths.find((p) => p.id === pathId));
   if (path === separatePlans.paths[0]) throw Error("Choose a separate plan to remove.");
   const last = separatePlans.paths.length === 2;
   for (const visit of visitsInSeparatePlans(t, separatePlans)) {
@@ -190,7 +191,7 @@ export function removePlan(trip: Trip, separatePlansId: string, pathId: string, 
   }
   if (last) t.separatePlans = t.separatePlans.filter((s) => s !== separatePlans);
   else {
-    separatePlans.paths[0]!.travelerIds.push(...path.travelerIds);
+    firstOf(separatePlans.paths).travelerIds.push(...path.travelerIds);
     separatePlans.paths = separatePlans.paths.filter((p) => p !== path);
   }
   validateTrip(t);

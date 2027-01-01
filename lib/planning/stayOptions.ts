@@ -1,4 +1,5 @@
 import { type Stay, type StayOption } from "../model";
+import { firstOf } from "../sure";
 
 type Booking = Stay["bookings"][number];
 export type PlaceToStayChange = Partial<Omit<StayOption, "activityId">> & {
@@ -33,7 +34,7 @@ export function dropPlaceToStay(stay: Stay, placeToStay: string): Stay {
   return choosePlaceToStay(
     { ...stay, options, bookings: stay.bookings.filter((b) => b.activityId !== placeToStay) },
     options.length === 1
-      ? options[0]!.activityId
+      ? firstOf(options).activityId
       : stay.primaryActivityId === placeToStay
         ? undefined
         : (stay.primaryActivityId ?? undefined),

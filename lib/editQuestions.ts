@@ -25,6 +25,7 @@ import {
   visitPath,
 } from "./model";
 import { visitsInSeparatePlans } from "./planning";
+import { sure } from "./sure";
 
 export type BookingChange = { name: string; reservation: TimeRange; plan: TimedItem };
 
@@ -179,10 +180,10 @@ function stayQuestions({ base, next, before, planned, labels }: Edit): EditQuest
     const guests = after.travelerIds ? travelerNames(next, after.travelerIds, undefined, labels) : "Everyone";
     return {
       kind: "stay",
-      name: before.get(stay.id)!.title,
+      name: sure(before.get(stay.id)).title,
       current: dateRange(stay),
       proposed: [
-        planned.get(stay.id)!.title,
+        sure(planned.get(stay.id)).title,
         dateRange(after),
         ...(next.travelers.length ? [guests] : []),
       ].join(" · "),
@@ -208,7 +209,7 @@ function attendanceQuestions({ base, next, regrouped, shared, labels, selfId }: 
     for (const stay of next.stays.filter((s) => !s.travelerIds))
       for (const b of stay.bookings)
         bookings.push(
-          next.activities.find((a) => a.id === b.activityId)!.name + " · " + formatDate(stay.checkIn),
+          sure(next.activities.find((a) => a.id === b.activityId)).name + " · " + formatDate(stay.checkIn),
         );
     for (const leg of next.transport.flatMap((j) => j.legs))
       if (leg.pending && leg.booking && !leg.travelerIds)

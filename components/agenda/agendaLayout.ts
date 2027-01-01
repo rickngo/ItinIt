@@ -17,6 +17,7 @@ import {
   type VisitItem,
   clockLabel,
 } from "@/lib/model";
+import { sure } from "@/lib/sure";
 
 type LocalTime = Pick<ReturnType<typeof localEndpoint>, "date" | "time">;
 export type MinuteSpan = { start: number; end: number };
@@ -68,8 +69,8 @@ export type SeparatePlansSpan = MinuteSpan & {
 export function eveningBefore(days: CalendarDay[], day: string): string | undefined {
   const index = days.findIndex((shown) => shown.day === day);
   if (index <= 0) return;
-  const previous = days[index - 1]!;
-  const current = days[index]!;
+  const previous = sure(days[index - 1]);
+  const current = sure(days[index]);
   if (
     previous.date !== addDays(current.date, -1) ||
     previous.until !== undefined ||
@@ -315,8 +316,8 @@ export function agendaScale(hourHeight: number, dayStart = 0) {
       const indent = group.some((span) => periods.some((p) => during(span, p))) ? separatePlansEdge : 0;
       group.forEach((span) => {
         span.indent = indent;
-        span.width = laneWidths[span.lane]!;
-        span.lane = starts[span.lane]!;
+        span.width = sure(laneWidths[span.lane]);
+        span.lane = sure(starts[span.lane]);
         span.lanes = total;
       });
       positioned.push(...group);
@@ -429,7 +430,7 @@ export function dayGaps(plans: Plan[], start: number, end: number, periods: Minu
   const boundaries = periods.flatMap((p) => [p.start, p.end]);
   return gaps.flatMap((gap) => {
     const cuts = [gap.start, ...new Set(boundaries.filter((m) => gap.start < m && m < gap.end)), gap.end];
-    return cuts.slice(1).map((end, i) => ({ ...gap, start: cuts[i]!, end, divided: cuts.length > 2 }));
+    return cuts.slice(1).map((end, i) => ({ ...gap, start: sure(cuts[i]), end, divided: cuts.length > 2 }));
   });
 }
 

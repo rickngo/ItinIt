@@ -15,6 +15,7 @@ import { RemoveChoice } from "../ui/windows/RemoveChoice";
 import type { VisitLinesProps } from "./VisitLines";
 import type { VisitFormProps } from "./useVisitForm";
 import { BookingWindow } from "./VisitWindows";
+import { sure } from "@/lib/sure";
 
 type FormProps = VisitFormProps & { close: () => void };
 
@@ -43,7 +44,7 @@ export function OptionList({ form, ...props }: VisitLinesProps & { form: FormPro
       </ListHeading>
       <ChoiceList
         label="Options"
-        rows={item.options!.map(({ id, title }) => ({
+        rows={sure(item.options).map(({ id, title }) => ({
           id,
           name: title,
           note: note(id),
@@ -69,8 +70,8 @@ export function OptionLines({
   details?: ActivityDetails;
 }) {
   const { act, disabled, item, openOption, placed, renderInterest, trip, window } = props;
-  const options = item.options!;
-  const { title } = options.find((o) => o.id === option)!;
+  const options = sure(item.options);
+  const { title } = sure(options.find((o) => o.id === option));
   const chosen = item.primaryOptionId === option;
   const own = bookingFor(item, option);
   const mismatch =
@@ -150,7 +151,7 @@ export function AddOptionWindow({ initial: item, trip, onSave, close }: FormProp
       {
         ...next,
         title: item.options ? item.title : title.trim() || "Choosing a plan",
-        category: next.options!.length === 1 && saved ? saved.kind : next.category,
+        category: sure(next.options).length === 1 && saved ? saved.kind : next.category,
       },
       trip,
     );

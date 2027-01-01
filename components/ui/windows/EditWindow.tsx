@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import type { useDetailsDraft } from "../../library/activityDetails";
 import { DetailWindow } from "./DetailLine";
 import { clearMarks, markField } from "../fields/markField";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../attempt";
 import { message } from "../message";
 
 export class FieldProblem extends Error {

@@ -2,6 +2,7 @@ import { addDays } from "./dates";
 import {
   type Transport,
   type Leg,
+  type LegTime,
   type Mode,
   rideTypes,
   type Route,
@@ -11,6 +12,7 @@ import {
   type UntimedRide,
 } from "./schema";
 import { instantAt, localEndpoint } from "./time";
+import { sure } from "../sure";
 
 export const usualModes: Mode[] = rideTypes.map((type) => ({
   name: type === "Walking" ? "Walk" : type,
@@ -51,7 +53,7 @@ export const timedPlans = (t: Trip): TimedPlan[] => [
 ];
 
 export const modeOf = (t: Trip, { type, modeId }: Pick<Leg, "type" | "modeId">): Mode =>
-  (modeId ? t.modes.find((m) => m.id === modeId) : usualModes.find((m) => m.type === type))!;
+  sure(modeId ? t.modes.find((m) => m.id === modeId) : usualModes.find((m) => m.type === type));
 
 /** Over the date line, a flight home can leave the day after it lands. */
 export function leavesDuring({ startDate, endDate }: Trip, date: string, arrivalDate: string) {
@@ -59,14 +61,22 @@ export function leavesDuring({ startDate, endDate }: Trip, date: string, arrival
   return date >= startDate && (date <= endDate || landsFirst);
 }
 
+/** The days it leaves and arrives, whether or not its times are known. */
+export function legDays({ time, pending }: LegTime): UntimedRide {
+  if (pending) return pending;
+  const { date, zone } = localEndpoint(time.start);
+  const arrival = localEndpoint(time.end);
+  return { date, departureZone: zone, arrivalDate: arrival.date, arrivalZone: arrival.zone };
+}
+
 export function transportLeg(t: Trip, leg: Leg) {
-  const { route, time, pending, booking } = leg;
+  const { route, time, booking } = leg;
   return {
     ...leg,
     mode: modeOf(t, leg),
     departure: time?.start,
     arrival: time?.end,
-    date: pending?.date ?? localEndpoint(time!.start).date,
+    ...legDays(leg),
     ticket: booking && (booking.ticketTime ?? time),
     notes: leg.notes ?? "",
     label: routeLabel(route),

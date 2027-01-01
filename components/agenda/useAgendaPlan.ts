@@ -28,6 +28,7 @@ import { agendaScale, separatePlansSpans, dayOfSpan, daySpans, eveningBefore } f
 import type { AgendaOptions } from "./agendaProps";
 import { useSeparatePlans } from "./separatePlans/useSeparatePlans";
 import { withNewZone, zoneLines } from "./zoneLines";
+import { firstOf, lastOf } from "@/lib/sure";
 
 function separatePlansBounds(
   periods: AgendaOptions["trip"]["separatePlans"],
@@ -129,8 +130,8 @@ export function useAgendaPlan(options: AgendaOptions, selection: Selection | und
   const dates = useMemo(() => {
     const shown = timed.map((span) => dateOf(dayOfSpan(span)));
     return calendarDays(clock, {
-      startDate: [trip.startDate, ...shown].sort()[0]!,
-      endDate: [trip.endDate, ...shown].sort().at(-1)!,
+      startDate: firstOf([trip.startDate, ...shown].sort()),
+      endDate: lastOf([trip.endDate, ...shown].sort()),
     });
   }, [timed, clock, trip.startDate, trip.endDate]);
   const legs = useMemo(

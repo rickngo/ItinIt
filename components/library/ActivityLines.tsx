@@ -41,13 +41,17 @@ export const policyLabel = ({ policyIn, policyOut }: { policyIn?: string; policy
     .filter(Boolean)
     .join(", ");
 
+export function policySentence(policy: Parameters<typeof policyLabel>[0]) {
+  const label = policyLabel(policy);
+  return label.slice(0, 1).toUpperCase() + label.slice(1);
+}
+
 export function PolicyLine({ details, window, disabled }: LineProps<"times">) {
-  const hours = policyLabel(details.values);
   return (
     <DetailLine
       label="Check-in and checkout"
       icon={<Clock3 size={16} />}
-      text={hours && hours[0]!.toUpperCase() + hours.slice(1)}
+      text={policySentence(details.values)}
       expanded={window.name === "times"}
       disabled={disabled}
       onOpen={() => window.open("times")}

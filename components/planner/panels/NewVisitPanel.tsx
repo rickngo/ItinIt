@@ -14,6 +14,7 @@ import { VisitLines, type VisitWindowName } from "../../visits/VisitLines";
 import type { Planner } from "../usePlanner";
 import type { VisitEditor } from "./useVisitPanels";
 import { DraftPanel, NameForm, useDraftSave } from "./DraftPanel";
+import { sure } from "@/lib/sure";
 
 export function NewVisitPanel({
   view,
@@ -86,7 +87,9 @@ export function NewVisitPanel({
               else if (name.trim())
                 revise((item) => ({
                   ...item,
-                  options: item.options!.map((o) => (o.id === option.id ? { ...o, title: name.trim() } : o)),
+                  options: sure(item.options).map((o) =>
+                    o.id === option.id ? { ...o, title: name.trim() } : o,
+                  ),
                 }));
             }}
           />
@@ -115,7 +118,7 @@ export function NewVisitPanel({
         )
       }
       state={form}
-      action={addTo(draft.date!)}
+      action={addTo(sure(draft.date))}
       placing={placing}
       submit={submit}
       problem={activity && <EditProblem activity={activity} edits={edits} busy={busy} />}

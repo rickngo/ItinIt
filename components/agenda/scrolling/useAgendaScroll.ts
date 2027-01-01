@@ -4,6 +4,7 @@ import { dayHeaders, dayVisible, nearestDay, panelCover } from "./agendaViewport
 import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaView } from "../agendaProps";
 import type { AgendaPlan } from "../useAgendaPlan";
+import { firstOf, sure } from "@/lib/sure";
 
 const rowsShare = 0.4;
 
@@ -74,7 +75,7 @@ export function useAgendaScroll(
     const header = headers.find((h) => h.dataset.agHeader === editingDay);
     if (!header || dayVisible(box, header)) return;
     const before = box.scrollLeft;
-    const start = (h: HTMLElement) => h.offsetLeft - headers[0]!.offsetLeft;
+    const start = (h: HTMLElement) => h.offsetLeft - firstOf(headers).offsetLeft;
     const room = box.clientWidth - timeGutter - panelCover(box);
     const target =
       start(header) < before
@@ -107,7 +108,7 @@ export function useAgendaScroll(
       if (box.clientHeight && pinned.current) {
         const header = pinned.current.offsetHeight;
         box.style.setProperty("--ag-header-height", header + "px");
-        const rows = box.querySelector<HTMLElement>(".ag-upper-rows")!;
+        const rows = sure(box.querySelector<HTMLElement>(".ag-upper-rows"));
         const room = ((box.clientHeight - header) * rowsShare) / Math.max(1, rows.childElementCount);
         box.style.setProperty("--ag-row-room", room + "px");
         const above = header + rows.offsetHeight;
@@ -201,7 +202,7 @@ export function useAgendaScroll(
     const box = scrollRef.current;
     if (!box) return;
     const headers = dayHeaders(box);
-    const starts = headers.map((header) => header.offsetLeft - headers[0]!.offsetLeft);
+    const starts = headers.map((header) => header.offsetLeft - firstOf(headers).offsetLeft);
     const from = paging.current ?? box.scrollLeft;
     const next =
       direction > 0 ? starts.find((start) => start > from + 3) : starts.findLast((start) => start < from - 3);

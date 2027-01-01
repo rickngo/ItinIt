@@ -14,6 +14,7 @@ import { inParts, PeopleTogether } from "../travelers/PeopleMarks";
 import { BookingMark } from "../ui/marks/BookingMark";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { bookingWarning, type TransportRow, type LegDetails } from "./transportRows";
+import { sure, lastOf } from "@/lib/sure";
 
 function offset(point: NonNullable<LegDetails["departure"]>) {
   return new Intl.DateTimeFormat("en", { timeZone: point.zone, timeZoneName: "shortOffset" })
@@ -142,7 +143,7 @@ export function TransportPeople({ trip, row }: { trip: Trip; row: TransportRow }
 
 export function TransportDeparture({ trip, row, zones }: { trip?: Trip; row: TransportRow; zones: boolean }) {
   const { first, legs, title, modes, elapsed, remaining, adjacent } = row;
-  const last = legs.at(-1)!;
+  const last = lastOf(legs);
   const changes = legs.length - 1;
   const service = first.service && first.service !== modes ? first.service : "";
   return (
@@ -190,7 +191,7 @@ export function TransportDeparture({ trip, row, zones }: { trip?: Trip; row: Tra
         const warning = bookingWarning([leg]);
         return (
           <Fragment key={leg.id}>
-            {i > 0 && <Connection previous={legs[i - 1]!} next={leg} adjacent={!!adjacent[i - 1]} />}
+            {i > 0 && <Connection previous={sure(legs[i - 1])} next={leg} adjacent={!!adjacent[i - 1]} />}
             {warning && (
               <span className="transport-note booking-warning">
                 <Ticket size={16} aria-hidden="true" />

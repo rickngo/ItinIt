@@ -13,6 +13,7 @@ import { ItemPanel } from "./ItemPanel";
 import { RemoveTransport } from "../removals/RemoveTransport";
 import type { Planner } from "../usePlanner";
 import type { TransportTarget } from "./useVisitPanels";
+import { firstOf } from "@/lib/sure";
 
 export function TransportPanel({
   view,
@@ -41,7 +42,7 @@ export function TransportPanel({
   const [removing, setRemoving] = useState<{ legId?: string }>();
   const window = useOpenWindow<TransportWindowName>(target.open, panels.settled);
   const legs = savedLegs(trip, transport, travelerId);
-  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : legs[0]!;
+  const one = legs.length > 1 ? legs.find((l) => l.id === legId) : firstOf(legs);
   const link = transport.legs.find((l) => l.id === one?.id);
   const name = link ? transportLeg(trip, link).label : transportName(legs);
   const person = planningFor.id;
@@ -70,7 +71,7 @@ export function TransportPanel({
         <NameHeading
           name={name}
           kind="transport"
-          subcategory={(one ?? legs[0]!).mode.type}
+          subcategory={(one ?? firstOf(legs)).mode.type}
           colors={colors}
           disabled={busy}
         />

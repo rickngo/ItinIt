@@ -12,6 +12,7 @@ import { gapLocation } from "../agendaLayout";
 import type { BoardState } from "../useAgenda";
 import { type Choose, ItemRows, TaskRows } from "./ItemRows";
 import type { MenuTarget } from "./useItineraryMenu";
+import { sure } from "@/lib/sure";
 
 type TargetOf<K extends MenuTarget["kind"]> = Extract<MenuTarget, { kind: K }>;
 type Props<Target> = { agenda: BoardState; target: Target; choose: Choose };
@@ -20,9 +21,14 @@ function SelectedRows({ agenda, choose }: Omit<Props<never>, "target">) {
   const { selection } = agenda;
   return (
     <>
-      <TaskRows {...agenda} ids={selection!.ids} choose={choose} tasks={["move", "duplicate"]} />
+      <TaskRows {...agenda} ids={sure(selection).ids} choose={choose} tasks={["move", "duplicate"]} />
       <hr />
-      <MenuRow icon={Trash2} words={verbs.remove} danger choose={choose(() => selection!.open("remove"))} />
+      <MenuRow
+        icon={Trash2}
+        words={verbs.remove}
+        danger
+        choose={choose(() => sure(selection).open("remove"))}
+      />
     </>
   );
 }

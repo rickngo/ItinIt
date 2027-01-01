@@ -1,5 +1,6 @@
 import type { Place } from "@/lib/model";
 import { searchPlaces } from "../../ui/fields/searchPlaces";
+import { sure } from "@/lib/sure";
 
 const countries: Record<string, string> = {
   us: "united states",
@@ -37,7 +38,7 @@ export async function findCity(text: string): Promise<Place | undefined> {
   const wanted = parts(text);
   const [city, ...area] = wanted;
   if (!city) return;
-  const country = countryOf(wanted)!;
+  const country = sure(countryOf(wanted));
   const searches = area.length ? [[city, ...area.slice(0, -1), country].join(" "), city] : [city];
   for (const query of new Set(searches)) {
     const [first, ...others] = ((await searchPlaces(query)) ?? []).filter((place) => same(wanted, place));

@@ -11,6 +11,7 @@ import {
 } from "@/lib/model";
 import type { ActivityInterest } from "@/lib/cloud";
 import { categoryNames } from "../ui/items";
+import { sure } from "@/lib/sure";
 
 export const columns = {
   name: "Activity",
@@ -172,7 +173,7 @@ export function matches(row: ActivityRow, query: string, filters: Filters = {}) 
   return (
     row.search.includes(query.trim().toLowerCase()) &&
     (Object.keys(filters) as Facet[]).every(
-      (k) => !filters[k]?.length || filters[k]!.some((value) => row.values[k].includes(value)),
+      (k) => !filters[k]?.length || sure(filters[k]).some((value) => row.values[k].includes(value)),
     )
   );
 }

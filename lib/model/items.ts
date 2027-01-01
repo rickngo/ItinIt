@@ -37,6 +37,7 @@ import {
   timeOverlaps,
 } from "./time";
 import { differentStayDates, leadPlaceToStay, staysFor, stayStatus } from "./trip";
+import { firstOf, sure } from "../sure";
 
 export function activityVisit(visit: TimedVisit) {
   return !visit.holds && !visit.parentId;
@@ -165,7 +166,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     ...timedLegs(t).map((l) => [l.id, passengers(t, l)] as const),
   ]);
   const visibleVisits = travelerId
-    ? t.visits.filter((v) => !v.pathId || attendance.get(v.id)!.includes(travelerId))
+    ? t.visits.filter((v) => !v.pathId || sure(attendance.get(v.id)).includes(travelerId))
     : t.visits;
   const shared = own ?? travelClock(t);
   const sharedKey = JSON.stringify(shared);
@@ -235,7 +236,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     return { conflict: ids.length > 0, conflictIds: ids };
   };
   const saved = new Map(t.activities.map((a) => [a.id, libraryItem(t, a)]));
-  const base = (id: string) => ({ ...saved.get(id)! });
+  const base = (id: string) => ({ ...sure(saved.get(id)) });
   const times = new Map(t.visits.map((v) => [v.id, v.time]));
   const dayIdeas = t.dayIdeas
     .filter((i) => !travelerId || (ideaPeople(i)?.includes(travelerId) ?? true))
@@ -249,7 +250,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
         id: i.id,
         kind: "idea",
         notes: i.notes || "",
-        date: p.kind === "day" ? p.date : clockFields(times.get(p.parentId)!).date,
+        date: p.kind === "day" ? p.date : clockFields(sure(times.get(p.parentId))).date,
         parentId: p.kind === "parent" ? p.parentId : undefined,
         attendeeIds: ideaPeople(i),
         ...(zone && { agendaZone: zone }),
@@ -258,9 +259,9 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     });
   const visits = visibleVisits.map((v): VisitItem => {
     const p = v.plan;
-    const aid = p.kind === "activity" ? p.activityId : p.primaryActivityId || p.candidateActivityIds[0]!;
+    const aid = p.kind === "activity" ? p.activityId : p.primaryActivityId || firstOf(p.candidateActivityIds);
     const path = pathOf(v);
-    const attendeeIds = attendance.get(v.id)!;
+    const attendeeIds = sure(attendance.get(v.id));
     const separatePlans = t.separatePlans.find((s) => timeOverlaps(s.time, v.time));
     const separate = separatePlans && activityVisit(v);
     const usual = separatePlans && travelerId ? pathFor(separatePlans, travelerId) : path;
@@ -314,7 +315,7 @@ export function agendaItems(t: Trip, travelerId?: string, follows?: string, own?
     ...dayIdeas,
     ...visits,
     ...rides.map(({ id, time, leg }) => ({
-      ...legItem(t, leg, time, attendance.get(id)!, conflicts(id)),
+      ...legItem(t, leg, time, sure(attendance.get(id)), conflicts(id)),
       ...onDay(localEndpoint(time.start).date, time.start.instant),
     })),
     ...staysFor(t, travelerId).map((s): StayItem => ({

@@ -4,6 +4,7 @@ import { FieldProblem } from "../ui/windows/EditWindow";
 import { inspectLegs, type LegCheck, type LegField } from "./inspectLegs";
 import { type LegDraft, routeName } from "./transportDraft";
 import { findZones } from "./useAirportZones";
+import { sure } from "@/lib/sure";
 
 export type TransportWindowName =
   "when" | "route" | "kind" | "booking" | "travelers" | "notes" | "connection";
@@ -29,7 +30,7 @@ export function useLegDraft(props: TransportWindowProps, id: string, added?: Leg
   const [original] = useState(props.legs);
   const [legs, setLegs] = useState(added ? [...props.legs, added] : props.legs);
   const [dirty, setDirty] = useState(!!props.unsaved);
-  const leg = legs.find((l) => l.id === id)!;
+  const leg = sure(legs.find((l) => l.id === id));
   const checks = inspectLegs(trip, legs, person);
   const change = (update: (leg: LegDraft) => LegDraft) => {
     setDirty(true);
@@ -40,7 +41,7 @@ export function useLegDraft(props: TransportWindowProps, id: string, added?: Leg
     const before = inspectLegs(trip, original, person);
     for (const { error, field, plan, time, index } of inspectLegs(trip, next, person)) {
       if (!error) continue;
-      const l = next[index]!;
+      const l = sure(next[index]);
       const missing = (field === "from" || field === "to") && !l[field].trim();
       if (l.id === id && field && fields.includes(field)) {
         if (placed || !missing) throw new FieldProblem(field, error);
@@ -55,7 +56,7 @@ export function useLegDraft(props: TransportWindowProps, id: string, added?: Leg
     leg,
     legs,
     checks,
-    check: checks.find((c) => c.plan.id === id)!,
+    check: sure(checks.find((c) => c.plan.id === id)),
     dirty,
     change,
     /** For what the app finds out by itself, such as a time zone. A message in the window stays. */

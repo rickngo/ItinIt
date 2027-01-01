@@ -1,6 +1,7 @@
 import { type RefObject, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { watchSize } from "../../ui/hooks/useResize";
 import type { AgendaView } from "../agendaProps";
+import { sure } from "@/lib/sure";
 
 const sections = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>("[data-ag-section]")];
 
@@ -25,7 +26,7 @@ export function useTripListScroll(
     if (top !== undefined) glide(box, top, false);
   });
   useLayoutEffect(() => {
-    const box = scrollRef.current!;
+    const box = sure(scrollRef.current);
     const measure = () => {
       if (!box.clientHeight) return;
       box.style.setProperty("--ag-list-height", box.clientHeight + "px");
@@ -62,7 +63,7 @@ export function useTripListScroll(
       return;
     }
     const day = sections(box).findLast((section) => section.offsetTop <= box.scrollTop + 40);
-    if (day) onVisibleDay?.(day.dataset.agSection!);
+    if (day) onVisibleDay?.(sure(day.dataset.agSection));
   }
   function stopPaging() {
     gliding.current = undefined;

@@ -1,10 +1,11 @@
 import { useRef } from "react";
+import { sure } from "@/lib/sure";
 
 const step = 16;
 
 export function ColumnGrip({ label, resize }: { label: string; resize: (width: number) => void }) {
   const from = useRef<{ x: number; width: number }>(undefined);
-  const widthOf = (grip: HTMLElement) => grip.parentElement!.offsetWidth;
+  const widthOf = (grip: HTMLElement) => sure(grip.parentElement).offsetWidth;
   return (
     <button
       className="column-grip"

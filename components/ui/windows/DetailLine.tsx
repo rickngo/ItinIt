@@ -18,6 +18,7 @@ import { scrollIntoView } from "../hooks/drawn";
 import { markedField } from "../fields/markField";
 import { useListener } from "../hooks/useListener";
 import { dialogInFront, staysOpenBehind } from "./openWindows";
+import { sure } from "@/lib/sure";
 
 export const Typing = createContext<(typing: boolean) => void>(() => {});
 
@@ -68,7 +69,9 @@ export function useOpenWindow<Name extends string>(first?: Name, closed?: () => 
 }
 
 const pressed = (onOpen: () => void) => (event: MouseEvent<HTMLElement>) => {
-  const open = event.currentTarget.closest(".detail-line")!.querySelector<HTMLFormElement>(".detail-window");
+  const open = sure(event.currentTarget.closest(".detail-line")).querySelector<HTMLFormElement>(
+    ".detail-window",
+  );
   if (open) open.requestSubmit();
   else onOpen();
 };
@@ -254,7 +257,7 @@ export function RemoveLine({
 
 function useOpenedWindow(form: RefObject<HTMLFormElement | null>, errorId: string | undefined) {
   useLayoutEffect(() => {
-    const element = form.current!;
+    const element = sure(form.current);
     element.showPopover();
     const touch = window.matchMedia("(hover: none)").matches;
     const chosen = element.querySelector<HTMLElement>("[data-autofocus]");
@@ -297,11 +300,11 @@ export function DetailWindow({
   function finish(leaving: boolean) {
     if (answering.current) return;
     answering.current = true;
-    void Promise.resolve(done(form.current!, leaving)).finally(() => (answering.current = false));
+    void Promise.resolve(done(sure(form.current), leaving)).finally(() => (answering.current = false));
   }
   function leave(target: EventTarget | null) {
-    if (!(target instanceof Element) || form.current!.contains(target)) return;
-    const own = form.current!.closest(".detail-line")!.querySelector("button");
+    if (!(target instanceof Element) || sure(form.current).contains(target)) return;
+    const own = sure(sure(form.current).closest(".detail-line")).querySelector("button");
     if (!own?.contains(target) && !staysOpenBehind(target) && !target.closest(".hint")) finish(true);
   }
   useListener("document", "pointerdown", (event) => leave(event.target), { capture: true });

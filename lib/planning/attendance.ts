@@ -15,6 +15,7 @@ import {
   visitPath,
 } from "../model";
 import { copyVisit } from "./records";
+import { firstOf, sure } from "../sure";
 
 export function setVisitPath(t: Trip, visit: TimedVisit, pathId?: string | null) {
   if (!pathId) delete visit.pathId;
@@ -91,7 +92,9 @@ export function changeAttendance(
   const crossing = !fitsSeparatePlans(separatePlans.time, v.time);
   const bestPlan = (people: string[]) =>
     separatePlans.paths.find((p) => samePeople(p.travelerIds, people)) ??
-    (host && host.travelerIds.some((id) => people.includes(id)) ? host : pathFor(separatePlans, people[0]!)!);
+    (host && host.travelerIds.some((id) => people.includes(id))
+      ? host
+      : sure(pathFor(separatePlans, firstOf(people))));
   if (independent) {
     const before = attendees(t, v, host);
     const remaining = before.filter((id) => !ids.includes(id));

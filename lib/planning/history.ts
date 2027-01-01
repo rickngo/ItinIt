@@ -3,6 +3,7 @@ import { tripDetailKeys } from "./clocks";
 import { EditConflict, mergeEdit } from "./merging";
 import { changedRecords, sameRecord } from "./records";
 import { addTravelers } from "./travelers";
+import { sure } from "../sure";
 
 export type PersonalEdit = { before: Trip; after: Trip; label: string };
 
@@ -43,7 +44,7 @@ export function reverseEdit(step: PersonalEdit, current: Trip) {
       const saved = rows.get(row.id);
       if (saved && sameRecord(row, saved)) row.revision = saved.revision;
       else if (changed.has(row.id)) throw new EditConflict();
-      if (!changed.has(row.id)) previous.get(row.id)!.revision = row.revision;
+      if (!changed.has(row.id)) sure(previous.get(row.id)).revision = row.revision;
     }
   }
   try {

@@ -10,6 +10,7 @@ import {
   type Values,
   valuesToItem,
 } from "./useActivityEdits";
+import { sure } from "@/lib/sure";
 
 export type ActivityDetails = {
   trip: Trip;
@@ -58,7 +59,7 @@ export function useDetailsDraft(details?: ActivityDetails) {
   const [changes, setChanges] = useState<Partial<Values>>({});
   const [problem, setProblem] = useState<{ message: string; field: Field }>();
   const source: FieldSource = {
-    values: () => ({ ...details!.values, ...changes }),
+    values: () => ({ ...sure(details).values, ...changes }),
     change: (_, field, value) => {
       setProblem(undefined);
       setChanges((now) => ({
@@ -67,7 +68,7 @@ export function useDetailsDraft(details?: ActivityDetails) {
         ...(field === "category" ? { subcategory: "" } : {}),
       }));
     },
-    draft: () => ({ invalid: problem?.field ?? details!.wrong }),
+    draft: () => ({ invalid: problem?.field ?? sure(details).wrong }),
   };
   function commit(leaving: boolean, last: Partial<Values> = {}) {
     const all = { ...changes, ...last };

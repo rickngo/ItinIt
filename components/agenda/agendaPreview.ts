@@ -29,6 +29,7 @@ import { message } from "../ui/message";
 import { quickItem } from "../visits/quickItems";
 import { durationLabel } from "./cards/AgendaCard";
 import { QUICK_ITEM } from "./agendaDrag";
+import { sure } from "@/lib/sure";
 
 type Change =
   | { id: string; start?: number; end: number }
@@ -52,7 +53,7 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
     let target = id;
     if ("end" in change) {
       const edge = change.start === undefined ? "end" : "start";
-      const time = minuteTime(change[edge]!);
+      const time = minuteTime(sure(change[edge]));
       if (!source) next = resizeSeparatePlans(trip, change.id, time, edge);
       else if (edge === "start") next = startEntry(trip, change.id, time);
       else if (source.kind !== "leg") next = applyItem(trip, { ...source, endTime: time });
@@ -61,7 +62,13 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
       next = applyItem(trip, item, travelerId);
       target = next.visits.at(-1)?.id;
     } else if (trip.separatePlans.some((row) => row.id === id)) {
-      next = moveSeparatePlans(trip, id!, dateOf(change.day), minuteTime(change.minute), zoneOf(change.day));
+      next = moveSeparatePlans(
+        trip,
+        sure(id),
+        dateOf(change.day),
+        minuteTime(change.minute),
+        zoneOf(change.day),
+      );
     } else if (id) {
       next = moveEntry(trip, id, {
         date: dateOf(change.day),

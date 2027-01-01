@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { catchError, type ErrorInfo } from "next/error";
 import { Plus } from "lucide-react";
-import { attempt } from "@/lib/attempt";
+import { attempt } from "../ui/attempt";
 import { askedPlace, setAddress } from "@/lib/address";
 import { type Account, type ClosedTrip, createCloudTrip, isOpened } from "@/lib/cloud";
 import type { useAppearance } from "../planner/layout/Appearance";

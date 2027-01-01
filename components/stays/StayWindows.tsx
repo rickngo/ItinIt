@@ -15,6 +15,7 @@ import { missingNights } from "./missingNights";
 import { PriceFields } from "./PriceFields";
 import { StayDates } from "./StayDates";
 import { type StayWindowProps, useStayDraft } from "./stayPlan";
+import { sure } from "@/lib/sure";
 
 type PlaceToStayWindowProps = StayWindowProps & { placeToStay: string };
 
@@ -80,7 +81,7 @@ export function GuestsWindow({ placed, ...props }: StayWindowProps & { placed: b
 export function BookingWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   const [adding] = useState(() => {
     const { stay } = props.plan;
-    const { link } = stay.options.find((o) => o.activityId === placeToStay)!;
+    const { link } = sure(stay.options.find((o) => o.activityId === placeToStay));
     return !props.unsaved && !link && !stay.bookings.some((b) => b.activityId === placeToStay);
   });
   const [original] = useState(props.plan.stay);
@@ -94,7 +95,7 @@ export function BookingWindow({ placeToStay, ...props }: PlaceToStayWindowProps)
       : props.plan,
   });
   const { stay } = draft;
-  const option = stay.options.find((o) => o.activityId === placeToStay)!;
+  const option = sure(stay.options.find((o) => o.activityId === placeToStay));
   const booking = stay.bookings.find((b) => b.activityId === placeToStay);
   const before = original.bookings.find((b) => b.activityId === placeToStay);
   const update = (changes: Parameters<typeof changePlaceToStay>[2]) =>
@@ -153,7 +154,7 @@ export function CancellationWindow({
 }: PlaceToStayWindowProps & { details: ActivityDetails }) {
   const draft = useStayDraft(props);
   const shared = useDetailsDraft(details);
-  const option = draft.stay.options.find((o) => o.activityId === placeToStay)!;
+  const option = sure(draft.stay.options.find((o) => o.activityId === placeToStay));
   return (
     <EditWindow
       label="Cancellation"
@@ -189,7 +190,7 @@ type Quote = NonNullable<StayOption["quote"]>;
 export function PriceWindow({ placeToStay, ...props }: PlaceToStayWindowProps) {
   const draft = useStayDraft(props);
   const { stay } = draft;
-  const quote = stay.options.find((o) => o.activityId === placeToStay)!.quote;
+  const quote = sure(stay.options.find((o) => o.activityId === placeToStay)).quote;
   const [amount, setAmount] = useState(quote?.amount.toString() ?? "");
   const [currency, setCurrency] = useState(() => quote?.currency ?? defaultCurrency(draft.trip, stay));
   const [basis, setBasis] = useState<Quote["basis"]>(quote?.basis ?? "total");

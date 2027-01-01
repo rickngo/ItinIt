@@ -2,6 +2,7 @@ import { PlaceField, placeName } from "../ui/fields/PlaceField";
 import { RequiredLabel } from "../ui/fields/RequiredLabel";
 import { TimeZoneField } from "../ui/fields/TimeZoneField";
 import type { TripDetails } from "./useTripDetails";
+import { firstOf } from "@/lib/sure";
 
 export function PlaceAndDates({ details }: { details: TripDetails }) {
   const { title, setTitle, destination, setDestination, start, setStart, end, setEnd } = details;
@@ -27,11 +28,11 @@ export function PlaceAndDates({ details }: { details: TripDetails }) {
         onPick={(place) => {
           setDestination(placeName(place));
           setChoices(place.zones);
-          setZone(place.zones.length === 1 ? place.zones[0]! : "");
+          setZone(place.zones.length === 1 ? firstOf(place.zones) : "");
         }}
         onRecognize={(place) => {
           setChoices(place.zones);
-          if (!zone && place.zones.length === 1) setZone(place.zones[0]!);
+          if (!zone && place.zones.length === 1) setZone(firstOf(place.zones));
         }}
       />
       <div className="fields">

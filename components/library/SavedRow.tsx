@@ -23,6 +23,7 @@ import {
 } from "./activityRows";
 import { focusDetails, focusRow } from "./listEffects";
 import { type ActivityEdits, type Field, labels } from "./useActivityEdits";
+import { firstOf, sure } from "@/lib/sure";
 
 export type InlineEdit = { id: string; field: Field; original: string };
 
@@ -148,7 +149,9 @@ export const SavedRow = memo(function SavedRow({
                 }
                 if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
                 e.preventDefault();
-                const buttons = [...scroller.current!.querySelectorAll<HTMLButtonElement>(".activity-title")];
+                const buttons = [
+                  ...sure(scroller.current).querySelectorAll<HTMLButtonElement>(".activity-title"),
+                ];
                 const target = buttons[buttons.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
                 target?.focus();
                 const next = target?.closest<HTMLElement>("[data-activity]")?.dataset.activity;
@@ -217,7 +220,7 @@ export const SavedRow = memo(function SavedRow({
         {visits.length > 1
           ? visits.length + " visits"
           : visits.length
-            ? placementLabel(visits[0]!)
+            ? placementLabel(firstOf(visits))
             : "Unplanned"}
         {visits.some(isOption) && <small>Option</small>}
         {booked.length > 0 && (

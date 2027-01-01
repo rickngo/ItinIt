@@ -1,16 +1,17 @@
 import { type RefObject, useLayoutEffect } from "react";
+import { sure } from "@/lib/sure";
 
 type ElementRef = RefObject<HTMLElement | null>;
 
 export function useLiftScroll(header: ElementRef, edge: ElementRef, lifted: boolean) {
   useLayoutEffect(() => {
     if (!lifted) return;
-    const node = header.current!;
-    const box = node.closest<HTMLElement>(".ag-scroll")!;
-    const timeline = node.closest<HTMLElement>(".ag-timeline")!;
+    const node = sure(header.current);
+    const box = sure(node.closest<HTMLElement>(".ag-scroll"));
+    const timeline = sure(node.closest<HTMLElement>(".ag-timeline"));
     const original = box.scrollTop;
     const limit = box.getBoundingClientRect().top + parseFloat(box.style.scrollPaddingTop || "0");
-    if (edge.current!.getBoundingClientRect().top < limit - 1) return;
+    if (sure(edge.current).getBoundingClientRect().top < limit - 1) return;
     const delta = Math.min(0, node.getBoundingClientRect().top - limit - 3);
     const extra = Math.max(0, -original - delta);
     if (extra) timeline.style.marginTop = extra + "px";

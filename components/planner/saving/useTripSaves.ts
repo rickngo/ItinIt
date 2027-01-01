@@ -10,11 +10,13 @@ import { useEditQuestions } from "../dialogs/EditQuestions";
 import type { OwnEdit } from "../../agenda/motion/changedPlans";
 import { usePersonalHistory } from "./Recovery";
 import type { Overlay } from "../dialogs/overlay";
-import { EarlierEditError, useSaveQueue } from "./useSaveQueue";
+import { EarlierEditError } from "./saveQueue";
+import type { useSaveQueue } from "./useSaveQueue";
 import { useVisitPanels, type VisitEditor } from "../panels/useVisitPanels";
 
 export type SaveOptions = {
-  recovery?: boolean;
+  /** Undo and Redo move a step themselves. Returns how to move it back. */
+  remember?: () => () => void;
   label?: string;
   reviewed?: string[];
   traveler?: TravelerAction;
@@ -80,11 +82,11 @@ export function useTripSaves({
 
   async function persist(changed: Trip, create = false, from = trip, options: SaveOptions = {}) {
     const { base, next } = create ? { base: from, next: changed } : repeated({ base: from, next: changed });
-    const { traveler, editor } = options;
+    const { traveler, editor, remember, reviewed } = options;
     const background = !!(options.background || editor);
     const edit = { base, next };
-    const plan = background ? foreseen(edit, saves.current(cloudTrip.trip), options.reviewed) : undefined;
-    const write = () =>
+    const plan = background ? foreseen(edit, saves.current(cloudTrip.trip), reviewed) : undefined;
+    const write = (plan?: Trip) =>
       sendEdit({
         edit,
         cloudTrip,
@@ -92,17 +94,20 @@ export function useTripSaves({
         sent: sent.current,
         create,
         traveler,
-        reviewed: options.reviewed,
+        reviewed,
         plan,
       });
-    const step = !create && !options.recovery && !traveler && personalEdit(base, next, options.label);
-    const restoreHistory = history.snapshot();
-    const saving = saves.run(trip.id, write, background, plan);
+    const step = !create && !remember && !traveler && personalEdit(base, next, options.label);
+    let forget = () => {};
+    const replan =
+      create || traveler || remember ? undefined : (shown: Trip) => foreseen(edit, shown, reviewed);
+    const saving = saves.run({ id: trip.id, plan, background, replan, write });
     setFailedEdit(null);
     starting();
     const shown = (trip: Trip) => {
-      setOwnEdit({ trip, kind: options.recovery ? "returned" : "edited" });
-      if (step) history.record(step);
+      setOwnEdit({ trip, kind: remember ? "returned" : "edited" });
+      if (remember) forget = remember();
+      else if (step) forget = history.record(step);
       options.afterShown?.();
     };
     if (editor) panels.send(editor);
@@ -113,11 +118,9 @@ export function useTripSaves({
       if (!plan) shown(saved.trip);
       return saved.trip;
     } catch (e) {
+      forget();
       if (!(e instanceof EarlierEditError)) {
-        if (plan) {
-          restoreHistory();
-          setOwnEdit({ trip: store.latest(trip.id) ?? trip, kind: "returned" });
-        }
+        if (plan) setOwnEdit({ trip: saves.current(trip), kind: "returned" });
         if (!create && !traveler) failed.current.set(editName(edit), edit);
       }
       if (editor) panels.bringBack(editor);
