@@ -5,6 +5,8 @@ export function newId(): string {
 }
 
 /** The chosen place to stay, or the first one while they are still being compared. */
+export const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]));
+
 export const leadPlaceToStay = (s: Stay) => s.primaryActivityId ?? s.options[0]!.activityId;
 
 export function stayStatus(s: Stay) {

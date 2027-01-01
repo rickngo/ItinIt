@@ -1,4 +1,5 @@
 import {
+  byId,
   agendaItems,
   isTimed,
   periodLabel,
@@ -38,7 +39,7 @@ type Review = {
 };
 
 function reviewOf(base: Trip, next: Trip, labels?: Map<string, string>): Review {
-  const [before, after] = [base, next].map((trip) => new Map(agendaItems(trip).map((i) => [i.id, i])));
+  const [before, after] = [base, next].map((trip) => byId(agendaItems(trip)));
   const changed = new Set([
     ...changedPlans(timedPlans(base), timedPlans(next)),
     ...changedRecords(base.dayIdeas, next.dayIdeas),

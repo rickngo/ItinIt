@@ -1,4 +1,4 @@
-import { agendaItems, type Collection, collections, type Trip, type RecordRow } from "../model";
+import { planName, type Collection, collections, type Trip, type RecordRow } from "../model";
 import { tripDetailKeys } from "./clocks";
 import { EditConflict, mergeEdit } from "./merging";
 import { changedRecords, sameRecord } from "./records";
@@ -6,34 +6,29 @@ import { addTravelers } from "./travelers";
 
 export type PersonalEdit = { before: Trip; after: Trip; label: string };
 
+/** The name of what changed, for Undo. */
+function editLabel(before: Trip, after: Trip, keys: Collection[]) {
+  if (keys.includes("separatePlans")) return "Separate plans";
+  if (keys.includes("transport")) return "Transport";
+  if (keys.includes("nightOverrides")) return "Stay";
+  const named: Collection[] = ["visits", "dayIdeas", "stays", "activities", "travelers"];
+  const key = named.find((k) => keys.includes(k));
+  if (!key) return;
+  const changed = [...changedRecords<RecordRow>(before[key], after[key])];
+  const parents = new Set([...after.visits, ...before.visits].filter((v) => v.holds).map((v) => v.id));
+  const id = changed.find((row) => parents.has(row)) ?? changed[0];
+  const nameIn = (trip: Trip) =>
+    id && ([...trip.activities, ...trip.travelers].find((row) => row.id === id)?.name ?? planName(trip, id));
+  return nameIn(after) || nameIn(before);
+}
+
 export function personalEdit(before: Trip, after: Trip, label?: string): PersonalEdit | undefined {
   if (before.travelers.some((t) => !after.travelers.some((n) => n.id === t.id))) return;
   const guests = after.travelers.filter((n) => !before.travelers.some((t) => t.id === n.id));
   if (guests.length) before = addTravelers(before, guests);
   const keys = collections.filter((k) => changedRecords<RecordRow>(before[k], after[k]).size);
   if (!keys.length && tripDetailKeys.every((k) => before[k] === after[k])) return;
-  if (!label) {
-    if (keys.includes("separatePlans")) label = "Separate plans";
-    else if (keys.includes("transport")) label = "Transport";
-    else if (keys.includes("nightOverrides")) label = "Stay";
-    else if (keys.length) {
-      const priority: Collection[] = ["visits", "dayIdeas", "stays", "activities", "travelers"];
-      const k = priority.find((k) => keys.includes(k));
-      if (k) {
-        const ids = [...changedRecords<RecordRow>(before[k], after[k])];
-        const id =
-          ids.find((id) => [...after.visits, ...before.visits].some((v) => v.id === id && v.holds)) ?? ids[0];
-        for (const trip of [after, before]) {
-          label =
-            trip.activities.find((a) => a.id === id)?.name ??
-            trip.travelers.find((t) => t.id === id)?.name ??
-            agendaItems(trip).find((i) => i.id === id)?.title;
-          if (label) break;
-        }
-      }
-    }
-  }
-  return { before, after, label: label || "Trip details" };
+  return { before, after, label: label || editLabel(before, after, keys) || "Trip details" };
 }
 
 export function reverseEdit(step: PersonalEdit, current: Trip) {

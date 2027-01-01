@@ -1,5 +1,6 @@
 import { useMemo, useReducer } from "react";
 import {
+  byId,
   agendaItems,
   attendees,
   itemTitle,
@@ -51,7 +52,7 @@ export function useSeparatePlansForm(props: SeparatePlansFormProps) {
     ...trip.travelers.map((p) => ({ ...p, name: labels.get(p.id) ?? p.name })),
     ...draft.guests,
   ];
-  const items = useMemo(() => new Map(agendaItems(trip).map((i) => [i.id, i])), [trip]);
+  const items = useMemo(() => byId(agendaItems(trip)), [trip]);
   const saving = (next: () => Trip, notice: string) => async () => {
     if (busy) return;
     fill({ error: "" });

@@ -1,4 +1,4 @@
-import { type AgendaItem, dayOf, type SeparatePlans, type Trip } from "@/lib/model";
+import { byId, type AgendaItem, dayOf, type SeparatePlans, type Trip } from "@/lib/model";
 
 export type OwnEdit = { trip: Trip; kind: "edited" | "returned" };
 type Plans = { items: AgendaItem[]; separatePlans: SeparatePlans[] };
@@ -15,7 +15,7 @@ const people = (separatePlans: SeparatePlans) => separatePlans.paths.map((path) 
 const differ = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
 
 function changed<T extends { id: string }>(before: T[], after: T[], isChange: (old: T, row: T) => boolean) {
-  const known = new Map(before.map((row) => [row.id, row]));
+  const known = byId(before);
   return after
     .filter((row) => {
       const old = known.get(row.id);

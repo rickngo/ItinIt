@@ -1,4 +1,5 @@
 import {
+  byId,
   differentTicketTime,
   type Transport,
   type Leg,
@@ -94,7 +95,7 @@ function legOf(plan: LegPlan, previous?: Leg): Leg {
 
 export function saveTransport(trip: Trip, original: Transport | undefined, plans: LegPlan[]) {
   const t = structuredClone(trip);
-  const old = new Map(structuredClone(original?.legs ?? []).map((l) => [l.id, l]));
+  const old = byId(structuredClone(original?.legs ?? []));
   t.transport = t.transport.filter((j) => j.id !== original?.id);
   const legs = plans.map((plan) => legOf(plan, old.get(plan.id)));
   for (const { mode } of plans) {

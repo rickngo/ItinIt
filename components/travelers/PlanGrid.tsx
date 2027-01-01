@@ -4,6 +4,7 @@ import { useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { Check, Plus } from "lucide-react";
 import {
+  byId,
   agendaItems,
   attendees,
   hoursLabel,
@@ -38,7 +39,7 @@ function PlanActivities({
   name: string;
   path?: Path;
 }) {
-  const looks = new Map(agendaItems(trip).map((item) => [item.id, item]));
+  const looks = byId(agendaItems(trip));
   const visits = trip.visits
     .filter((v) => timeOverlaps(initial.time, v.time))
     .map((visit) => ({ visit, going: attendees(trip, visit) }))

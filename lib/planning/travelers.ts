@@ -1,5 +1,6 @@
 import { dateRange } from "../stays";
 import {
+  byId,
   agendaItems,
   attendees,
   formatDate,
@@ -33,7 +34,7 @@ export function addTravelers(trip: Trip, people: Traveler[]) {
 }
 
 export function travelerPlans(trip: Trip, id: string) {
-  const items = new Map(agendaItems(trip).map((item) => [item.id, item]));
+  const items = byId(agendaItems(trip));
   const names = new Map(trip.activities.map((a) => [a.id, a.name]));
   const rows: { id: string; label: string; zone?: string; exclusive: boolean; bookings: string[] }[] = [];
   const booked = (bookings: (TimedVisit | Stay)["bookings"]) =>

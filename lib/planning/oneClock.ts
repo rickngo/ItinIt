@@ -1,4 +1,4 @@
-import { applyTravelClock, travelClock, type TravelClock, type Trip, type RecordRow } from "../model";
+import { byId, applyTravelClock, travelClock, type TravelClock, type Trip, type RecordRow } from "../model";
 import { sameRecord, stable, timedLists } from "./records";
 
 export type Edits = { base: Trip; next: Trip; latest: Trip };
@@ -23,12 +23,16 @@ export function onLatestClock(edits: Edits): Edits {
   const after = onClock(next, clock);
   const onlyMoved = onClock(base, travelClock(next));
   for (const key of timedLists) {
-    const current = byId(latest[key]);
+    const current = byId<RecordRow>(latest[key]);
     for (const row of before[key]) {
       const saved = current.get(row.id);
       if (saved && sameRecord(row, saved)) row.revision = saved.revision;
     }
-    const [sent, moved, original] = [byId(next[key]), byId(onlyMoved[key]), byId(before[key])];
+    const [sent, moved, original] = [
+      byId<RecordRow>(next[key]),
+      byId<RecordRow>(onlyMoved[key]),
+      byId<RecordRow>(before[key]),
+    ];
     const rows: RecordRow[] = after[key];
     for (const [i, row] of rows.entries()) {
       const old = original.get(row.id);
@@ -44,12 +48,10 @@ export function settleClock(result: Trip, latest: Trip) {
   if (sameClock(result, latest)) return;
   applyTravelClock(result);
   for (const key of timedLists) {
-    const saved = byId(latest[key]);
+    const saved = byId<RecordRow>(latest[key]);
     for (const row of result[key]) {
       const old = saved.get(row.id);
       if (old && old.revision === row.revision && !sameRecord(old, row)) row.revision++;
     }
   }
 }
-
-const byId = (rows: RecordRow[]) => new Map(rows.map((row) => [row.id, row]));

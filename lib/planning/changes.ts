@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Collection, collections, type RecordRow, type Trip } from "../model";
+import { byId, type Collection, collections, type RecordRow, type Trip } from "../model";
 import { id, tripSchema } from "../model/schema";
 import { tripDetailKeys } from "./clocks";
 import { changedRecords, sortById, stable } from "./records";
@@ -65,15 +65,15 @@ export const orderedById = ["activities", "modes", "dayIdeas", "visits", "stays"
 export function withNews(trip: Trip, { changed, news }: Omit<TripNews, "since">): unknown {
   const ids = new Set(changed);
   const lists = collections.map((key) => {
-    const fresh = new Map(news[key].map((row) => [row.id, row]));
+    const fresh = byId(news[key]);
     const kept: { id: string }[] = trip[key].flatMap((row: RecordRow) => {
       const after = fresh.get(row.id);
       fresh.delete(row.id);
       return after ? [after] : ids.has(row.id) ? [] : [row];
     });
     const list = [...kept, ...fresh.values()];
-    const byId = orderedById.some((name) => name === key);
-    return [key, byId ? sortById(list) : list] as const;
+    const sorted = orderedById.some((name) => name === key);
+    return [key, sorted ? sortById(list) : list] as const;
   });
   return { ...news, ...Object.fromEntries(lists) };
 }

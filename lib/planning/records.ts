@@ -1,4 +1,5 @@
 import {
+  byId,
   type Category,
   type ItemDraft,
   type RecordRow,
@@ -83,7 +84,7 @@ export function sameRecord(a: RecordRow, b: RecordRow) {
 }
 
 export function changedRecords<T extends RecordRow>(before: T[], after: T[]) {
-  const prior = new Map(before.map((r) => [r.id, r]));
+  const prior = byId(before);
   const ids = new Set<string>();
   for (const r of after) {
     const old = prior.get(r.id);

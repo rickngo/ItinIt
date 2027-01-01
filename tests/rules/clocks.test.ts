@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   addDays,
   agendaItems,
+  isTimed,
   clockChanges,
   clockFields,
   decodeSharedTrip,
@@ -61,7 +62,7 @@ const flightOut = (t: Trip) =>
 
 function find(t: Trip, title: string, person?: string, follows?: string) {
   const item = agendaItems(t, person, follows).find((i) => i.title === title);
-  if (item?.kind !== "visit") throw Error("No visit called " + title);
+  if (!item || !isTimed(item)) throw Error("No visit called " + title);
   return item;
 }
 

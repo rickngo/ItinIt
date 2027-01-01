@@ -1,3 +1,4 @@
+import { byId } from "./trip";
 import { addDays } from "./dates";
 import { modeOf, timedLegs } from "./transport";
 import type { Leg, TimedVisit, TimeRange, Trip } from "./schema";
@@ -111,7 +112,7 @@ export type SharedLeg = {
 };
 
 export function sharedClock(trip: Trip, transport: SharedLeg[][]): TravelClock {
-  const shown = new Map(timedLegs(trip).map((l) => [l.id, l]));
+  const shown = byId(timedLegs(trip));
   const read = ({ id, counts, assumed, pending }: SharedLeg): Ride[] => {
     if (pending) return [{ leg: id, counts, assumed: !!assumed, ...pending }];
     const leg = shown.get(id);

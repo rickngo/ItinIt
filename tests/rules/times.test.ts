@@ -12,6 +12,7 @@ import {
   ticketEndpoint,
   travelClock,
   type Trip,
+  type TimedItem,
   type VisitItem,
 } from "../../lib/model";
 import {
@@ -30,11 +31,17 @@ import { apart, lisbon, plan } from "../trips";
 
 const [tokyo, taipei, seoul] = ["Asia/Tokyo", "Asia/Taipei", "Asia/Seoul"] as const;
 const day = "2027-04-06";
-const leg = (trip: Trip, id: string) => {
-  const item = agendaItems(trip).find((i) => i.id === id);
-  if (item?.kind !== "leg") throw Error("No leg " + id);
-  return item;
-};
+const itemOf =
+  <K extends TimedItem["kind"]>(kind: K) =>
+  (trip: Trip, id: string) => {
+    const found = agendaItems(trip).find(
+      (i): i is Extract<TimedItem, { kind: K }> => i.kind === kind && i.id === id,
+    );
+    if (!found) throw Error(`No ${kind} ` + id);
+    return found;
+  };
+const visit = itemOf("visit");
+const leg = itemOf("leg");
 const named = (trip: Trip, title: string) => agendaItems(trip).find((i) => i.title === title) as VisitItem;
 
 function travel(trip: Trip, mode: string, from: [string, string], to: [string, string], people?: string[]) {
@@ -139,7 +146,7 @@ test("a new start of a booked plan keeps the time on its ticket", () => {
   const trip = plan(empty(), "Show", day, "19:00", { endTime: "21:00", booked: true });
   const { id } = trip.visits[0]!;
   const later = startEntry(trip, id, "19:30");
-  expect(leg(later, id)).toMatchObject({ time: "19:30", endTime: "21:00" });
+  expect(visit(later, id)).toMatchObject({ time: "19:30", endTime: "21:00" });
   expect(clockFields(later.visits[0]!.bookings[0]!.ticketTime!).time).toBe("19:00");
 });
 
@@ -148,7 +155,7 @@ test("shifting a late plan back before midnight leaves it on that evening", () =
   const { id } = trip.visits[0]!;
   const shifted = (minutes: number) => {
     const next = changeSelection(trip, [id], { kind: "shift", minutes });
-    expect(leg(next, id).date).toBe(day);
+    expect(visit(next, id).date).toBe(day);
     return next.visits[0]!.time;
   };
   expect(shifted(-60).displayDay).toBeUndefined();

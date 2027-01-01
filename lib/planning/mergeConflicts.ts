@@ -1,4 +1,5 @@
 import {
+  byId,
   agendaItems,
   type Collection,
   collections,
@@ -36,7 +37,7 @@ export function reviewIsStale({ base, latest }: Edits, reviewed: string[]) {
 }
 
 function touched<T extends { id: string }>(before: T[], after: T[]) {
-  const rows = new Map(after.map((row) => [row.id, row]));
+  const rows = byId(after);
   const changes = before.flatMap((row) => {
     const edited = rows.get(row.id);
     rows.delete(row.id);

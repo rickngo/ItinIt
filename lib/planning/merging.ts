@@ -1,4 +1,5 @@
 import {
+  byId,
   type Collection,
   collections,
   SkippedHourError,
@@ -94,19 +95,29 @@ const comparable = (edits: Edits) => orConflict(() => onLatestClock(edits));
 const keepHours = (result: Trip, latest: Trip) => orConflict(() => settleClock(result, latest));
 
 function mergeRows({ base, next }: { base: Trip; next: Trip }, key: Collection, rows: RecordRow[]) {
+  const edits = byId<RecordRow>(next[key]);
+  const before = byId<RecordRow>(base[key]);
+  const places = new Map(rows.map((row, i) => [row.id, i]));
+  const removed = new Set<string>();
   for (const previous of base[key]) {
-    const edited = next[key].find((row) => row.id === previous.id);
+    const edited = edits.get(previous.id);
     if (edited && sameRecord(previous, edited)) continue;
-    const index = rows.findIndex((row) => row.id === previous.id);
-    const current = rows[index];
-    if (!current || current.revision !== previous.revision || !sameRecord(current, previous))
+    const index = places.get(previous.id);
+    const current = index === undefined ? undefined : rows[index];
+    if (
+      index === undefined ||
+      !current ||
+      current.revision !== previous.revision ||
+      !sameRecord(current, previous)
+    )
       throw new EditConflict();
     if (edited) rows[index] = { ...edited, revision: previous.revision + 1 };
-    else rows.splice(index, 1);
+    else removed.add(previous.id);
   }
+  if (removed.size) rows.splice(0, rows.length, ...rows.filter((row) => !removed.has(row.id)));
   for (const added of next[key]) {
-    if (base[key].some((row) => row.id === added.id)) continue;
-    if (rows.some((row) => row.id === added.id)) throw new EditConflict();
+    if (before.has(added.id)) continue;
+    if (places.has(added.id)) throw new EditConflict();
     const prior = collections.flatMap((k): RecordRow[] => base[k]).find((row) => row.id === added.id);
     rows.push({ ...added, revision: prior ? prior.revision + 1 : 1 });
   }
