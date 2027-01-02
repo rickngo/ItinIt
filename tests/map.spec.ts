@@ -81,6 +81,36 @@ test("an area is drawn around its stop, and what is inside a parent activity has
   await expect(page.locator(".map-area")).toHaveCount(1);
 });
 
+test("something in a district isn't on the map, unless somebody puts it there", async ({ page }) => {
+  await standInForGoogle(page, (wanted) => (wordsOf(wanted).includes("Nishiki") ? kyoto(wanted) : gion));
+  const trip = structuredClone(sampleTrip);
+  for (const activity of trip.activities) if (activity.name === "Morning coffee") activity.address = "";
+  await open(page, trip);
+  await button(page, "Map").click();
+  await expect(pin(page, "Lunch at Nishiki Market")).toBeVisible();
+  await expect(pin(page, "Walk through Gion")).toBeVisible();
+  await expect(pin(page, "Kiyomizu-dera")).toHaveCount(0);
+  await expect(pin(page, "Morning coffee")).toHaveCount(0);
+
+  const edit = async () => {
+    await page.getByRole("button", { name: /^Address/ }).click();
+    await button(page, "Edit on map").click();
+  };
+  const dialog = page.getByRole("dialog", { name: "Edit on map" });
+  await page
+    .locator(".ag-scroll")
+    .getByRole("button", { name: /^Morning coffee,/ })
+    .click();
+  await edit();
+  const map = (await dialog.getByRole("region", { name: "Map" }).boundingBox())!;
+  await page.mouse.click(map.x + 300, map.y + 200);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(pin(page, "Morning coffee")).toBeVisible();
+  await edit();
+  await dialog.getByRole("button", { name: "Remove from map" }).click();
+  await expect(pin(page, "Morning coffee")).toHaveCount(0);
+});
+
 test("a pin can be moved by hand, become an area, and go back to the address", async ({ page }) => {
   await standInForGoogle(page, kyoto);
   await open(page, sampleTrip);

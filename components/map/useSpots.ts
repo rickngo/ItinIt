@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { findMapPositions } from "@/lib/cloud";
 import type { Wanted } from "@/lib/map/schema";
-import { isVague, type Spot, type Trip } from "@/lib/model";
+import { isArea, isVague, type Spot, type Trip } from "@/lib/model";
 import { noteProblem } from "@/lib/problems";
 import { attempt } from "../ui/attempt";
 import { createMemory, useMemory } from "../ui/hooks/memory";
@@ -15,12 +15,16 @@ const initial: Known = { spots: {}, limited: false, failed: false };
 const memory = createMemory<Known>();
 const known = (trip: string) => memory.read(trip) ?? initial;
 
-function resolve({ spot, wanted, near }: Lookups, spots: Spots): Resolved {
+const fits = (found: Spot, ask: Wanted, { near, aboutArea }: Lookups) =>
+  near || !isArea(found) || (!isVague(found) && ("placeId" in ask || !!aboutArea));
+
+function resolve(lookups: Lookups, spots: Spots): Resolved {
+  const { spot, wanted } = lookups;
   if (spot) return { spot };
   for (const ask of wanted) {
     const found = spots[keyOf(ask)];
     if (found === undefined) return { ask };
-    if (found && (near || !isVague(found))) return { spot: found };
+    if (found && fits(found, ask, lookups)) return { spot: found };
   }
   return { spot: null };
 }

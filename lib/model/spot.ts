@@ -33,7 +33,7 @@ export function centerOf(at: Spot): Position {
 export const exactly = (degrees: number) => Math.round(degrees * 1e6) / 1e6;
 
 const kilometersPerDegree = 111;
-const widestPlace = 10;
+const widestPlace = 3;
 
 export function isVague(at: Spot) {
   const high = (at.north - at.south) * kilometersPerDegree;

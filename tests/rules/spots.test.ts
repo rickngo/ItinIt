@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { movedTo, widened } from "../../components/map/areas";
 import { around, boxOf, dragged, spotOf } from "../../components/map/boxes";
 import { type Values, withSettled, writeSpot } from "../../components/library/activityValues";
-import { lookupsFor } from "../../components/map/lookups";
+import { lookupsFor, mentions } from "../../components/map/lookups";
 import { centerOf, coordinatesIn, isArea, isVague, pinAt, spot } from "../../lib/model";
 
 const gion = { south: 35, west: 135.77, north: 35.008, east: 135.782 };
@@ -16,15 +16,25 @@ test("coordinates in an address are a pin, and other numbers aren't", () => {
 });
 
 test("a place is looked up by what somebody chose, then the address, then the subregion", () => {
-  const walk = { title: "Walk", location: "Hanamikoji", region: "Kyoto", subRegion: "Gion" };
+  const walk = { title: "Walk through Gion", location: "Hanamikoji", region: "Kyoto", subRegion: "Gion" };
   const area = { area: "Gion, Kyoto" };
-  expect(lookupsFor(walk).wanted).toEqual([{ words: "Walk, Hanamikoji, Kyoto" }, area]);
+  expect(lookupsFor(walk).wanted).toEqual([{ words: "Walk through Gion, Hanamikoji, Kyoto" }, area]);
   expect(lookupsFor({ ...walk, placeId: "one" }).wanted).toEqual([{ placeId: "one" }, area]);
   expect(lookupsFor({ ...walk, placeId: "one", spot: pin })).toEqual({ spot: pin, wanted: [] });
   expect(lookupsFor({ title: "Walk", location: "", region: "Kyoto" }).wanted).toEqual([]);
 });
 
-test("a whole city or a large ward is too vague, a neighborhood isn't", () => {
+test("a subregion is only looked up when the name is about it", () => {
+  const coffee = { title: "Morning coffee", location: "", region: "Kyoto", subRegion: "Gion" };
+  expect(lookupsFor(coffee).wanted).toEqual([]);
+  expect(mentions("Walk through GION", "Gion")).toBe(true);
+  expect(mentions("祇園散歩", "祇園")).toBe(true);
+  expect(mentions("Region museum, then Gion", "Gion")).toBe(true);
+  for (const place of ["Gion", "", undefined]) expect(mentions("Region museum", place)).toBe(false);
+});
+
+test("a whole city or district is too vague, a neighborhood isn't", () => {
+  expect(isVague({ south: 34.97, west: 135.765, north: 35.011, east: 135.791 })).toBe(true);
   expect(isVague({ south: 34.875, west: 135.702, north: 34.977, east: 135.879 })).toBe(true);
   expect(isVague(gion)).toBe(false);
   expect(isVague({ south: 34.87, west: 135.55, north: 35.32, east: 135.87 })).toBe(true);

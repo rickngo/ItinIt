@@ -45,7 +45,7 @@ export function EditOnMap({
   near: string[];
   mark: ReactNode;
   save: (spot: Spot) => void;
-  reset?: () => void;
+  reset?: { label: string; run: () => void };
   close: () => void;
 }) {
   const opening = useMapOpening("editing");
@@ -80,8 +80,8 @@ export function EditOnMap({
         </p>
         <footer>
           {reset && (
-            <button type="button" className="outline-new footer-leading" onClick={reset}>
-              Use the address
+            <button type="button" className="outline-new footer-leading" onClick={reset.run}>
+              {reset.label}
             </button>
           )}
           <button type="button" className="primary" disabled={!edited} onClick={() => edited && save(edited)}>

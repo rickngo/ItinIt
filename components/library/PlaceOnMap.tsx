@@ -20,7 +20,11 @@ export function PlaceOnMap({
   const [editing, setEditing] = useState(false);
   const { category, location, region, spot, subcategory } = values;
   const fromAddress = { ...values, spot: "" };
-  const hasAddress = lookupsFor(valuesToItem(fromAddress)).wanted.length > 0 && !coordinatesIn(location);
+  const hasAddress = lookupsFor(valuesToItem(fromAddress)).wanted.length > 0;
+  const reset = {
+    label: hasAddress ? "Use the address" : "Remove from map",
+    run: () => save({ spot: "" }),
+  };
   return (
     <>
       <button type="button" className="outline-new" onClick={() => setEditing(true)}>
@@ -33,7 +37,7 @@ export function PlaceOnMap({
           near={[region, trip.destination].filter((words) => words.trim())}
           mark={<ItemIcon kind={kindOf(category)} subcategory={subcategory} size={14} />}
           save={(at) => save({ spot: writeSpot(at) })}
-          reset={spot && hasAddress ? () => save({ spot: "" }) : undefined}
+          reset={spot && !coordinatesIn(location) ? reset : undefined}
           close={() => setEditing(false)}
         />
       )}
