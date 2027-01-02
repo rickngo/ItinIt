@@ -153,7 +153,7 @@ test("what is open stays open behind the form and is in its picture", async ({ p
   expect(await difference(page, picture, sent[0]!.p_screenshot!, shown!)).toBeLessThan(0.05);
 });
 
-const lit = (page: Page) => page.locator(".lit-feedback:popover-open").last();
+const lit = (page: Page) => page.locator(".lit-feedback:popover-open").filter({ visible: true }).last();
 
 async function reportFrom(page: Page, window: Locator, field: Locator) {
   const sent = outgoing(page);
@@ -208,6 +208,7 @@ test.describe("from a sheet on a phone", () => {
     await button(page, "More").click();
     await button(page, "Edit trip").click();
     const dialog = page.getByRole("dialog", { name: "Edit trip" });
+    await expect(lit(page)).toBeVisible();
     expect(await lit(page).boundingBox()).toEqual(usual);
     await reportFrom(page, dialog, dialog.getByLabel("Trip name"));
   });
