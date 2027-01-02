@@ -52,6 +52,9 @@
   color: var(--action);
   border-color: var(--line);
 }
+a.outline-new {
+  text-decoration: none;
+}
 .notice .outline-new {
   flex: none;
 }

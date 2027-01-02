@@ -90,9 +90,10 @@ export function usePanels(opened: OpenTrip, screen: Screen, { saves, saving, edi
     escape: sideOpen && !group.active,
     paused: drafts.setResumeId,
   });
-  function added(id: ActivityId) {
-    if (tab === "activity") addRecent(id);
-    panelFocus.focusNext({ activity: id });
+  function added(ids: ActivityId[]) {
+    if (tab === "activity") addRecent(ids);
+    const [first] = ids;
+    if (first) panelFocus.focusNext({ activity: first });
   }
   return {
     addWindows,

@@ -2,13 +2,12 @@
 
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft } from "lucide-react";
 import { readBookings } from "@/lib/bookingFormat";
 import type { TravelerId, Trip } from "@/lib/model";
 import { useTyping } from "../../ui/windows/typing";
 import { useAddWindow } from "../useAddWindow";
 import { useProblem } from "../useProblem";
-import { WindowForm } from "../WindowForm";
+import { StepsWindow } from "../StepsWindow";
 import { FixStay } from "./FixStay";
 import { FixTransport } from "./FixTransport";
 import { type Found, type Paste } from "./found";
@@ -163,28 +162,19 @@ export function PasteWindow({
         ),
     },
   };
-  const shown = steps[step] ?? steps.found;
   return (
-    <WindowForm
+    <StepsWindow
       state={state}
       anchor={anchor}
       label="Paste booking"
       step={step}
-      steady
       error={
         problem.error ||
         (step === "found" && paste.cutOff ? "The reply stops early. Bookings may be missing." : "")
       }
       errorId={problem.errorId}
-      footer={<button className="primary">{shown.main}</button>}
       leave={leave}
-      submit={shown.submit}
-    >
-      <button type="button" className="add-back" onClick={shown.goBack}>
-        <ArrowLeft size={16} aria-hidden="true" />
-        {shown.back}
-      </button>
-      {shown.content}
-    </WindowForm>
+      shown={steps[step] ?? steps.found}
+    />
   );
 }

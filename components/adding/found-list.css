@@ -1,0 +1,86 @@
+.found-list {
+  margin-bottom: 0;
+  list-style: none;
+}
+.found-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.found-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.found-list label {
+  display: grid;
+  align-items: center;
+  padding-inline: 8px 4px;
+}
+.found-list input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--action);
+}
+.found-list button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+.found-list button:hover {
+  background: var(--selected);
+}
+.found-list button > svg {
+  color: var(--muted);
+}
+.found-list strong {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.found-list small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .found-list label {
+    padding-inline: 12px 8px;
+  }
+  .found-list button {
+    min-height: 60px;
+    font-size: 0.875rem;
+  }
+}
+.found-list .found-problem {
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.add-window > .found-all {
+  flex: none;
+  gap: 12px;
+  min-height: 32px;
+  margin: 0 14px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.found-all input {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .add-window > .found-all {
+    min-height: 44px;
+    margin-inline: 20px;
+  }
+}

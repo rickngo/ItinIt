@@ -2,7 +2,7 @@ import { z } from "zod";
 import { limitedFetch } from "../cloud/limitedFetch";
 import { mapKey } from "./key";
 import { type Position, position, type Spot, spot, isArea, pinAt } from "../model";
-import type { MapPlace, MapSuggestion, Wanted } from "./schema";
+import type { MapSuggestion, PlaceDetails, Wanted } from "./schema";
 
 const host = "https://places.googleapis.com/v1/";
 const ask = limitedFetch(8_000);
@@ -103,10 +103,11 @@ function spotOf({ location, viewport, types }: Found): Spot | null {
 
 export async function findPlace(
   placeId: string,
-  sessionToken: string,
-): Promise<MapPlace & { spot: Spot | null }> {
+  sessionToken?: string,
+): Promise<PlaceDetails & { spot: Spot | null }> {
+  const session = sessionToken ? "&sessionToken=" + sessionToken : "";
   const found = await request(
-    "places/" + encodeURIComponent(placeId) + "?languageCode=en&sessionToken=" + sessionToken,
+    "places/" + encodeURIComponent(placeId) + "?languageCode=en" + session,
     details,
     "formattedAddress,location,viewport,types,addressComponents",
   );
@@ -114,6 +115,7 @@ export async function findPlace(
     address: found.formattedAddress,
     region: firstNamed(found.addressComponents, regionTypes),
     subRegion: firstNamed(found.addressComponents, subRegionTypes),
+    types: found.types,
     spot: spotOf(found),
   };
 }

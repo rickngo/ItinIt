@@ -3,6 +3,7 @@
 import { type CSSProperties, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronRight } from "lucide-react";
 import type { ActivityId, AgendaItem, Trip } from "@/lib/model";
+import { ImportButton } from "../adding/mapList/ImportButton";
 import { AddWindow } from "../adding/parts";
 import { ActivityMap } from "../map/parts";
 import { selectionWithin } from "../selection/selection";
@@ -141,6 +142,7 @@ export function ActivityList({
           disabled={disabled || selection.active}
           create={create}
         >
+          <ImportButton disabled={disabled || selection.active} />
           <SelectionBar
             selection={selection}
             order={bulkIds}

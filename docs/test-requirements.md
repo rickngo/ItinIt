@@ -261,6 +261,10 @@ Google is never asked in a test. A stand-in answers instead.
 | 12a.9 | A neighborhood is an area and a whole city is neither. What is inside a parent activity has its number and a letter. | Rule, database, browser |
 | 12a.10 | A pin or area set by hand, or pasted as coordinates, is saved with the activity and never looked up. Another place or address clears it. | Rule, browser |
 | 12a.11 | A pin and the corners of an area can be moved by dragging and with the arrow keys. | Rule, browser |
+| 12a.12 | A Google Takeout file is read in any language, as a zip or a single list, with its notes and exact places. Anything else in it is left out. | Rule |
+| 12a.13 | The places of a list are added together as activities, food and places to stay, only after the review, and one Undo takes them back. What is already in the trip starts unticked. | Page |
+| 12a.14 | Each place of a list is looked up once, also after closing the window. At a limit or without an answer it can still be added. | Database, page |
+| 12a.15 | The import window’s main button stays in place, and closing it returns the focus to what opened it. | Browser |
 
 ## 13. Nothing jumps
 

@@ -86,6 +86,7 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 - **ItinIt counts its own requests to Google too,** per day and kind, without what people searched for, and stops shortly before Google’s limit. Google’s charts and emails are the second check: Rick gets an email when a day comes close to its limit, and when Google records any cost.
 - **The map looks like ItinIt, not like Google Maps.** It has one quiet light style and one dark style for all themes, without Google’s place icons and buttons, so that people’s own places stand out. The pins and buttons are ours and follow the theme.
 - **A Google Maps list comes in as a file** from Google Takeout, which people choose themselves. Names aren’t pasted. People check the matches before anything is added, and the same window opens from Activities and Stays. Hotels go to the saved places to stay without dates, restaurants and cafés to Food & drink, and the rest to activities. Each kind can be changed first.
+- **A list’s places are never guessed.** The links in Google’s file name the exact place, so each is looked up once, without a search. What is already in the trip starts unticked and is looked up only when somebody ticks it. At a limit the rest can still be added, without an address. The file stays on the device, and only the places’ IDs go to the server.
 - **The view link has no map.** Family can already read the schedule and where the group stays.
 
 ## Stays

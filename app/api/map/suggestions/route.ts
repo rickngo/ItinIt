@@ -1,5 +1,6 @@
 import { GoogleLimit, suggestPlaces } from "@/lib/map/google";
-import { allowed, findPositions } from "@/lib/map/positions";
+import { allowed } from "@/lib/map/askGoogle";
+import { findPositions } from "@/lib/map/positions";
 import { suggestionsAsked } from "@/lib/map/schema";
 import { centerOf } from "@/lib/model";
 import { answering } from "../answer";

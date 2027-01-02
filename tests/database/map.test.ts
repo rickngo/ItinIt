@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { POST as findPlace } from "../../app/api/map/place/route";
+import { POST as findPlaces } from "../../app/api/map/places/route";
 import { POST as findPositions } from "../../app/api/map/positions/route";
 import { POST as suggest } from "../../app/api/map/suggestions/route";
 import { newId, pinAt, type Trip } from "../../lib/model";
@@ -157,6 +158,28 @@ test("suggestions look around the trip’s destination, and a chosen place fills
     limited: false,
   });
   expect(asked).toEqual([]);
+});
+
+test("the places of a list are looked up once each, keep their position, and stop at the limit", async () => {
+  const trip = await start(109);
+  const noted = vi.spyOn(console, "error").mockImplementation(() => {});
+  google = ({ url }) =>
+    url.includes("/gone")
+      ? new Response("", { status: 404 })
+      : Response.json({ formattedAddress: "1 Hill, Kyoto", location: kyoto, types: ["cafe"] });
+  const look = async (placeIds: string[]) => (await ask(findPlaces, 109, { trip: trip.id, placeIds })).json();
+  const details = { address: "1 Hill, Kyoto", region: "", subRegion: "", types: ["cafe"] };
+  expect(await look(["one", "gone"])).toEqual({ places: [{ placeId: "one", details }], limited: false });
+  noted.mockRestore();
+  asked = [];
+  expect(await positions(109, trip, [{ placeId: "one" }])).toEqual({ positions: [pin], limited: false });
+  expect(asked).toEqual([]);
+  google = ({ url }) =>
+    url.includes("/three")
+      ? new Response("", { status: 429 })
+      : Response.json({ formattedAddress: "1 Hill, Kyoto", location: kyoto, types: ["cafe"] });
+  expect(await look(["two", "three"])).toEqual({ places: [{ placeId: "two", details }], limited: true });
+  expect((await ask(findPlaces, 109, { trip: trip.id, placeIds: Array(26).fill("x") })).status).toBe(400);
 });
 
 test("Google’s own limit is told apart from a failure", async () => {

@@ -24,7 +24,7 @@ export function PasteReply({
     }
   }
   return (
-    <div className="form add-fields paste-reply">
+    <div className="form add-fields numbered-steps paste-reply">
       <div>
         <span id="paste-prompt">1. Give your AI this prompt and your booking</span>
         <button

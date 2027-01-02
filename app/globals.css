@@ -43,6 +43,7 @@
 @import "../components/agenda/styles/early-cards.css";
 @import "../components/adding/add-window.css";
 @import "../components/adding/paste/paste.css";
+@import "../components/adding/found-list.css";
 @import "../components/agenda/styles/phone-agenda.css";
 @import "../components/stays/nights.css";
 @import "../components/trips/welcome.css";

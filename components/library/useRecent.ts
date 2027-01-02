@@ -13,6 +13,6 @@ export function useRecent(trip: string) {
     searches,
     recent,
     dismissRecent: () => setRecent([]),
-    addRecent: (id: ActivityId) => setRecent([id, ...recent]),
+    addRecent: (ids: ActivityId[]) => setRecent([...ids, ...recent]),
   };
 }

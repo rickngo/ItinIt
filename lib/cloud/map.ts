@@ -3,6 +3,9 @@ import {
   type MapPlace,
   type MapSuggestion,
   placeFound,
+  placesAtOnce,
+  type PlacesFound,
+  placesFound,
   type PositionsFound,
   positionsFound,
   suggestionsFound,
@@ -33,6 +36,19 @@ export const openMapPlace = (trip: Trip, placeId: string, session: string): Prom
 
 export const findMapPositions = (trip: Trip["id"], wanted: Wanted[]): Promise<PositionsFound> =>
   ask("positions", positionsFound, { trip, wanted });
+
+export async function findMapPlaces(
+  trip: Trip["id"],
+  placeIds: string[],
+  found: (answer: PlacesFound, asked: string[]) => void,
+): Promise<void> {
+  for (let i = 0; i < placeIds.length; i += placesAtOnce) {
+    const asked = placeIds.slice(i, i + placesAtOnce);
+    const answer = await ask("places", placesFound, { trip, placeIds: asked });
+    found(answer, asked);
+    if (answer.limited) return;
+  }
+}
 
 export async function countMap(): Promise<void> {
   const allowed = await rpc("itinit_count_map_requests", z.int(), { p_kind: "map", p_wanted: 1 });
