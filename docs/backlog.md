@@ -14,7 +14,6 @@ Only what is still open. Take an item out when it is built.
 ## Later
 
 - Check that the way data is stored is good for travelers’ own subcategories.
-- Find airports by their code, such as YVR, when adding transport.
 - On the **Transport** page, write out the city or airport name, not only the code.
 - When somebody adds transport with details that differ from the others’, put them on a separate plan automatically. What counts as different is open.
 - A review of security and privacy, and alerts about packages with known security problems.

@@ -237,7 +237,10 @@ export default defineConfig([
       "@typescript-eslint/no-restricted-imports": [
         "error",
         {
-          paths: [{ name: "@/lib/places", message: "The list of places is large. Ask /api/places." }],
+          paths: ["places", "findAirports", "suggestedPlaces"].map((file) => ({
+            name: "@/lib/" + file,
+            message: "The lists of places are large. Ask /api/places.",
+          })),
           patterns: [
             {
               regex: "^(?!\\./globals\\.css$).*\\.css$",
