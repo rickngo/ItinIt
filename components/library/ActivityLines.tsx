@@ -21,6 +21,7 @@ import { AddressWindow } from "./AddressWindow";
 import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
 import { TypePicker } from "./TypePicker";
 import { feeKind, kindOf, type Field, readSpot, type Values } from "./activityValues";
+import { useNotOnMap } from "./useNotOnMap";
 import { focusNewName } from "../planner/pageFocus";
 
 export type ActivityWindow = "address" | "website" | "type";
@@ -113,13 +114,14 @@ export function AddressLine({
 }: LineProps<"address"> & { first?: AreaPart }) {
   const { title, location, placeId, region, spot, subRegion } = details.values;
   const missing = missingArea(region, subRegion);
+  const notOnMap = useNotOnMap(details.trip, details.values);
   return (
     <DetailLine
       label="Address"
       icon={<MapPin size={16} />}
       title={location || region || subRegion}
       text={location ? areaLabel(region, subRegion) : region && subRegion}
-      prompt={missing && areaPrompts[missing]}
+      prompt={[missing && areaPrompts[missing], notOnMap && "Not on the map"].filter(Boolean).join(" · ")}
       expanded={window.name === "address"}
       disabled={disabled}
       onOpen={() => window.open("address")}

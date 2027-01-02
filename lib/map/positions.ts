@@ -29,17 +29,17 @@ async function keptPositions(db: SupabaseClient, trip: string, keys: string[]) {
 
 async function findMatches(db: SupabaseClient, trip: string, missing: [string, Wanted][]) {
   const sought = missing.flatMap(([key, one]) => ("placeId" in one ? [] : [{ key, one }]));
-  const { answers, limited } = await askGoogle(db, trip, "search", "Search for a place", sought, ({ one }) =>
+  const { answers, ...state } = await askGoogle(db, trip, "search", "Search for a place", sought, ({ one }) =>
     findMatch(one),
   );
   return {
     matches: answers.map(([{ key, one }, placeId]) => ({ key, placeId, onlyArea: "area" in one })),
-    limited,
+    ...state,
   };
 }
 
 async function findSpots(db: SupabaseClient, trip: string, missing: [string, Wanted][]) {
-  const { matches, limited } = await findMatches(db, trip, missing);
+  const { matches, limited, failed } = await findMatches(db, trip, missing);
   const matched = [...new Set(matches.flatMap(({ placeId }) => placeId ?? []))];
   const spots = matched.length ? await keptPositions(db, trip, matched) : new Map<string, Spot | null>();
   const chosen = missing.flatMap(([, one]) => ("placeId" in one ? one.placeId : []));
@@ -51,7 +51,7 @@ async function findSpots(db: SupabaseClient, trip: string, missing: [string, Wan
     const spot = placeId ? spots.get(placeId) : null;
     if (spot !== undefined) found.set(key, onlyArea && spot && !isArea(spot) ? null : spot);
   }
-  return { found, limited: limited || located.limited };
+  return { found, limited: limited || located.limited, failed: failed || located.failed };
 }
 
 export async function findPositions(
@@ -62,7 +62,7 @@ export async function findPositions(
   const byKey = new Map(wanted.map((one) => [keyOf(one), one]));
   const known = await keptPositions(db, trip, [...byKey.keys()]);
   const missing = [...byKey].filter(([key]) => !known.has(key));
-  const { found, limited } = await findSpots(db, trip, missing);
+  const { found, limited, failed } = await findSpots(db, trip, missing);
   await keepPositions(
     db,
     trip,
@@ -71,5 +71,6 @@ export async function findPositions(
   return {
     positions: wanted.map((one) => known.get(keyOf(one)) ?? found.get(keyOf(one)) ?? null),
     limited,
+    ...(failed && { failed }),
   };
 }

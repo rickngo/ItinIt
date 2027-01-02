@@ -38,5 +38,6 @@ export type PlacesFound = z.infer<typeof placesFound>;
 export const positionsFound = z.object({
   positions: z.array(spot.nullable()),
   limited: z.boolean(),
+  failed: z.literal(true).optional(),
 });
 export type PositionsFound = z.infer<typeof positionsFound>;
