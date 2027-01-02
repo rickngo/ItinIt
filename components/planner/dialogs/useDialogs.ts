@@ -6,13 +6,15 @@ import type { TripsStore } from "../../trips/useTrips";
 import { useOverlay } from "./useOverlay";
 
 export function useDialogs(cloudTrip: CloudTrip, historyKey: string, store: TripsStore) {
-  const [feedback] = useState(createMemory<Draft>);
+  const [drafts] = useState(createMemory<Draft>);
+  const [sendingFeedback, sendFeedback] = useState(false);
   const [closed, showClosed] = useState<string>();
   const [editingColors, editColors] = useState(false);
   const { overlay, open, deferral } = useOverlay(cloudTrip, historyKey);
   return {
     deferral,
     leave() {
+      if (sendingFeedback) return true;
       if (!overlay && !editingColors) return false;
       if (overlay && ["trips", "legend", "share"].includes(overlay.kind) && !editingColors) open(null);
       return true;
@@ -24,7 +26,7 @@ export function useDialogs(cloudTrip: CloudTrip, historyKey: string, store: Trip
       showClosed,
       editingColors,
       editColors,
-      feedback,
+      feedback: { drafts, shown: sendingFeedback, show: sendFeedback },
     },
   };
 }

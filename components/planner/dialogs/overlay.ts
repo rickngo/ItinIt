@@ -13,7 +13,7 @@ export type Overlay =
     }
   | { kind: "trip-settings"; base: Trip }
   | { kind: "travelers"; first?: Extract<TravelerView, "join" | "help" | "company"> }
-  | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" | "feedback" };
+  | { kind: "new" | "trips" | "share" | "account" | "legend" | "remove" };
 
 export const chooseCompany: Overlay = { kind: "travelers", first: "company" };
 export const asksCompany = (overlay: Overlay | null) =>

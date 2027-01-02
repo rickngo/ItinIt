@@ -1,6 +1,7 @@
 import { jpegWithin } from "@/lib/jpeg";
 import { noteProblem } from "@/lib/problems";
 import { createPause } from "../ui/timers";
+import { hiddenScrollbars } from "./hiddenScrollbars";
 
 const widest = 1600;
 const maxLength = 300_000;
@@ -14,8 +15,9 @@ async function drawPage() {
     scale: Math.min(devicePixelRatio, 2, widest / innerWidth),
     dpr: 1,
     embedFonts: true,
-    exclude: ["dialog", "script", ".hint"],
+    exclude: ["dialog:has(.feedback-message)", "script", ".hint", ".lit-feedback"],
     excludeMode: "remove",
+    plugins: [hiddenScrollbars],
   });
   return jpegWithin(canvas, maxLength);
 }

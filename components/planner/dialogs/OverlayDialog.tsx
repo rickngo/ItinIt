@@ -20,7 +20,6 @@ import { NewTrip } from "../../trips/NewTrip";
 import { Profile } from "../../trips/Profile";
 import { RemoveTrip } from "../../trips/RemoveTrip";
 import { Sharing } from "../../trips/Sharing";
-import { SendFeedback } from "../../feedback/SendFeedback";
 import { Dialog } from "../../ui/windows/Dialog";
 import { CategoryKey } from "../header/Legend";
 import { useClosed } from "../../ui/hooks/useClosed";
@@ -46,9 +45,9 @@ export function OverlayDialog({
   overlay: Overlay;
 }) {
   const { account, appearance, store } = app;
-  const { colors, trip } = view;
+  const { colors } = view;
   const { setActive } = page;
-  const { editColors, feedback, open } = dialogs;
+  const { editColors, open } = dialogs;
   const { create } = saves;
   const { busy } = saving;
   const { setResult } = notices;
@@ -115,19 +114,6 @@ export function OverlayDialog({
           done={() => {
             open(null);
             setResult("Profile saved");
-          }}
-        />
-      );
-    case "feedback":
-      return (
-        <SendFeedback
-          drafts={feedback}
-          trip={trip.id}
-          section={page.tab}
-          close={close}
-          done={() => {
-            open(null);
-            setResult("Feedback sent. Thank you!");
           }}
         />
       );
