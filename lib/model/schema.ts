@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { currencyCode, priceAmount } from "../price";
+import { type Spot, spot } from "./spot";
 import {
   tripId,
   travelerId,
@@ -39,6 +40,8 @@ interface FromActivity {
   activityId?: ActivityId;
   subcategory?: string;
   subRegion?: string;
+  placeId?: string;
+  spot?: Spot;
   suggestedDuration?: number;
   itineraryOnly?: true;
   policyIn?: string;
@@ -233,6 +236,8 @@ const activity = row
     itineraryOnly: z.literal(true).optional(),
     region: text.trim().min(1).optional(),
     address: text.optional(),
+    placeId: text.trim().min(1).max(500).optional(),
+    spot: spot.optional(),
     website: text.optional(),
     policyIn: z.iso.time({ precision: -1 }).optional(),
     policyOut: z.iso.time({ precision: -1 }).optional(),
@@ -415,7 +420,7 @@ export type Path = SeparatePlans["paths"][number];
 
 export type Traveler = Trip["travelers"][number];
 
-export const TRIP_FORMAT = 7;
+export const TRIP_FORMAT = 8;
 
 export const tripSchema = z.object({
   schemaVersion: z.literal(TRIP_FORMAT),

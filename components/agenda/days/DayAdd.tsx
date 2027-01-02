@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { dayWords } from "../../ui/dayName";
-import { AddWindow } from "../../adding/AddWindow";
+import { AddWindow } from "../../adding/parts";
 import { useAnchoredWindow } from "../../ui/hooks/useAnchoredWindow";
 import type { AgendaState } from "../useAgenda";
 

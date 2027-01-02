@@ -184,7 +184,13 @@ export function AddStayWindow({
       ) : (
         <>
           {placesToStay.length > 0 && <BackToSaved noun="places to stay" back={() => setChoosing(true)} />}
-          <NameField icon={BedDouble} placeholder="Place to stay" value={name} change={draft.rename} />
+          <NameField
+            icon={BedDouble}
+            placeholder="Place to stay"
+            value={name}
+            change={draft.rename}
+            places={{ trip, address: known?.address ?? placeToStay?.location, choose: draft.choose }}
+          />
           <div className="form add-fields">
             <StayDates
               trip={trip}

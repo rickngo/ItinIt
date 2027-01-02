@@ -51,6 +51,8 @@ const written = (): Trip => ({
       region: "Kansai",
       subRegion: "Kyoto",
       address: "1 St",
+      placeId: "ChIJmuseum",
+      spot: { south: 34.99, west: 135.77, north: 35.01, east: 135.79 },
       website: "https://x.test",
       notes: "n",
       suggestedDuration: 90,

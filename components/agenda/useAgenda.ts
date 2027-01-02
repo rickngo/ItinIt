@@ -8,6 +8,7 @@ import { type AgendaPlan, useAgendaPlan } from "./useAgendaPlan";
 import { useItineraryMenu } from "./menu/useItineraryMenu";
 import { useAgendaResize } from "./dragging/useAgendaResize";
 import { useAgendaScroll } from "./scrolling/useAgendaScroll";
+import { useDaysShown } from "./scrolling/useDaysShown";
 import { usePlacementFeedback } from "./dragging/usePlacementFeedback";
 import { usePossibleStops } from "./days/usePossibleStops";
 import { useTouchDrag } from "./dragging/useTouchDrag";
@@ -63,6 +64,7 @@ export function useCalendar(options: AgendaOptions, view: AgendaView) {
   const [available, setAvailable] = useState(500);
   const plan = useAgendaPlan(options, view.selection, available);
   const scroll = useAgendaScroll(plan, view, scrollRef, pinned, setAvailable);
+  useDaysShown(scrollRef, plan.days, view.onDaysShown);
   useFar(scrollRef, "[data-ag-day]", plan.days);
   const state = useAgendaState(plan, view, scrollRef, scroll);
   return { ...state, ...scroll, ...view, pinned };

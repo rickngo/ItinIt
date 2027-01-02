@@ -244,6 +244,28 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 12.13 | Every one of several quick clicks on Next day counts. | Browser |
 | 12.14 | A parent activity is as long as what it holds, so its edge can be dragged and free time starts below it. | Rule, browser |
 
+## 12a. The map
+
+Google is never asked in a test. A stand-in answers instead.
+
+| | What must always work | Proved by |
+|---|---|---|
+| 12a.1 | The map is closed until somebody opens it, and nothing is asked of Google before. Its script and each position are asked for once. | Browser |
+| 12a.2 | All, 1 day and 2 days show the right stops, numbered by time, each day in its own color. Saved ideas and the stay show too. | Rule, browser |
+| 12a.3 | A pin opens the usual details, and the map doesn’t move. | Browser |
+| 12a.4 | What has no pin is listed. Choosing a place there fills in and saves its address, and gives it a pin. Typing another address lets go of the place. | Rule, browser |
+| 12a.5 | The Activities page shows on the map what search and filters leave. | Browser |
+| 12a.6 | On a phone, One day shows that day’s stops and goes back to the calendar. | Browser |
+| 12a.7 | Each request is counted before Google is asked, for everyone a month and a day and for each person a day, and searches apart from place lookups. A search asks only for the place’s ID, which keeps it free. At a limit the map says so and the plans keep working. | Database, browser |
+| 12a.8 | A position is kept for 30 days at most, and only people on the trip can ask for it. | Database |
+| 12a.9 | A neighborhood is an area and a whole city is neither. What is inside a parent activity has its number and a letter. | Rule, database, browser |
+| 12a.10 | A pin or area set by hand, or pasted as coordinates, is saved with the activity and never looked up. Another place or address clears it. | Rule, browser |
+| 12a.11 | A pin and the corners of an area can be moved by dragging and with the arrow keys. | Rule, browser |
+| 12a.12 | A Google Takeout file is read in any language, as a zip or a single list, with its notes and exact places. Anything else in it is left out. | Rule |
+| 12a.13 | The places of a list are added together as activities, food and places to stay, only after the review, and one Undo takes them back. What is already in the trip starts unticked. | Page |
+| 12a.14 | Each place of a list is looked up once, also after closing the window. At a limit or without an answer it can still be added. | Database, page |
+| 12a.15 | The import window’s main button stays in place, and closing it returns the focus to what opened it. | Browser |
+
 ## 13. Nothing jumps
 
 | | What must always work | Proved by |

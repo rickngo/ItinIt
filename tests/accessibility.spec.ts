@@ -2,6 +2,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { account, line, open, test, tripId } from "./app";
 import { rpc } from "./cloudFixture";
+import { standInForGoogle } from "./googleStandIn";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -55,6 +56,31 @@ test("every section, panel and window on a desktop follows WCAG", async ({ page 
     await button(page, window).click();
     await check(page, window);
     await close(page);
+  }
+});
+
+test("the map follows WCAG beside the calendar and on the Activities page, light and dark", async ({
+  page,
+}) => {
+  await standInForGoogle(page, (wanted) => {
+    const words = JSON.stringify(wanted);
+    if ("area" in wanted)
+      return words.includes("Gion") ? { south: 35.2, west: 135.69, north: 35.3, east: 135.71 } : null;
+    return words.includes("soba") ? null : { latitude: 35 + words.length / 100, longitude: 135.7 };
+  });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await open(page);
+    await button(page, "Map").click();
+    await expect(page.locator(".map-pin").first()).toBeVisible();
+    await page.getByText(/^Not on the map/).click();
+    await check(page, "Map beside the calendar, " + colorScheme);
+    await button(page, "Activities").click();
+    await button(page, "Map view").click();
+    await expect(page.locator(".map-pin").first()).toBeVisible();
+    await check(page, "Map on the Activities page, " + colorScheme);
+    await button(page, "List view").click();
+    await button(page, "Itinerary").click();
   }
 });
 

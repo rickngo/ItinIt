@@ -19,6 +19,19 @@ export {
 } from "./ids";
 export { asId, newId } from "./asId";
 export {
+  centerOf,
+  coordinatesIn,
+  exactly,
+  isArea,
+  isVague,
+  pinAt,
+  type Position,
+  position,
+  type Spot,
+  spot,
+  widthOf,
+} from "./spot";
+export {
   accountName,
   type AccountName,
   travelerAccess,

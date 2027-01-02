@@ -1,102 +1,50 @@
 "use client";
 
-import {
-  type ComponentProps,
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { HelpMark } from "../marks/HelpMark";
 import { PressArea } from "../PressArea";
 import { RequiredLabel } from "./RequiredLabel";
 import { hasAnchors, scrollIntoView, showPopover } from "../hooks/drawn";
-
-export type Suggestion<Id extends string = string> = { id: Id; text: ReactNode; note?: string };
-
-function useReplaceable(
-  input: RefObject<HTMLInputElement | null>,
-  typed: RefObject<boolean>,
-  value: string,
-  replaceable: boolean,
-) {
-  useLayoutEffect(() => {
-    if (replaceable && !typed.current && document.activeElement === input.current) input.current?.select();
-  }, [input, typed, replaceable, value]);
-}
+import { type Suggesting, useSuggestions } from "./useSuggestions";
 
 export function SuggestField<Id extends string>({
   label,
   help,
-  value,
-  options,
   field,
-  empty,
   dropdown,
+  optional = dropdown,
   above,
   hideLabel,
+  icon,
+  credit,
   input: inputProps,
-  whole,
-  onOpen,
-  onLeave,
-  onEnter,
-  onType,
-  onPick,
+  ...suggesting
 }: {
   label: string;
   help?: string;
-  value: string;
-  options: Suggestion<Id>[];
   field?: string;
-  empty?: string;
   dropdown?: boolean;
+  optional?: boolean;
   above?: boolean;
   hideLabel?: boolean;
+  icon?: ReactNode;
+  credit?: string;
   input?: Pick<
     ComponentProps<"input">,
     "disabled" | "placeholder" | "autoFocus" | "aria-invalid" | "aria-describedby"
   > & {
     "data-autofocus"?: boolean;
   };
-  whole?: { best?: Suggestion<Id> };
-  onOpen?: () => void;
-  onLeave?: () => void;
-  onEnter?: () => void;
-  onType: (value: string) => void;
-  onPick: (id: Id) => void;
-}) {
-  const id = useId();
-  const listId = `${id}-options`;
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const shown = open && (options.length > 0 || !!empty);
-  const input = useRef<HTMLInputElement>(null);
+} & Suggesting<Id>) {
+  const { id, ref, input, listId, shown, active, pick } = useSuggestions(suggesting);
+  const { options, empty } = suggesting;
   const anchor = { "--suggest": "--suggest-" + id.replace(/\W/g, "") } as CSSProperties;
-  const typed = useRef(false);
-  const activeId = shown && options[active] ? `${listId}-${active}` : undefined;
-
-  useReplaceable(input, typed, value, !!whole);
-
-  function start() {
-    onOpen?.();
-    setOpen(true);
-    setActive(-1);
-  }
-  function pick(option: Suggestion<Id>) {
-    typed.current = true;
-    onPick(option.id);
-    setOpen(false);
-    setActive(-1);
-  }
-
   return (
     <div className="search-field" data-dropdown={dropdown} data-above={above} style={anchor}>
-      <label htmlFor={id}>
-        {hideLabel ? null : dropdown ? (
+      <label htmlFor={id} className={icon ? "search-input" : undefined}>
+        {icon}
+        {hideLabel ? null : optional ? (
           <span>
             {label}
             {help && <HelpMark>{help}</HelpMark>}
@@ -106,55 +54,11 @@ export function SuggestField<Id extends string>({
         )}
         <input
           {...inputProps}
+          {...input}
           aria-label={hideLabel || help ? label : undefined}
-          ref={input}
-          id={id}
-          role="combobox"
+          ref={ref}
           data-field={field}
-          required={!dropdown}
-          aria-autocomplete="list"
-          aria-expanded={shown}
-          aria-controls={shown ? listId : undefined}
-          aria-activedescendant={activeId}
-          autoComplete="off"
-          autoCapitalize={whole ? "none" : undefined}
-          spellCheck={false}
-          value={value}
-          onFocus={(event) => {
-            typed.current = false;
-            if (whole) event.target.select();
-            start();
-          }}
-          onBlur={() => {
-            setOpen(false);
-            onLeave?.();
-          }}
-          onClick={() => {
-            if (!open) start();
-          }}
-          onChange={(event) => {
-            typed.current = true;
-            onType(event.target.value);
-            setOpen(true);
-            setActive(-1);
-          }}
-          onKeyDown={(event) => {
-            const move = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-            if (move) {
-              event.preventDefault();
-              if (!open) start();
-              setActive(open ? Math.max(0, Math.min(options.length - 1, active + move)) : 0);
-            } else if (shown && event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              setOpen(false);
-            } else if (event.key === "Enter") {
-              const selected = shown && (options[active] ?? whole?.best);
-              if (!selected) return onEnter?.();
-              event.preventDefault();
-              pick(selected);
-            }
-          }}
+          required={!optional}
         />
       </label>
       {dropdown && <ChevronDown size={16} aria-hidden="true" />}
@@ -183,6 +87,11 @@ export function SuggestField<Id extends string>({
               {option.note && <small>{option.note}</small>}
             </PressArea>
           ))}
+          {credit && options.length > 0 && (
+            <li role="presentation" className="search-field-credit">
+              {credit}
+            </li>
+          )}
         </ul>
       )}
     </div>

@@ -11,7 +11,7 @@ import {
   savedActivities,
   type Trip,
 } from "@/lib/model";
-import { AddWindow } from "../adding/AddWindow";
+import { AddWindow } from "../adding/parts";
 import { TransportItems } from "../transport/TransportItems";
 import { transportRow } from "../transport/transportRows";
 import type { Memory } from "../ui/hooks/memory";

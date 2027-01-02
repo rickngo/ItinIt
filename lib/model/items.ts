@@ -73,6 +73,14 @@ export function leavesSubRegion(trip: Trip, subRegion: string, from: string, to:
   return !subRegionNames(trip, to).some((name) => sameName(name, subRegion));
 }
 
+const placeOf = ({ address, region, subRegion, placeId, spot }: SavedActivity) => ({
+  location: address || "",
+  region: region ?? "",
+  subRegion,
+  placeId,
+  spot,
+});
+
 export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
   return {
     id: a.id,
@@ -85,14 +93,12 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
     cancellationPolicy: a.cancellationPolicy,
     category: a.kind,
     subcategory: a.subcategory,
-    subRegion: a.subRegion,
     suggestedDuration: a.suggestedDuration,
     itineraryOnly: a.itineraryOnly,
-    location: a.address || "",
+    ...placeOf(a),
     notes: a.notes || "",
     activityNotes: a.notes || "",
     url: a.website || "",
-    region: a.region ?? "",
     date: null,
     time: null,
     endTime: null,
@@ -330,7 +336,9 @@ export function agendaItems(
       date: s.checkIn,
       endDate: s.checkOut,
       notes: s.notes || "",
-      ...(!s.primaryActivityId ? { title: stayStatus(s), location: "", url: "", region: "" } : {}),
+      ...(!s.primaryActivityId
+        ? { title: stayStatus(s), location: "", placeId: undefined, spot: undefined, url: "", region: "" }
+        : {}),
       attendeeIds: s.travelerIds,
       bookingReference: s.bookings.find((b) => b.activityId === s.primaryActivityId)?.reference,
       booked: stayStatus(s) === "Booked",

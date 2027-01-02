@@ -38,6 +38,11 @@
     width: min(540px, calc(100% - 24px));
   }
 }
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
+  .dialog:has(.spot-editor) {
+    width: min(640px, calc(100% - 30px));
+  }
+}
 .dialog:has(.group-edit) h2 {
   font-size: 1.5rem;
   overflow-wrap: anywhere;

@@ -1,9 +1,8 @@
-import { ChevronRight } from "lucide-react";
 import { dateRange, nightsLabel } from "@/lib/stays";
 import { formatDate, formatTime, isCalendarDate, periodLabel, type Trip } from "@/lib/model";
 import type { LegCheck } from "../../transport/inspectLegs";
 import { routeName } from "../../transport/transportDraft";
-import { TypeIcon } from "../../library/TypePicker";
+import { FoundRow } from "../FoundRow";
 import { stayType } from "./addFound";
 import type { Found } from "./found";
 import { inTrip, type Problem, zoneUnsure } from "./foundChecks";
@@ -43,38 +42,32 @@ export function FoundList({
   return (
     <>
       <p className="add-saved">{title}</p>
-      <ul className="add-choices found-bookings" aria-label={title}>
+      <ul className="add-choices found-list" aria-label={title}>
         {found.map((each) => {
           const stay = each.kind === "stay";
           const name = (stay ? each.stay.name : routeName(each.leg)) || (stay ? "Stay" : "Transport");
           const problem = problemOf(each);
           const unsure = !stay && zoneUnsure(each);
           return (
-            <li key={each.id}>
-              <label>
-                <input
-                  type="checkbox"
-                  aria-label={"Add " + name}
-                  checked={each.picked}
-                  onChange={(event) => pick(each.id, event.target.checked)}
-                />
-              </label>
-              <button type="button" data-first={each.id === last || undefined} onClick={() => open(each)}>
-                <TypeIcon
-                  category={stay ? "stay" : "transport"}
-                  subcategory={stay ? stayType(each.stay) : each.leg.mode.type}
-                />
-                <span>
-                  <strong>{name}</strong>
-                  <small>{details(each, checks.get(each.id)).filter(Boolean).join(" · ")}</small>
-                  {inTrip(trip, each) && <small>Already in your trip</small>}
-                  {(problem || unsure) && (
-                    <small className="found-problem">{problem?.short ?? "Check time zone"}</small>
-                  )}
-                </span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </li>
+            <FoundRow
+              key={each.id}
+              name={name}
+              type={
+                stay
+                  ? { category: "stay", subcategory: stayType(each.stay) }
+                  : { category: "transport", subcategory: each.leg.mode.type ?? "" }
+              }
+              picked={each.picked}
+              first={each.id === last}
+              pick={(picked) => pick(each.id, picked)}
+              open={() => open(each)}
+            >
+              <small>{details(each, checks.get(each.id)).filter(Boolean).join(" · ")}</small>
+              {inTrip(trip, each) && <small>Already in your trip</small>}
+              {(problem || unsure) && (
+                <small className="found-problem">{problem?.short ?? "Check time zone"}</small>
+              )}
+            </FoundRow>
           );
         })}
       </ul>

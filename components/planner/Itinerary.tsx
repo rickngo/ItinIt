@@ -51,6 +51,8 @@ export function Itinerary({
       panelOpen={panels.sideOpen}
       reveal={inView ? page.reveal : undefined}
       onRemove={remove}
+      dayColors={page.map.open && !page.compact ? page.map.colors : undefined}
+      onDaysShown={page.map.see}
       {...planActions(view, openers, changes)}
       {...viewActions(page, agenda)}
     />

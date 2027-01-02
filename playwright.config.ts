@@ -32,6 +32,7 @@ export default defineConfig({
           VERCEL_ENV: "preview",
           NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:3165",
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture",
+          NEXT_PUBLIC_GOOGLE_MAPS_KEY: "fixture",
         },
         reuseExistingServer: !process.env.CI,
       },

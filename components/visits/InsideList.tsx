@@ -1,4 +1,4 @@
-import { AddWindow } from "../adding/AddWindow";
+import { AddWindow } from "../adding/parts";
 import { useAnchoredWindow } from "../ui/hooks/useAnchoredWindow";
 import { type VisitId, type ItemId, hoursLabel, type PlacedActivity } from "@/lib/model";
 import { LineHeading } from "../ui/windows/LineHeading";

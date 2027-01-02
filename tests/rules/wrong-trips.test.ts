@@ -42,6 +42,19 @@ const refused: [string, (row: ReturnType<typeof rows>, trip: Trip) => void, RegE
     /End must/,
   ],
   [
+    "an area without a width",
+    (r) => (r("activities", "a1").spot = { south: 1, west: 2, north: 3, east: 2 }),
+    /activities/,
+  ],
+  [
+    "a pin off the globe",
+    (r) => (r("activities", "a1").spot = { south: 91, west: 2, north: 91, east: 2 }),
+    /activities/,
+  ],
+  ["half a pin", (r) => (r("activities", "a1").spot = { south: 1, west: 2 }), /activities/],
+  ["an empty place on the map", (r) => (r("activities", "a1").placeId = ""), /activities/],
+  ["an endless place on the map", (r) => (r("activities", "a1").placeId = "x".repeat(501)), /activities/],
+  [
     "a price for a night on an activity",
     (r) => (r("activities", "a1").nightlyPrice = { amount: 1, currency: "USD" }),
     /activities/,

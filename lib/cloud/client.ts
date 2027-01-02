@@ -6,7 +6,7 @@ import { cloudConfigured, supabaseKey, supabaseUrl } from "./config";
 import { limitedFetch } from "./limitedFetch";
 import { ConnectionError, databaseMessage, SignInError, TripAccessError } from "./errors";
 
-export const answerLimit = 30_000;
+const answerLimit = 30_000;
 
 let client: SupabaseClient | undefined;
 export function browserClient() {
@@ -28,7 +28,7 @@ export function failure(error: Failure, status?: number) {
 }
 
 // Outside: Supabase keeps using a sign-in that has ended on a device whose clock is wrong.
-export async function signedInCall<T extends { status: number }>(ask: () => PromiseLike<T>): Promise<T> {
+async function signedInCall<T extends { status: number }>(ask: () => PromiseLike<T>): Promise<T> {
   const answer = await ask();
   if (answer.status !== 401) return answer;
   const { error } = await browserClient().auth.refreshSession();
@@ -40,6 +40,28 @@ export async function signedInCall<T extends { status: number }>(ask: () => Prom
   if (again.status === 401) throw new SignInError();
   return again;
 }
+
+async function send(path: string, method: "POST" | "PATCH" | "DELETE", body: unknown) {
+  const {
+    data: { session },
+    error,
+  } = await browserClient().auth.getSession();
+  if (error) throw failure(error, error.status);
+  if (!session) throw new Error("Sign in to save this trip.");
+  return fetch(path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + session.access_token,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(answerLimit),
+  }).catch((cause: unknown) => {
+    throw new ConnectionError({ cause });
+  });
+}
+
+export const askApp = (...request: Parameters<typeof send>) => signedInCall(() => send(...request));
 
 export const askDatabase = <Name extends FunctionName>(name: Name, ...args: Takes<Name>) =>
   signedInCall(() => call(browserClient(), name, ...args));

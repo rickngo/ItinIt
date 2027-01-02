@@ -20,5 +20,15 @@ export function dayVisible(box: HTMLElement, header: HTMLElement) {
   return day.left >= left + gutterWidth(box) - 1 && day.right <= left + box.clientWidth - panelCover(box) + 1;
 }
 
+export function daysShown(box: HTMLElement) {
+  const left = box.getBoundingClientRect().left + gutterWidth(box);
+  const right = box.getBoundingClientRect().left + box.clientWidth;
+  return dayHeaders(box).flatMap((header) => {
+    const day = header.getBoundingClientRect();
+    const middle = (day.left + day.right) / 2;
+    return left < middle && middle < right ? (header.dataset.agHeader ?? []) : [];
+  });
+}
+
 export const gutterWidth = (box: HTMLElement) =>
   box.querySelector<HTMLElement>(".ag-gutter")?.offsetWidth ?? 0;

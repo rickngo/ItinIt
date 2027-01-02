@@ -286,6 +286,8 @@ function withEveryNight() {
   for (const activity of trip.activities) {
     delete activity.nightlyPrice;
     delete activity.cancellationPolicy;
+    delete activity.placeId;
+    delete activity.spot;
   }
   for (const { placement } of trip.dayIdeas)
     if (placement.kind === "day") {
@@ -335,6 +337,10 @@ test("a trip saved in format 5 opens after stay estimate columns are added", asy
 
 test("a trip with every detail, its friends, hearts and reports all stay linked when IDs become real", async () => {
   const trip = everyDetail();
+  for (const activity of trip.activities) {
+    delete activity.placeId;
+    delete activity.spot;
+  }
   const real = newId();
   trip.activities.push({ ...newRow(trip, real), name: "Garden", kind: "activity" });
   const db = await database("_real_ids");

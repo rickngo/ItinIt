@@ -80,7 +80,7 @@ function InlineValue({
         if (e.key === "Enter" || e.key === "Escape") {
           e.preventDefault();
           if (e.key === "Escape" && editing.edits.values(a)[field] !== editing.original)
-            editing.edits.change(a, field, editing.original, true);
+            editing.edits.change(a, { [field]: editing.original }, true);
           flushSync(stopEditing);
           focusRow(scroller, a.id);
         }

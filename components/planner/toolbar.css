@@ -47,6 +47,9 @@
   .itinerary .agenda-tools {
     grid-area: 1 / 2;
   }
+  .itinerary:has(.day-map) .agenda-tools {
+    grid-column: 2 / 4;
+  }
   .toolbar-middle {
     grid-area: 1 / 2;
   }

@@ -12,6 +12,7 @@ import { sure } from "@/lib/sure";
 
 type Props = Pick<
   Planner,
+  | "app"
   | "view"
   | "page"
   | "agenda"

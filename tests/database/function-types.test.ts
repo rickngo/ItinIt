@@ -6,6 +6,7 @@ const types: Record<string, string> = {
   uuid: "string",
   "uuid[]": "string[]",
   text: "string",
+  "text[]": "string[]",
   integer: "number",
   boolean: "boolean",
   jsonb: "unknown",

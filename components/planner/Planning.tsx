@@ -9,6 +9,7 @@ import { DamagedTrip } from "../trips/DamagedTrip";
 import { ClosedTripPage } from "../trips/StartPage";
 import { TravelerPhotos } from "../ui/marks/Avatar";
 import { usePreload } from "../ui/hooks/usePreload";
+import { MapLookNow } from "../map/mapLook";
 import { TripPalette } from "../ui/marks/CategoryColors";
 import { Typing } from "../ui/windows/typing";
 import { DialogPart, Part } from "../ui/windows/Part";
@@ -39,7 +40,9 @@ function Contexts({
       <TripPalette.Provider value={view.colors}>
         <TravelerPhotos.Provider value={photos}>
           <Typing.Provider value={work.setTyping}>
-            <AddingTo.Provider value={adding.adding}>{children}</AddingTo.Provider>
+            <MapLookNow.Provider value={app.appearance.dark ? "dark" : "light"}>
+              <AddingTo.Provider value={adding.adding}>{children}</AddingTo.Provider>
+            </MapLookNow.Provider>
           </Typing.Provider>
         </TravelerPhotos.Provider>
       </TripPalette.Provider>
@@ -48,7 +51,7 @@ function Contexts({
 }
 
 function Stage({ planner }: { planner: Planner }) {
-  const { view, page, agenda, group, panels, openers, saving, changes, notices } = planner;
+  const { app, view, page, agenda, group, panels, openers, saving, changes, notices } = planner;
   const { drafts, library, interest, adding, status } = planner;
   const { tab } = page;
   return (
@@ -63,6 +66,7 @@ function Stage({ planner }: { planner: Planner }) {
           <Part key={view.trip.id + tab} name="This page">
             <ListMenu {...{ view, page, group, openers, saving, changes, library }}>
               <SectionPage
+                app={app}
                 view={view}
                 page={page}
                 agenda={agenda}
@@ -79,6 +83,7 @@ function Stage({ planner }: { planner: Planner }) {
         </div>
       )}
       <AgendaView
+        app={app}
         view={view}
         page={page}
         agenda={agenda}

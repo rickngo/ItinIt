@@ -23,6 +23,8 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 | [lib/address.ts](../lib/address.ts) | The address of each trip and section, and where to return after signing in |
 | [lib/cloud](../lib/cloud/index.ts) | Calls to Supabase, a file each for accounts, trips, sharing, interest and live signals. Every answer is checked before the app uses it |
 | [lib/storage.ts](../lib/storage.ts) | Reading and keeping things on the device |
+| [lib/map](../lib/map/google.ts) | Asking Google for places and positions, for `/api/map`. Only the server uses it, apart from `schema` and `key` |
+| [lib/mapLists](../lib/mapLists/readLists.ts) | Reading the lists in a Google Takeout file, and which type a place on Google’s map becomes |
 | [lib/places.ts](../lib/places.ts) | Finding a place and its time zone by name, for `/api/places`. Only the server loads the list |
 
 Import from `@/lib/model` and `@/lib/planning`, not from the files inside them. Only `lib/address.ts` takes `asId` from its own file, because the sign-in page needs it and would otherwise load the whole model.
@@ -39,11 +41,12 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [agenda](../components/agenda/Agenda.tsx) | The calendar and the list. `useAgenda` puts together its layout, dragging, resizing and scrolling |
 | [phone](../components/phone/PhoneHeader.tsx) | The phone’s header, menu, date strip, next bar and sheets. The phone’s calendar and list are in agenda |
 | [library](../components/library/Sidebar.tsx) | Saved activities and places to stay, in the sidebar and in full, with their panels |
-| [adding](../components/adding/WindowForm.tsx) | The small windows behind every plus: activities, stays, saved places to stay and transport. `paste` reads bookings from an AI’s reply, in the format of [lib/bookingFormat.ts](../lib/bookingFormat.ts). The suggested types are in [lib/suggestedType.ts](../lib/suggestedType.ts) |
+| [adding](../components/adding/WindowForm.tsx) | The small windows behind every plus: activities, stays, saved places to stay and transport. `paste` reads bookings from an AI’s reply, in the format of [lib/bookingFormat.ts](../lib/bookingFormat.ts), and `mapList` imports a Google Maps list. The suggested types are in [lib/suggestedType.ts](../lib/suggestedType.ts) |
 | [visits](../components/visits/VisitLines.tsx) | The details of a visit or idea, a line each, and the small windows that change them |
 | [stays](../components/stays/StayLines.tsx) | Places to stay and nights |
 | [transport](../components/transport/TransportLines.tsx) | Transport and its legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
+| [map](../components/map/TripMap.tsx) | The map beside the calendar and on the Activities page, and the places suggested while typing. `pins` decides what is on it, `arrange` keeps pins and names apart, and only `TripMap` and the hooks beside it know Google |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [feedback](../components/feedback/SendFeedback.tsx) | Reporting a problem or an idea, with a picture of the page |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link, the offline page and trips that can’t be opened |

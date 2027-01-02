@@ -52,6 +52,9 @@
   color: var(--action);
   border-color: var(--line);
 }
+a.outline-new {
+  text-decoration: none;
+}
 .notice .outline-new {
   flex: none;
 }
@@ -232,8 +235,10 @@
   height: 32px;
   border-radius: var(--radius);
 }
-.type-picker > .toggle {
+.type-picker > .toggle,
+.map-bar > .toggle {
   flex: none;
+  white-space: nowrap;
 }
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
   .toggle {

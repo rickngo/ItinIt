@@ -4,6 +4,7 @@ import type { Account, CloudTrip } from "@/lib/cloud";
 import { type TripId, type TravelerId, type AgendaItem, dayOf, duringTrip, type Trip } from "@/lib/model";
 import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
 import { useSelection } from "../selection/selection";
+import { useDayMap } from "../map/useDayMap";
 import type { Overlay } from "./dialogs/overlay";
 import type { useNotices } from "./header/useNotices";
 import { useWorkspace, useWorkspaceLayout } from "./layout/useWorkspace";
@@ -55,6 +56,14 @@ export function usePage({
   });
   const { day } = workspace;
   const workingDay = duringTrip(trip, day) ? day : trip.startDate;
+
+  const map = useDayMap({
+    scope: account.id + "." + trip.id,
+    days: agenda.dates.map(({ day }) => day),
+    day: workingDay,
+    phone: compact,
+    possible: !compact || agenda.phoneView === "One day",
+  });
 
   const setTab = (section: PlannerTab) => go({ section });
   function jump(day: string, item?: string, region?: string) {
@@ -122,6 +131,7 @@ export function usePage({
     compact,
     workspace,
     workingDay,
+    map,
     overview: agenda.everyone && trip.travelers.length > 1 && tab !== "activity",
     readOnly: agenda.review && tab === "agenda",
   };

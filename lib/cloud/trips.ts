@@ -21,7 +21,7 @@ import {
   tripChange,
   withChange,
 } from "../planning";
-import { answerLimit, browserClient, failure, rpc, signedInCall } from "./client";
+import { askApp, rpc } from "./client";
 import { CloudConflictError, ConnectionError, DamagedTripError, TripAccessError } from "./errors";
 
 export type Closed = "damaged" | "browser" | "app";
@@ -124,29 +124,8 @@ export async function removeDamagedPlans(cloudTrip: CloudTrip, plans: DamagedPla
 
 const refusal = z.object({ error: z.string() });
 
-async function send(method: "POST" | "PATCH" | "DELETE", body: unknown) {
-  const {
-    data: { session },
-    error,
-  } = await browserClient().auth.getSession();
-  if (error) throw failure(error, error.status);
-  if (!session) throw new Error("Sign in to save this trip.");
-  return fetch("/api/trips", {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + session.access_token,
-    },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(answerLimit),
-  }).catch((cause: unknown) => {
-    throw new ConnectionError({ cause });
-  });
-}
-
-async function writeCloud(...request: Parameters<typeof send>): Promise<unknown> {
-  const [method] = request;
-  const response = await signedInCall(() => send(...request));
+async function writeCloud(method: "POST" | "PATCH" | "DELETE", body: unknown): Promise<unknown> {
+  const response = await askApp("/api/trips", method, body);
   // Outside: A host that is down answers with a page instead.
   const result: unknown = await response.json().catch((cause: unknown) => {
     if (cause instanceof SyntaxError) return {};

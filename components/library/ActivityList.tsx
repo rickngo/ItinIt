@@ -3,7 +3,9 @@
 import { type CSSProperties, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronRight } from "lucide-react";
 import type { ActivityId, AgendaItem, Trip } from "@/lib/model";
-import { AddWindow } from "../adding/AddWindow";
+import { ImportButton } from "../adding/mapList/ImportButton";
+import { AddWindow } from "../adding/parts";
+import { ActivityMap } from "../map/parts";
 import { selectionWithin } from "../selection/selection";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
 import type { Memory } from "../ui/hooks/memory";
@@ -140,6 +142,7 @@ export function ActivityList({
           disabled={disabled || selection.active}
           create={create}
         >
+          <ImportButton disabled={disabled || selection.active} />
           <SelectionBar
             selection={selection}
             order={bulkIds}
@@ -159,7 +162,17 @@ export function ActivityList({
           })}
         />
       </div>
-      <div className={"activity-scroll " + view} ref={scroller}>
+      {view === "map" && (
+        <ActivityMap
+          trip={trip}
+          rows={rows.filter((row) => matching.has(row.a.id))}
+          colors={colors}
+          selected={actions.selected}
+          details={actions.details}
+          findPlace={(id) => actions.fill(id, "address")}
+        />
+      )}
+      <div className={"activity-scroll " + view} ref={scroller} hidden={view === "map"}>
         <div className="activity-table" style={{ "--columns": columns.tracks } as CSSProperties}>
           <div className="activity-head">
             {columns.visible.map((k) => (

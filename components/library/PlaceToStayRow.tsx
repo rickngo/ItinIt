@@ -137,8 +137,7 @@ export function PlaceToStayLine({
           {a.name}
         </button>
         <span className="place-to-stay-area">
-          {location}
-          {location && missing && " · "}
+          {location && <span>{location}</span>}
           {missing && (
             <button
               className="area-prompt"

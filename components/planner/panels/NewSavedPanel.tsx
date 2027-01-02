@@ -32,7 +32,7 @@ export function NewSavedPanel({
   const submit = () =>
     void form.submit(
       () => (title ? "" : "Enter a name."),
-      () => saveItem({ ...draft, title }, editor, { shown: placeToStay ? undefined : added }),
+      () => saveItem({ ...draft, title }, editor, { shown: placeToStay ? undefined : (id) => added([id]) }),
     );
   const name = (
     <NameForm submit={submit}>

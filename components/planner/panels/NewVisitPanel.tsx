@@ -82,7 +82,7 @@ export function NewVisitPanel({
             colors={colors}
             disabled={busy}
             rename={(name) => {
-              if (activity) edits.change(activity, "title", name, true);
+              if (activity) edits.change(activity, { title: name }, true);
               if (!option) revise((item) => ({ ...item, title: name.trim() || item.title }));
               else if (name.trim())
                 revise((item) => ({

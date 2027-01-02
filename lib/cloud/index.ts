@@ -49,3 +49,11 @@ export {
 } from "./sharing";
 export { type Feedback, sendFeedback } from "./feedback";
 export { watchTrips } from "./signals";
+export {
+  countMap,
+  findMapPlaces,
+  findMapPositions,
+  MapLimitError,
+  openMapPlace,
+  suggestMapPlaces,
+} from "./map";

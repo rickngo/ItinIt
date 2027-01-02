@@ -118,6 +118,15 @@ test("an empty region or subregion says what to add, in the list, the panel and 
   await says(() => line("Address"), /Kyoto · Add subregion/);
 });
 
+test("no loose dot follows the region of a place to stay without a subregion", async () => {
+  const trip = structuredClone(sampleTrip);
+  delete trip.activities.find((a) => a.name === "Hana House")!.subRegion;
+  await start(trip);
+  await click("Stays");
+  const prompt = await button("Add subregion to Hana House");
+  expect(prompt.parentElement!.textContent).toBe("KyotoAdd subregion");
+});
+
 test("several activities get a subregion only within one region", async () => {
   await start();
   for (const name of ["Uji tea houses", "Kiyomizu-dera"])

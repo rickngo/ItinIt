@@ -6,6 +6,7 @@ import { areaLabel, formatTime } from "@/lib/model";
 import { defaultCurrency, formatCurrency } from "@/lib/stays";
 import type { ActivityType } from "@/lib/suggestedType";
 import { priceProblem } from "@/lib/price";
+import { mapConfigured } from "@/lib/map/key";
 import { isWebsite } from "@/lib/website";
 import { PriceFields, taxesLabel } from "../stays/PriceFields";
 import { DetailLine } from "../ui/windows/DetailLine";
@@ -18,8 +19,9 @@ import { categoryNames } from "../ui/items";
 import { type ActivityDetails, useDetailsDraft } from "./activityDetails";
 import { ActivityField } from "./ActivityFields";
 import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
+import { PlaceOnMap } from "./PlaceOnMap";
 import { TypePicker } from "./TypePicker";
-import { feeKind, kindOf, type Field, type Values } from "./activityValues";
+import { feeKind, kindOf, type Field, readSpot, type Values } from "./activityValues";
 import { focusNewName } from "../planner/pageFocus";
 
 export type ActivityWindow = "address" | "website" | "type";
@@ -80,10 +82,12 @@ function ActivityWindowForm({
   label,
   close,
   first,
+  more,
   children,
 }: WindowFormProps & {
   label: string;
   first?: AreaPart;
+  more?: (values: Values, save: (last: Partial<Values>) => void) => ReactNode;
   children: (field: (name: Field) => ReactNode) => ReactNode;
 }) {
   const draft = useDetailsDraft(details);
@@ -102,6 +106,9 @@ function ActivityWindowForm({
       {children((field) => (
         <ActivityField {...{ trip, activity, field, first, edits: draft.source }} />
       ))}
+      {more?.(draft.source.values(activity), (last) => {
+        if (draft.commit(false, last)) close();
+      })}
     </DetailWindow>
   );
 }
@@ -112,7 +119,7 @@ export function AddressLine({
   disabled,
   first,
 }: LineProps<"address"> & { first?: AreaPart }) {
-  const { title, location, region, subRegion } = details.values;
+  const { title, location, placeId, region, spot, subRegion } = details.values;
   const missing = missingArea(region, subRegion);
   return (
     <DetailLine
@@ -125,13 +132,30 @@ export function AddressLine({
       disabled={disabled}
       onOpen={() => window.open("address")}
       end={
-        (location || region || subRegion) && (
-          <Directions icon className="icon" name={title} address={location || region} />
+        (location || region || subRegion || spot) && (
+          <Directions
+            icon
+            className="icon"
+            name={title}
+            address={location || region}
+            placeId={placeId}
+            spot={readSpot(spot)}
+          />
         )
       }
     >
       {window.name === "address" && (
-        <ActivityWindowForm details={details} label="Address" close={window.close} first={first}>
+        <ActivityWindowForm
+          details={details}
+          label="Address"
+          close={window.close}
+          first={first}
+          more={
+            mapConfigured
+              ? (values, save) => <PlaceOnMap trip={details.trip} values={values} save={save} />
+              : undefined
+          }
+        >
           {(field) => (
             <>
               {field("location")}
@@ -209,7 +233,7 @@ function TypeWindow({ details, close }: WindowFormProps) {
         among={placeToStay ? ["stay"] : ["activity", "food"]}
         chosen={{ category: kindOf(category), subcategory }}
         change={
-          placeToStay ? undefined : (type) => draft.source.change(activity, "category", type.category, false)
+          placeToStay ? undefined : (type) => draft.source.change(activity, { category: type.category })
         }
         pick={pick}
       />
@@ -297,14 +321,14 @@ function PlacePriceWindow({ details, close }: WindowFormProps) {
         invalidField={invalid}
         errorId={errorId}
         amount={amount}
-        setAmount={(value) => draft.source.change(activity, "nightlyAmount", value)}
+        setAmount={(value) => draft.source.change(activity, { nightlyAmount: value })}
         currency={currency}
         setCurrency={(value) => {
           setCurrencyTouched(true);
-          draft.source.change(activity, "nightlyCurrency", value);
+          draft.source.change(activity, { nightlyCurrency: value });
         }}
         fees={fees}
-        setFees={(value) => draft.source.change(activity, "nightlyFees", value)}
+        setFees={(value) => draft.source.change(activity, { nightlyFees: value })}
       />
     </DetailWindow>
   );

@@ -19,6 +19,7 @@ import { suggestedType } from "@/lib/suggestedType";
 import { blankItem } from "../ui/items";
 import { useTyping } from "../ui/windows/typing";
 import { useVisitForm } from "../visits/useVisitForm";
+import { noPlace } from "../map/chosenPlace";
 import { type Adding, AddingTo } from "./adding";
 import { ChooseSaved } from "./ChooseSaved";
 import { BackToSaved, NameField } from "./NameField";
@@ -189,6 +190,16 @@ function OpenAddWindow({
             change={(value) => {
               setTitle(value);
               setNameMissing(false);
+              if (!value.trim() && form.item.placeId) form.dispatch({ type: "item", values: noPlace });
+            }}
+            places={{
+              trip,
+              address: form.item.location,
+              choose: ({ name, ...values }) => {
+                setTitle(name);
+                setNameMissing(false);
+                form.dispatch({ type: "item", values });
+              },
             }}
           />
           <NewActivityFields

@@ -62,6 +62,7 @@ export default function Agenda({
   panelOpen,
   reveal,
   onVisibleDay,
+  onDaysShown,
   ...props
 }: AgendaProps) {
   const view = {
@@ -74,6 +75,7 @@ export default function Agenda({
     panelOpen,
     reveal,
     onVisibleDay,
+    onDaysShown,
   };
   const options = {
     ...props,

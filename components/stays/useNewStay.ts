@@ -2,9 +2,11 @@ import { useState } from "react";
 import { nightInfo } from "@/lib/stays";
 import { type ActivityId, leadPlaceToStay } from "@/lib/model";
 import { type ActivityDetails, draftDetails } from "../library/activityDetails";
+import type { ChosenPlace } from "../map/chosenPlace";
 import type { VisitEditor } from "../planner/panels/useVisitPanels";
 import {
   changeNewStay,
+  fillPlaceToStay,
   enteredStay,
   namedLike,
   type NewStayDraft,
@@ -60,6 +62,7 @@ export function useNewStay(editor: VisitEditor, changed: () => void) {
     save: (next: StayPlan) => update((now) => changeNewStay(now, editor, next)),
     pick: (id: ActivityId) => update((now) => pickPlaceToStay(now, editor, id)),
     rename: (title: string) => update((now) => renamePlaceToStay(now, title)),
+    choose: (place: ChosenPlace) => update((now) => fillPlaceToStay(now, place)),
     settle: () => {
       if (called.length === 1) update((now) => settleNewStay(now, editor));
     },

@@ -88,7 +88,7 @@ visit("2027-04-05", "10:00", "11:30", [
   "Kiyomizu-dera",
   "activity",
   "Sightseeing",
-  "Higashiyama",
+  "1-294 Kiyomizu, Higashiyama",
   "Kyoto",
   "Higashiyama",
 ]);
@@ -113,7 +113,7 @@ visit("2027-04-06", "10:00", "11:30", [
   "Bamboo grove walk",
   "activity",
   "Outdoors",
-  "Arashiyama",
+  "Sagatenryuji Susukinobabacho, Ukyo Ward",
   "Kyoto",
   "Arashiyama",
 ]);
@@ -129,7 +129,7 @@ visit("2027-04-06", "14:30", "16:00", [
   "Tenryu-ji gardens",
   "activity",
   "Garden",
-  "Arashiyama",
+  "68 Sagatenryuji Susukinobabacho, Ukyo Ward",
   "Kyoto",
   "Arashiyama",
 ]);
@@ -137,7 +137,7 @@ visit("2027-04-07", "08:00", "10:00", [
   "Fushimi Inari hike",
   "activity",
   "Outdoors",
-  "Fushimi",
+  "68 Fukakusa Yabunouchicho, Fushimi Ward",
   "Kyoto",
   "Fushimi",
 ]);
@@ -189,7 +189,7 @@ sampleTrip.dayIdeas.push({
 
 save(["Evening on the Kamo River", "activity", "Outdoors", "Kamogawa", "Kyoto", "Downtown"]);
 const parfait = save(["Matcha parfait", "food", "Café", "Gion", "Kyoto", "Gion"]);
-save(["Kyoto Railway Museum", "activity", "Museum", "Shimogyo", "Kyoto", "Shimogyo"]);
+save(["Kyoto Railway Museum", "activity", "Museum", "Kankijicho, Shimogyo Ward", "Kyoto", "Shimogyo"]);
 
 const gionWalk: SavedActivity = {
   ...row(nextId()),

@@ -40,6 +40,11 @@ test("the database refuses a trip whose records don't fit together", async () =>
     ["the same ID twice", { visits: [...trip.visits, trip.visits[0]] }],
     ["an unknown plan", visit({ pathId: idFor("nobody") })],
     ["an unknown activity", visit({ plan: { kind: "activity", activityId: idFor("nobody") } })],
+    ["an empty place on the map", { activities: trip.activities.map((a) => ({ ...a, placeId: "" })) }],
+    [
+      "an endless place on the map",
+      { activities: trip.activities.map((a) => ({ ...a, placeId: "x".repeat(501) })) },
+    ],
     ["no activity", visit({ plan: { kind: "activity" } })],
     ["a visit that ends first", visit({ time: { start: first.time.end, end: first.time.start } })],
     ["a visit without times", visit({ time: undefined })],
@@ -139,6 +144,10 @@ test("the database refuses what the app would not open", async () => {
     ["an unknown kind", onActivity({ kind: "party" })],
     ["a negative duration", onActivity({ suggestedDuration: -5 })],
     ["a region without a name", onActivity({ region: " " })],
+    ["an area without a width", onActivity({ spot: { south: 1, west: 2, north: 3, east: 2 } })],
+    ["an area upside down", onActivity({ spot: { south: 3, west: 2, north: 1, east: 4 } })],
+    ["a pin off the globe", onActivity({ spot: { south: 91, west: 2, north: 91, east: 2 } })],
+    ["half a pin", onActivity({ spot: { south: 1, west: 2 } })],
     [
       "a nightly price on an activity",
       onActivity({ nightlyPrice: { amount: 100, currency: "USD", fees: "unknown" } }),

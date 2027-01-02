@@ -2,6 +2,7 @@ import { type ItemId, transportFor, transportLeg, type Trip, agendaItems, dayOf 
 import { addFound } from "../../adding/paste/addFound";
 import type { Found } from "../../adding/paste/found";
 import type { AfterSaving } from "./afterSaving";
+import type { AddTogether } from "./addTogether";
 import { firstOf } from "@/lib/sure";
 
 type Kept = {
@@ -13,11 +14,9 @@ export function newBookings({
   tab,
   travelerId,
   panelFocus,
-  commitEdit,
   jump,
-  report,
-  setResult,
-}: AfterSaving) {
+  addTogether,
+}: Pick<AfterSaving, "tab" | "travelerId" | "panelFocus" | "jump"> & { addTogether: AddTogether }) {
   function reveal(next: Trip, base: Trip) {
     const old = new Set([...base.stays, ...base.transport].map(({ id }) => id));
     const stay = next.stays
@@ -41,29 +40,21 @@ export function newBookings({
     }
   }
 
-  async function send(next: Trip, base: Trip, said: string, { clear, reopen }: Kept): Promise<void> {
-    let adjusting: ItemId | undefined;
-    try {
-      const saved = await commitEdit(next, base, {
-        background: true,
-        adjust: ({ id }) => (adjusting = id),
-        afterShown: () => {
-          clear();
-          reveal(next, base);
-        },
-        theirs: clear,
-      });
-      if (saved) setResult(said, true);
-      else if (saved === false) reopen(adjusting);
-    } catch (e) {
-      report("add these bookings", e, () => send(next, base, said, { clear, reopen }));
-    }
-  }
   return {
     addBookings(found: Found[], base: Trip, kept: Kept) {
       const count = found.filter((each) => each.picked).length;
       const said = count === 1 ? "Booking added" : count + " bookings added";
-      void send(addFound(base, found, travelerId), base, said, kept);
+      const next = addFound(base, found, travelerId);
+      void addTogether(next, base, {
+        said,
+        problem: "add these bookings",
+        shown: () => {
+          kept.clear();
+          reveal(next, base);
+        },
+        theirs: kept.clear,
+        reopen: kept.reopen,
+      });
     },
   };
 }

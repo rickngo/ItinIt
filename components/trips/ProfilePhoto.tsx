@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Avatar } from "../ui/marks/Avatar";
+import { FileInput } from "../ui/fields/FileInput";
 
 export function ProfilePhoto({
   name,
@@ -48,19 +49,7 @@ export function ProfilePhoto({
             </button>
           )}
         </div>
-        <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          hidden
-          aria-label="Photo"
-          onChange={(e) => {
-            const chosen = e.target.files?.[0];
-            // Outside: A browser says nothing when the same file is chosen again, unless the field was emptied.
-            e.target.value = "";
-            if (chosen) choose(chosen);
-          }}
-        />
+        <FileInput ref={file} label="Photo" accept="image/*" choose={choose} />
       </div>
     </>
   );

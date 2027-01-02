@@ -1,6 +1,6 @@
 import { type CSSProperties, type MouseEvent, useState } from "react";
 import { duringTrip } from "@/lib/model";
-import { AddWindow } from "../../adding/AddWindow";
+import { AddWindow } from "../../adding/parts";
 import { useAnchor } from "../../ui/hooks/useAnchor";
 import type { AgendaState } from "../useAgenda";
 

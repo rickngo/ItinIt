@@ -5,6 +5,7 @@ import { BedDouble } from "lucide-react";
 import type { ItemDraft } from "@/lib/model";
 import { suggestedStay } from "@/lib/suggestedType";
 import { TypePicker } from "../library/TypePicker";
+import { withName, withPlace } from "../map/chosenPlace";
 import { useTyping } from "../ui/windows/typing";
 import type { Adding } from "./adding";
 import { NameField } from "./NameField";
@@ -24,14 +25,14 @@ export function AddPlaceToStayWindow({
 }) {
   const [trip] = useState(adding.trip);
   const state = useAddWindow(onClose);
-  const [title, setTitle] = useState("");
+  const [placeToStay, setPlaceToStay] = useState(initial);
   const [picked, pick] = useState<string>();
   const [nameMissing, setNameMissing] = useState(false);
-  const name = title.trim();
+  const name = placeToStay.title.trim();
   const entered = !!name || picked !== undefined;
   useTyping(entered);
   const subcategory = picked ?? suggestedStay(name);
-  const draft: ItemDraft = { ...initial, title: name, subcategory, typed: true };
+  const draft: ItemDraft = { ...placeToStay, title: name, subcategory, typed: true };
   return (
     <WindowForm
       state={state}
@@ -48,10 +49,18 @@ export function AddPlaceToStayWindow({
       <NameField
         icon={BedDouble}
         placeholder="Place to stay"
-        value={title}
+        value={placeToStay.title}
         change={(value) => {
-          setTitle(value);
+          setPlaceToStay((now) => withName(now, value));
           setNameMissing(false);
+        }}
+        places={{
+          trip,
+          address: placeToStay.location,
+          choose: (place) => {
+            setPlaceToStay((now) => withPlace(now, place));
+            setNameMissing(false);
+          },
         }}
       />
       <div className="form add-fields">

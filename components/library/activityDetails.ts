@@ -2,9 +2,15 @@ import { savedKind } from "@/lib/planning";
 import { useState } from "react";
 import { asId, type ItemDraft, newRow, type SavedActivity, type Trip } from "@/lib/model";
 import type { FieldSource } from "./ActivityFields";
-import { type Field, itemValues, problemWith, type Values, valuesToItem } from "./activityValues";
+import {
+  type Field,
+  itemValues,
+  problemWith,
+  type Values,
+  valuesToItem,
+  withSettled,
+} from "./activityValues";
 import type { ActivityEdits } from "./useActivityEdits";
-import { keysOf } from "@/lib/keysOf";
 
 export type ActivityDetails = {
   trip: Trip;
@@ -22,11 +28,7 @@ export function savedDetails(trip: Trip, activity: SavedActivity, edits: Activit
     values: edits.values(activity),
     isNew: false,
     wrong: edits.draft(activity.id)?.invalid,
-    change: (changes) => {
-      const { category, ...rest } = changes;
-      if (category !== undefined) edits.change(activity, "category", category, true);
-      for (const field of keysOf(rest)) edits.change(activity, field, rest[field] ?? "", true);
-    },
+    change: (changes) => edits.change(activity, changes, true),
   };
 }
 
@@ -63,12 +65,11 @@ export function useDetailsDraft(details?: ActivityDetails): DetailsDraft<FieldSo
   const [problem, setProblem] = useState<{ message: string; field: Field }>();
   const source: FieldSource | undefined = details && {
     values: () => ({ ...details.values, ...changes }),
-    change: (_, field, value) => {
+    change: (_, changed) => {
       setProblem(undefined);
       setChanges((now) => ({
         ...now,
-        [field]: value,
-        ...(field === "category" ? { subcategory: "" } : {}),
+        ...withSettled(changed, { ...details.values, ...now }, details.values),
       }));
     },
     draft: () => ({ invalid: problem?.field ?? details.wrong }),

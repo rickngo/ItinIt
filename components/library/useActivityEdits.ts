@@ -5,7 +5,7 @@ import type { ActivityId, TripId, SavedActivity, Trip } from "@/lib/model";
 import { EditConflict } from "@/lib/planning";
 import { CloudConflictError, isFinal } from "@/lib/cloud";
 import { message } from "../ui/message";
-import { applyFields, type Field, FieldError, savedValues, type Values } from "./activityValues";
+import { applyFields, type Field, FieldError, savedValues, type Values, withSettled } from "./activityValues";
 import { keysOf } from "@/lib/keysOf";
 
 type Draft = {
@@ -39,16 +39,16 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     });
   }
 
-  function change(a: SavedActivity, field: Field, value: string, complete = false) {
-    const area = field === "region" || field === "subRegion";
+  function change(a: SavedActivity, changes: Partial<Values>, complete = false) {
+    const area = keysOf(changes).every((field) => field === "region" || field === "subRegion");
+    const saved = savedValues(trip, a);
     const due = complete ? Date.now() : area ? Infinity : Date.now() + 480;
     replace(a.id, (previous) => ({
       id: a.id,
       revision: previous?.revision ?? a.revision,
       changes: {
         ...previous?.changes,
-        [field]: value,
-        ...(field === "category" ? { subcategory: "" } : {}),
+        ...withSettled(changes, { ...saved, ...previous?.changes }, saved),
       },
       due,
       ...(previous?.conflict ? { conflict: true, error: previous.error } : {}),

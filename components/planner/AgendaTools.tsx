@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Map, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { AgendaControls } from "../agenda/controls/AgendaControls";
 import { startDraftDrag } from "../agenda/agendaDrag";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
@@ -60,7 +60,7 @@ function PlanTools({ view, page, agenda, group, openers, saving: { busy } }: Pro
 
 export function AgendaTools(props: Props) {
   const { view, page, agenda, group, saving, library } = props;
-  const { overview, review, tab } = page;
+  const { map, overview, review, tab } = page;
   return (
     <div className="agenda-tools">
       <div className="board-heading">
@@ -76,6 +76,18 @@ export function AgendaTools(props: Props) {
         )}
         <div className="tools view-tools">
           {overview && <span className="overview-label">Read only</span>}
+          {map.available && (
+            <button
+              type="button"
+              className="tool"
+              aria-label="Map"
+              data-hint="Map"
+              aria-pressed={map.open}
+              onClick={map.toggle}
+            >
+              <Map size={16} aria-hidden="true" />
+            </button>
+          )}
           <AgendaControls
             shown={tab === "agenda"}
             settings={agenda}

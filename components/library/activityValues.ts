@@ -1,8 +1,11 @@
 import {
   type Category,
+  coordinatesIn,
   type ItemDraft,
   libraryItem,
   isSuggestedDuration,
+  type Spot,
+  spot,
   suggestedDurations,
   type NightlyPrice,
   type SavedActivity,
@@ -20,6 +23,8 @@ export const labels = {
   subcategory: "Subcategory",
   duration: "Usual duration",
   location: "Address",
+  placeId: "Place on the map",
+  spot: "Pin or area",
   activityNotes: "Notes",
   url: "Website",
   policyIn: "Check-in from",
@@ -32,6 +37,23 @@ export const labels = {
 export type Field = keyof typeof labels;
 export type Values = Record<Field, string>;
 
+export const writeSpot = (at?: Spot) => (at ? JSON.stringify(at) : "");
+export const readSpot = (text: string): Spot | undefined => (text ? spot.parse(JSON.parse(text)) : undefined);
+
+function placeAt(location: string, now: Values, saved: Values): Pick<Values, "placeId" | "spot"> {
+  if (location.trim() === saved.location) return { placeId: saved.placeId, spot: saved.spot };
+  const pin = coordinatesIn(location);
+  if (pin) return { placeId: "", spot: writeSpot(pin) };
+  const describesPin = !!location.trim() && (!saved.location || !!coordinatesIn(saved.location));
+  return { placeId: "", spot: describesPin ? now.spot : "" };
+}
+
+export const withSettled = (changes: Partial<Values>, now: Values, saved: Values): Partial<Values> => ({
+  ...(changes.category !== undefined && { subcategory: "" }),
+  ...(changes.location !== undefined && placeAt(changes.location, now, saved)),
+  ...changes,
+});
+
 export const savedValues = (trip: Trip, activity: SavedActivity) => itemValues(libraryItem(trip, activity));
 
 export function itemValues(item: ItemDraft): Values {
@@ -43,6 +65,8 @@ export function itemValues(item: ItemDraft): Values {
     subcategory: item.subcategory || "",
     duration: item.suggestedDuration?.toString() || "",
     location: item.location,
+    placeId: item.placeId ?? "",
+    spot: writeSpot(item.spot),
     url: item.url,
     policyIn: item.policyIn ?? "",
     policyOut: item.policyOut ?? "",
@@ -98,6 +122,8 @@ export function valuesToItem({
   nightlyCurrency,
   nightlyFees,
   cancellationPolicy,
+  placeId,
+  spot: at,
   ...values
 }: Values) {
   const kind = kindOf(category);
@@ -107,6 +133,8 @@ export function valuesToItem({
     ...values,
     category: kind,
     subcategory: subcategory || undefined,
+    placeId: placeId || undefined,
+    spot: readSpot(at),
     suggestedDuration: duration ? Number(duration) : undefined,
     nightlyPrice: amount ? { amount: Number(amount), currency: nightlyCurrency.trim(), fees } : undefined,
     cancellationPolicy: cancellationPolicy.trim() || undefined,

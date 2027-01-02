@@ -1,6 +1,6 @@
 "use client";
 
-import { AddWindow } from "../../adding/AddWindow";
+import { AddWindow } from "../../adding/parts";
 import { useAnchoredWindow } from "../../ui/hooks/useAnchoredWindow";
 import { Plus, X } from "lucide-react";
 import { dayOf, type IdeaItem, type VisitItem } from "@/lib/model";

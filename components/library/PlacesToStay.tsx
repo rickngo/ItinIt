@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight, Columns2 } from "lucide-react";
 import type { StayId, ActivityId, TravelerId, Trip } from "@/lib/model";
+import { ImportButton } from "../adding/mapList/ImportButton";
 import type { Memory } from "../ui/hooks/memory";
 import { SearchField } from "../ui/lists/SearchField";
 import { FilterMenu } from "../ui/lists/FilterMenu";
@@ -62,6 +63,7 @@ export function PlacesToStay({
         disabled={disabled || comparing}
         create={create}
       >
+        <ImportButton disabled={disabled || comparing} />
         {comparing && <ComparingBar comparison={comparison} disabled={disabled} compare={onCompare} />}
       </ListHeading>
       <div className="list-tools place-to-stay-tools">
