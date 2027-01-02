@@ -24,6 +24,13 @@ test("a place is looked up by what somebody chose, then the address, then the su
   expect(lookupsFor({ title: "Walk", location: "", region: "Kyoto" }).wanted).toEqual([]);
 });
 
+test("an address that is only the region or subregion isn't looked up, because Google would guess", () => {
+  const coffee = { title: "Morning coffee", region: "Kyoto", subRegion: "Higashiyama" };
+  for (const location of ["", "Higashiyama", "higashiyama, Kyoto", " Kyoto "])
+    expect(lookupsFor({ ...coffee, location }).wanted).toEqual([]);
+  expect(lookupsFor({ ...coffee, location: "2 Teapot Lane, Higashiyama" }).wanted).toHaveLength(1);
+});
+
 test("a subregion is only looked up when the name is about it", () => {
   const coffee = { title: "Morning coffee", location: "", region: "Kyoto", subRegion: "Gion" };
   expect(lookupsFor(coffee).wanted).toEqual([]);

@@ -14,6 +14,9 @@ function kyoto(wanted: Wanted) {
   const spot = [...words].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
   return { latitude: 35 + (spot % 97) / 900, longitude: 135.7 + (spot % 89) / 900 };
 }
+const withAddresses = structuredClone(sampleTrip);
+for (const activity of withAddresses.activities)
+  if (activity.address === activity.subRegion) activity.address = "1 River Street";
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const pin = (page: Page, name: string) =>
   page.locator(".map-pin").and(page.getByRole("button", { name: RegExp("^" + name + ",") }));
@@ -22,7 +25,7 @@ const daysOnMap = (page: Page) => page.getByRole("group", { name: "Days on the m
 
 test("the calendar's map opens on request, shows days in three ways, and asks once", async ({ page }) => {
   const asked = await standInForGoogle(page, kyoto);
-  await open(page, sampleTrip);
+  await open(page, withAddresses);
   await expect(button(page, "Map")).toHaveAttribute("aria-pressed", "false");
   await expect(section(page)).toHaveCount(0);
   expect(asked).toEqual({ scripts: 0, positions: [] });
@@ -182,7 +185,7 @@ test("the map opens on all stops, also when one is known before the others or de
     await late.promise;
     await route.fallback();
   });
-  const trip = structuredClone(sampleTrip);
+  const trip = structuredClone(withAddresses);
   for (const activity of trip.activities)
     if (activity.name === "Kiyomizu-dera")
       activity.spot = { south: 35.05, west: 135.77, north: 35.05, east: 135.77 };
@@ -233,7 +236,7 @@ test("what has no pin is listed, and its address can be filled in from there", a
   await page.route("**/api/map/place", (route) =>
     route.fulfill({ json: { address: "3 River Street", region: "Kyoto", subRegion: "Arashiyama" } }),
   );
-  await open(page, sampleTrip);
+  await open(page, withAddresses);
   await button(page, "Map").click();
   await page.getByText(/^Not on the map · 1$/).click();
   await button(page, "Find place for Riverside soba").click();

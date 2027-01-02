@@ -13,7 +13,7 @@ const endsInLetter = /\p{Script=Latin}$/u;
 const startsWithLetter = /^\p{Script=Latin}/u;
 
 export function mentions(name: string, place = "") {
-  const words = place.trim().toLowerCase();
+  const words = plain(place);
   if (!words) return false;
   const [first = "", ...rest] = name.toLowerCase().split(words);
   let before = first;
@@ -24,11 +24,18 @@ export function mentions(name: string, place = "") {
   return false;
 }
 
+const plain = (text = "") => text.trim().toLowerCase();
+
+function isExact(address: string, ...areas: (string | undefined)[]) {
+  const known = new Set(["", ...areas.map(plain)]);
+  return !address.split(",").every((part) => known.has(plain(part)));
+}
+
 export function lookupsFor({ title, location, region, subRegion, placeId, spot }: Placeable): Lookups {
   if (spot) return { spot, wanted: [] };
   const wanted: Wanted[] = [];
   if (placeId) wanted.push({ placeId });
-  else if (location.trim()) wanted.push({ words: named(title, location, region) });
+  else if (isExact(location, region, subRegion)) wanted.push({ words: named(title, location, region) });
   if (subRegion && mentions(title, subRegion)) wanted.push({ area: named(subRegion, region) });
   return { wanted, aboutArea: mentions(title, subRegion) || mentions(title, location) };
 }
