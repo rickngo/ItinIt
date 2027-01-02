@@ -6,6 +6,7 @@ import type { Leg, TimedVisit, TimeRange, Trip } from "./schema";
 import {
   arrivesEarlier,
   clockFields,
+  crossesZones,
   differentTicketTime,
   instantAt,
   instantOf,
@@ -212,6 +213,7 @@ export function applyTravelClock(trip: Trip, clock = travelClock(trip), before =
   for (const record of [...trip.visits, ...trip.separatePlans]) {
     const previous = record.time;
     const visit = "bookings" in record ? record : undefined;
+    if (!visit && crossesZones(previous)) continue;
     if (visit && fixedByBooking(visit)) {
       const zone = zoneAtInstant(clock, previous.start.instant);
       record.time = {

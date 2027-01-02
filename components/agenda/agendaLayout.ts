@@ -4,10 +4,8 @@ import {
   addDays,
   arrivesEarlier,
   type CalendarDay,
-  dateOf,
   dayAt,
   instantAt,
-  clockFields,
   daysBetween,
   localEndpoint,
   parentOf,
@@ -59,6 +57,7 @@ export type SeparatePlansSpan = MinuteSpan & {
   first: boolean;
   last: boolean;
   minimumEnd: number;
+  ends: string;
 };
 
 export function eveningBefore(days: CalendarDay[], day: string): string | undefined {
@@ -73,57 +72,6 @@ export function eveningBefore(days: CalendarDay[], day: string): string | undefi
   )
     return;
   return previous.day;
-}
-
-export function separatePlansHours({ time }: SeparatePlans, days: CalendarDay[], cut: number) {
-  const clock = clockFields(time);
-  const found = dayAt(days, clock.date, time.start.instant);
-  const start = timeMinutes(clock.time);
-  const late = cut > 0 && start + found.shift < cut && eveningBefore(days, found.day);
-  return {
-    date: clock.date,
-    start,
-    end: timeMinutes(clock.endTime),
-    shift: found.shift + (late ? 1440 : 0),
-  };
-}
-
-export function separatePlansSpans(
-  separatePlans: SeparatePlans[],
-  day: string,
-  until: number,
-  days: CalendarDay[] = [],
-  cut = 0,
-) {
-  const dayEnd = 1440 + cut;
-  const { since = -Infinity, before = Infinity } = days.find((shown) => shown.day === day) ?? {};
-  return separatePlans
-    .flatMap((separatePlans): SeparatePlansSpan[] => {
-      const { start: from, end: to } = separatePlans.time;
-      if (Date.parse(from.instant) >= before || Date.parse(to.instant) <= since) return [];
-      const hours = separatePlansHours(separatePlans, days, cut);
-      const offset = daysBetween(hours.date, dateOf(day)) * 1440;
-      const start = hours.start - offset;
-      const end = hours.end - offset;
-      const later = offset + hours.shift;
-      if (later < 0) return [];
-      const first = later === 0;
-      if (end <= (first ? 0 : cut) || (start >= dayEnd && !first)) return [];
-      const last = end <= dayEnd;
-      return [
-        {
-          separatePlans,
-          day,
-          offset,
-          first,
-          last,
-          start: first ? Math.max(0, start) : Math.max(cut, start),
-          end: last ? end : cut > 0 ? dayEnd : until,
-          minimumEnd: Math.max(start + 1, 1),
-        },
-      ];
-    })
-    .sort((a, b) => a.start - b.start);
 }
 
 export const separatePlansEdge = 26;

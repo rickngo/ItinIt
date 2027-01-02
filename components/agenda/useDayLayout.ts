@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { useTextScale } from "../ui/hooks/useTextScale";
-import { agendaScale, separatePlansSpans } from "./agendaLayout";
+import { agendaScale } from "./agendaLayout";
 import type { AgendaOptions } from "./agendaProps";
+import { separatePlansSpans } from "./separatePlansSpans";
 import type { useAgendaDays } from "./useAgendaDays";
 
 export function useDayLayout(
   { settings, trip }: AgendaOptions,
-  { cut, dates, dayStart, firstHour, opening, timed, until }: ReturnType<typeof useAgendaDays>,
+  { clock, cut, dates, dayStart, firstHour, opening, timed, until }: ReturnType<typeof useAgendaDays>,
   available: number,
 ) {
   const textScale = useTextScale();
@@ -26,12 +27,12 @@ export function useDayLayout(
         ...layoutDay(
           date.day,
           timed,
-          separatePlansSpans(trip.separatePlans, date.day, until * 60, dates, cut),
+          separatePlansSpans(trip.separatePlans, date.day, until * 60, { days: dates, cut, clock }),
         ),
         from: date.from,
         until: date.until,
       })),
-    [dates, layoutDay, timed, trip.separatePlans, until, cut],
+    [dates, layoutDay, timed, trip.separatePlans, until, cut, clock],
   );
   const widths = dayAgenda.map(({ columns, regions }) => {
     if (settings.phone) return "var(--ag-day-min)";

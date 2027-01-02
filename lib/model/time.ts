@@ -82,6 +82,8 @@ export function clockFields(t: TimeRange) {
   return { date: day, time: clock(start), endTime: clock(end) };
 }
 
+export const crossesZones = ({ start, end }: TimeRange) => start.zone !== end.zone;
+
 export function localEndpoint(endpoint: TimeRange["start"]) {
   return { ...localTime(endpoint.instant, endpoint.zone), zone: endpoint.zone };
 }

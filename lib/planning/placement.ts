@@ -22,6 +22,7 @@ import {
 } from "../model";
 import { setVisitPath, shareOutside, shareVisit } from "./attendance";
 import { finishTravelEdit, moveRange } from "./clocks";
+import { followTransport } from "./separateTransport";
 import { applyItem } from "./items";
 import { emptyParent, moveInside } from "./parents";
 import { dropQuickItems, rememberConfirmation, removePlacement } from "./records";
@@ -79,8 +80,9 @@ function endWithin(trip: Trip, { date, time, pathId, zone }: Placement) {
   const separatePlans = pathId && trip.separatePlans.find((s) => s.paths.some((p) => p.id === pathId));
   if (!separatePlans || !time) return null;
   const usual = makeRange(date, time, null, zoneForClock(travelClock(trip), date, time, zone));
-  return Date.parse(usual.end.instant) > Date.parse(separatePlans.time.end.instant)
-    ? clockFields(separatePlans.time).endTime
+  const { end } = separatePlans.time;
+  return Date.parse(usual.end.instant) > Date.parse(end.instant)
+    ? clockFields({ start: usual.start, end }).endTime
     : null;
 }
 
@@ -100,7 +102,7 @@ export function moveItem(trip: Trip, id: ItemId, to: Placement): Trip {
   if (leg) {
     moveLeg(leg, to);
     finishTravelEdit(trip, t);
-    return t;
+    return followTransport(trip, t);
   }
   if (visit?.holds) throw Error("Drop a parent activity onto a time on the agenda.");
   if (stay) {

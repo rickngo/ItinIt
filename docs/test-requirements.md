@@ -165,6 +165,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 8.7a | A stay for some of the group shows how many, and opens their names by hover, keyboard or tap. The view link shows neither. | Page |
 | 8.8 | Joining offers only free travelers. Decide later is remembered, and later visits don’t ask again. | Page |
 | 8.8a | A new traveler is asked once who they go with in separate plans, however they joined. A failed save keeps the choice. | Rule, page |
+| 8.8b | Adding transport that differs from the others’ makes separate plans from the first departure to the last landing, with connections kept together. They show the others’ transport, follow changes, and go with one Undo. The view link shows each group its own. | Rule, page |
 | 8.9 | A trip with fewer than two travelers offers nobody to switch to. | Page |
 
 ## 9. Accounts and access

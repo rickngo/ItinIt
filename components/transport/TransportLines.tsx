@@ -10,6 +10,7 @@ import {
   periodLabel,
   formatDate,
   formatTime,
+  hasSeat,
   localEndpoint,
   samePeople,
   transportLeg,
@@ -28,7 +29,7 @@ import { NotesLine } from "../ui/windows/NotesLine";
 import { Directions } from "../ui/marks/Directions";
 import { ItemIcon } from "../ui/marks/ItemIcon";
 import { inspectLegs, type LegCheck } from "./inspectLegs";
-import { hasSeat, transportName, type LegDraft, routeName } from "./transportDraft";
+import { transportName, type LegDraft, routeName } from "./transportDraft";
 import {
   BookingWindow,
   ConnectionWindow,

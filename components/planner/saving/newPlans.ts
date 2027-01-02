@@ -69,7 +69,8 @@ export function newPlans({
     });
     if (!saved) return saved;
     panels.sent(editor);
-    setResult(transportName(legs) + " · " + formatDate(day));
+    const apart = next.separatePlans.length > base.separatePlans.length;
+    setResult([transportName(legs), formatDate(day), apart && "Separate plans"].filter(Boolean).join(" · "));
   }
 
   async function skipNight(day: string, people: TravelerId[]): Promise<void> {

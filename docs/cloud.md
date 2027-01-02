@@ -65,6 +65,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 48 | `202701020002_spots` | Keeps the pin or area that people set for an activity, and lets looked-up positions be areas. Apply it right before the app that uses it |
 | 49 | `202701020003_count_searches` | Counts searches at Google apart from place lookups. Apply it before the app that uses it |
 | 50 | `202701020004_limit_requests_by_month` | Stops requests to Google at 7,000 a month, raises the daily limits, and keeps the count when an account is deleted |
+| 51 | `202701020005_flights_apart_on_view_links` | Says on the view link which transport belongs to which separate plan. The app works before and after it |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

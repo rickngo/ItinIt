@@ -34,8 +34,9 @@ export function useAgendaDays(options: AgendaOptions, items: AgendaItem[]) {
     timed: rawTimed,
     baseTimed,
   } = useMemo(
-    () => resolveAgendaSpans(timedItems, trip.separatePlans, tripDates, opening, planningEnd, wholeTrip),
-    [timedItems, trip.separatePlans, tripDates, opening, planningEnd, wholeTrip],
+    () =>
+      resolveAgendaSpans(timedItems, trip.separatePlans, tripDates, clock, opening, planningEnd, wholeTrip),
+    [timedItems, trip.separatePlans, tripDates, clock, opening, planningEnd, wholeTrip],
   );
   const cut = cutHour * 60;
   const zones = useMemo(() => zoneLines(clock, tripDates, cut), [clock, tripDates, cut]);
@@ -50,12 +51,12 @@ export function useAgendaDays(options: AgendaOptions, items: AgendaItem[]) {
   const days = useMemo(() => dates.map(({ day }) => day), [dates]);
   const nowPlace = useMemo(() => shiftedNow(now, dates, cut), [now, dates, cut]);
   const bounds = useMemo(() => {
-    const periods = separatePlansBounds(trip.separatePlans, dates, cut);
+    const periods = separatePlansBounds(trip.separatePlans, { days: dates, cut, clock });
     return {
       earliest: Math.min(...timed.map((span) => span.start), periods.earliest),
       lastEnd: Math.max(...timed.map((span) => span.end), periods.latest),
     };
-  }, [trip.separatePlans, dates, cut, timed]);
+  }, [trip.separatePlans, dates, cut, clock, timed]);
   const firstHour = list ? 0 : Math.min(cutHour, Math.floor(bounds.earliest / 60));
   const dayStart = firstHour * 60;
   const until = Math.ceil(

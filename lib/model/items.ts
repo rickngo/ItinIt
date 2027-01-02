@@ -220,7 +220,7 @@ export function agendaItems(
   }
   const rides = transportFor(t, travelerId)
     .flatMap((j) => j.legs.filter(isTimedLeg))
-    .map((leg) => ({ id: leg.id, time: calendarTime(shared, leg.time), leg }));
+    .map((leg) => ({ id: leg.id, time: calendarTime(viewed, leg.time), leg }));
   const timesFor = (id: Placed["id"]) =>
     new Map(
       [...projected].flatMap(([person, schedule]) => {

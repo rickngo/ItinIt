@@ -22,7 +22,7 @@ export default function SharedAgenda({
   const separatePlans = plans.map(({ time, groups }, i) => {
     const id = asId("period-" + i);
     const visible = new Set(groups[selection[id] ?? 0]);
-    for (const group of groups) for (const visit of group) if (!visible.has(visit)) hidden.add(visit);
+    for (const group of groups) for (const plan of group) if (!visible.has(plan)) hidden.add(plan);
     return {
       id,
       time,
@@ -36,7 +36,9 @@ export default function SharedAgenda({
       })),
     };
   });
-  const shown = { ...trip, separatePlans, visits: trip.visits.filter((v) => !hidden.has(v.id)) };
+  const isShown = ({ id }: { id: string }) => !hidden.has(id);
+  const transport = trip.transport.map((row) => ({ ...row, legs: row.legs.filter(isShown) }));
+  const shown = { ...trip, separatePlans, visits: trip.visits.filter(isShown), transport };
   const settings = useAgendaSettings(trip, "share", { ownClock: clock, phone: usePhone() });
   return (
     <ReadOnlyTrip

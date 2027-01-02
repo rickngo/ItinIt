@@ -6,6 +6,7 @@ import {
   activityVisit,
   attendees,
   clockFields,
+  crossesZones,
   fitsSeparatePlans,
   instantAt,
   newId,
@@ -220,8 +221,8 @@ export function moveSeparatePlans(
   const visitIds = new Set(visitsInSeparatePlans(next, separatePlans).map((v) => v.id));
   const visits = next.visits.filter((visit) => visitIds.has(visit.id));
   const clock = travelClock(next);
-  const zone = zoneForClock(clock, day, time, chosen);
   const before = separatePlans.time;
+  const zone = crossesZones(before) ? before.start.zone : zoneForClock(clock, day, time, chosen);
   const shifted = moveRange(before, day, time, zone);
   if (clockFields(shifted).time !== time) throw Error("Choose a start time that exists on this date.");
 

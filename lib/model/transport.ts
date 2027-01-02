@@ -20,6 +20,8 @@ export const usualModes: Mode[] = rideTypes.map((type) => ({
   type,
 }));
 
+export const hasSeat = (type?: string) => ["Train", "Bus", "Flight", "Ferry"].includes(type ?? "");
+
 export function transportFor(t: Trip, person?: TravelerId): Transport[] {
   return t.transport
     .map((j) => ({

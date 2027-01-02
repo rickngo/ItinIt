@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, useRef } from "react";
+import { crossesZones } from "@/lib/model";
 import { OtherPlans } from "./OtherPlans";
 import { ResizeHandle } from "../cards/ResizeHandle";
 import {
@@ -18,7 +19,8 @@ import { useOpenCard } from "./useOpenCard";
 import { picking } from "../pickItem";
 
 function ResizeHandles({ agenda, span }: { agenda: AgendaState; span: SeparatePlansSpan }) {
-  if (!agenda.canResize || !agenda.onResizeSeparatePlans) return null;
+  if (!agenda.canResize || !agenda.onResizeSeparatePlans || crossesZones(span.separatePlans.time))
+    return null;
   return (
     <>
       {agenda.held === span.separatePlans.id && span.first && (
