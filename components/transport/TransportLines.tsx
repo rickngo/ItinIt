@@ -37,6 +37,7 @@ export type TransportLinesProps = {
   save: TransportWindowProps["save"];
   saveMode: TransportWindowProps["saveMode"];
   addConnection: () => void;
+  addBefore: () => void;
   remove?: () => void;
 };
 
@@ -81,6 +82,7 @@ export function TransportLines(props: TransportLinesProps) {
         {window.name === "notes" && <NotesWindow {...form} />}
       </NotesLine>
       <div className="detail-actions">
+        <DetailAction icon={Plus} words="Add leg before" disabled={disabled} onClick={props.addBefore} />
         <DetailAction icon={Plus} words="Add connection" disabled={disabled} onClick={props.addConnection} />
       </div>
       {props.remove && <RemoveLine words="Remove from itinerary" disabled={disabled} remove={props.remove} />}

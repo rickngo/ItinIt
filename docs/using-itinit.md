@@ -62,7 +62,7 @@ Use **Staying** to select guests independently of separate plans. **Compare plac
 
 ## Transport
 
-Open **Transport** and press the plus to save a route on the working day. **More details** opens every other field. Leave both times blank for an undecided schedule. Reopen it or drag it from the sidebar to set a time. Use **Add connection**, there or later in the panel, to continue from the last stop. Each leg then has its own row that opens and closes in place. The plus between two legs adds one there, and a red line says where the route has a gap.
+Open **Transport** and press the plus to save a route on the working day. **More details** opens every other field. Leave both times blank for an undecided schedule. Reopen it or drag it from the sidebar to set a time. Use **Add connection**, there or later in the panel, to continue from the last stop. Each leg then has its own row that opens and closes in place. The plus above a leg adds one there, **Add leg before** does so while there is only one, and a red line says where the route has a gap.
 
 With **Everyone** chosen, circles show who is on which transport. On a computer, the two buttons beside it switch between the list and a table.
 

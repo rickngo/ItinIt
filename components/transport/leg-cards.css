@@ -11,6 +11,9 @@
   min-height: 34px;
   padding-left: 11px;
 }
+.leg-between > button {
+  margin-left: auto;
+}
 .leg-between small {
   flex: 1;
   min-width: 0;

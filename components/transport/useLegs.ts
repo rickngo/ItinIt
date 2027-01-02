@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import type { LegId, Mode, SavedMode, TravelerId, Trip } from "@/lib/model";
-import { sure } from "@/lib/sure";
+import { firstOf, sure } from "@/lib/sure";
 import { withArrivalDay } from "./arrivalDay";
 import { inspectLegs } from "./inspectLegs";
-import { type LegDraft, nextLeg } from "./transportDraft";
+import { type LegDraft, nextLeg, previousLeg } from "./transportDraft";
 import type { LegEditing, ModeEditing, TransportWindowProps } from "./useLegDraft";
 
 export type LegsOf = { trip: Trip; legs: LegDraft[] };
@@ -60,10 +60,10 @@ export function useLegs({
       put({ trip, legs, typed: legs.map((l) => l.id) });
       changed?.();
     },
-    insert(after: LegId) {
+    insert(after?: LegId) {
       const current = now();
       const at = current.legs.findIndex((l) => l.id === after);
-      const added = nextLeg(sure(current.legs[at]));
+      const added = after ? nextLeg(sure(current.legs[at])) : previousLeg(firstOf(current.legs));
       put({ ...current, legs: current.legs.toSpliced(at + 1, 0, added) });
       return added.id;
     },

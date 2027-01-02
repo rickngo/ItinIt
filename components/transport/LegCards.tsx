@@ -13,27 +13,24 @@ import { clocks, daysLater, hours } from "./legTimes";
 import { type LegDraft, routeName } from "./transportDraft";
 import type { OpenLegs } from "./useOpenLegs";
 
-function Between({
-  before,
-  leg,
-  connection,
+function AddLegHere({
+  beside,
   disabled,
   add,
+  children,
 }: {
-  before: LegDraft;
-  leg: LegDraft;
-  connection: string;
+  beside: string;
   disabled: boolean;
   add: () => void;
+  children?: ReactNode;
 }) {
-  const { gap, text } = betweenLegs(before, leg, connection);
   return (
     <div className="leg-between">
-      <small data-gap={gap}>{text}</small>
+      {children}
       <button
         type="button"
         className="icon"
-        aria-label={"Add a leg after " + (routeName(before) || before.mode.name)}
+        aria-label={"Add a leg " + beside}
         data-hint="Add a leg here"
         disabled={disabled}
         onClick={add}
@@ -43,6 +40,8 @@ function Between({
     </div>
   );
 }
+
+const nameOf = (leg: LegDraft) => routeName(leg) || leg.mode.name;
 
 function LegTime({ leg, check, open }: { leg: LegDraft; check: LegCheck; open: boolean }) {
   const { time } = check;
@@ -63,6 +62,7 @@ export function LegCards({
   problem,
   list,
   disabled = false,
+  heading,
   children,
 }: {
   legs: LegDraft[];
@@ -71,6 +71,7 @@ export function LegCards({
   problem: Problems;
   list: RefObject<HTMLOListElement | null>;
   disabled?: boolean;
+  heading?: string;
   children: (id: LegId) => ReactNode;
 }) {
   return (
@@ -79,18 +80,17 @@ export function LegCards({
         const check = sure(checks[i]);
         const before = legs[i - 1];
         const shown = open.includes(leg.id);
-        const name = routeName(leg) || leg.mode.name;
+        const name = nameOf(leg);
+        const between = before && betweenLegs(before, leg, check.connection);
         return (
           <li key={leg.id} data-part={leg.id}>
-            {before && (
-              <Between
-                before={before}
-                leg={leg}
-                connection={check.connection}
-                disabled={disabled}
-                add={() => add(before.id)}
-              />
-            )}
+            <AddLegHere
+              beside={before ? "after " + nameOf(before) : "before " + name}
+              disabled={disabled}
+              add={() => add(before?.id)}
+            >
+              {between ? <small data-gap={between.gap}>{between.text}</small> : heading && <h3>{heading}</h3>}
+            </AddLegHere>
             <div className="leg-card" role="group" aria-label={name}>
               <button type="button" className="leg-row" aria-expanded={shown} onClick={() => toggle(leg.id)}>
                 <ItemIcon kind="transport" subcategory={leg.mode.type} size={16} />

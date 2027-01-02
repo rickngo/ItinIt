@@ -176,6 +176,7 @@ export function TransportPanel({
           save={save}
           saveMode={keepMode}
           addConnection={() => openLegs.add(firstOf(legs).id)}
+          addBefore={() => openLegs.add()}
           remove={remove}
         />
       )}

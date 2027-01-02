@@ -35,7 +35,7 @@ export function useOpenLegs({
       setOpen((now) => (now.includes(id) ? now.filter((other) => other !== id) : [...now, id]));
       if (open.includes(id)) closed?.();
     },
-    add(after: LegId) {
+    add(after?: LegId) {
       const id = flushSync(() => {
         const added = draft.insert(after);
         setOpen((now) => (alone ? [added] : [...now, added]));

@@ -141,6 +141,30 @@ test("times that can’t be saved stay with their message, also when the panel c
   expect(await times()).toEqual(["2027-04-05T01:00:00Z", "2027-04-05T02:30:00Z"]);
 });
 
+test("a leg goes before the first one, of several and of a single leg", async () => {
+  await openRails();
+  await click("Add a leg before Tokyo → Odawara", await panel());
+  const added = await legIn(panel, /… → Tokyo/);
+  await focused(await field("From", added));
+  await fill("From", "Ueno", added);
+  await fill("Depart", "08:00", added);
+  await fill("Arrive", "08:20", added);
+  await user.click(await title());
+  await waitFor(async () =>
+    expect(await routes()).toEqual(["Ueno Tokyo", "Tokyo Odawara", "Odawara Hakone"]),
+  );
+  await says(panel, /40m in Tokyo/);
+
+  await click("Transport");
+  await click("Add transport");
+  await fill("From", "Nara", await popup());
+  await fill("To", "Osaka", await popup());
+  await click("More details", await popup());
+  await click("Add leg before", await panel());
+  const before = await legIn(panel, /… → Nara/);
+  await focused(await field("From", before));
+});
+
 test("one leg of saved transport becomes two, and a failed save keeps what was typed", async () => {
   await openRails();
   await click("Remove this leg", await openedLeg(/Odawara → Hakone/));

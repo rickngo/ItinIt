@@ -136,6 +136,7 @@ export function NewTransportPanel({
           leg={only}
           wrong={wrong}
           addConnection={() => openLegs.add(only.id)}
+          addBefore={() => openLegs.add()}
         />
       )}
     </DraftPanel>

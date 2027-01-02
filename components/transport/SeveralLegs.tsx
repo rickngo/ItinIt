@@ -6,7 +6,6 @@ import { elapsedTime, type LegId, type Trip } from "@/lib/model";
 import { firstOf, lastOf, sure } from "@/lib/sure";
 import type { Problems } from "../ui/fields/useProblem";
 import { DetailAction, RemoveLine } from "../ui/windows/DetailAction";
-import { LineHeading } from "../ui/windows/LineHeading";
 import type { OpenWindow } from "../ui/windows/useOpenWindow";
 import type { LegCheck } from "./inspectLegs";
 import { LegCards } from "./LegCards";
@@ -73,7 +72,6 @@ export function SeveralLegs({
   return (
     <div className="detail-lines">
       <Total legs={legs} checks={checks} />
-      <LineHeading words="Legs" />
       <LegCards
         legs={legs}
         checks={checks}
@@ -81,6 +79,7 @@ export function SeveralLegs({
         problem={problem}
         list={list}
         disabled={disabled}
+        heading="Legs"
       >
         {(id) => (
           <LegForm
