@@ -179,24 +179,30 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
     ["HND", "LAX", "2027-04-07", "00:30", "2027-04-06", "18:30"],
     ["LAX", "JFK", "2027-04-06", "22:30", "2027-04-07", "06:45"],
   ].entries()) {
-    if (i) await form.getByRole("button", { name: "Add connection" }).click();
-    else {
+    if (i) {
+      await form.getByRole("button", { name: "Add connection" }).click();
+      const leg = form.locator(".leg-card").last();
+      await leg.getByLabel("To airport").fill(to);
+      await expect(leg.getByLabel("Day", { exact: true })).toHaveValue(day);
+      await leg.getByLabel("Depart", { exact: true }).fill(departure);
+      await leg.getByLabel("Arrive", { exact: true }).fill(arrival);
+      await expect(leg.getByLabel("Arrival day")).toHaveValue(arrivalDay);
+    } else {
       await line(page, "Kind of transport").click();
       await window.getByLabel("Mode").selectOption({ label: "Flight" });
       await window.getByLabel("From airport").fill(from);
+      await window.getByLabel("To airport").fill(to);
+      await done();
+      await line(page, "Day and time").click();
+      await window.getByLabel("Day", { exact: true }).fill(day);
+      await window.getByLabel("Arrives on another day").check();
+      await window.getByLabel("Arrival day").fill(arrivalDay);
+      await window.getByLabel("Depart", { exact: true }).fill(departure);
+      await window.getByLabel("Arrive", { exact: true }).fill(arrival);
+      await done();
     }
-    await window.getByLabel("To airport").fill(to);
-    await done();
-    await line(page, "Day and time").click();
-    await window.getByLabel("Day", { exact: true }).fill(day);
-    await window.getByLabel("Arrives on another day").check();
-    await window.getByLabel("Arrival day").fill(arrivalDay);
-    await window.getByLabel("Depart", { exact: true }).fill(departure);
-    await window.getByLabel("Arrive", { exact: true }).fill(arrival);
-    await done();
   }
-  await line(page, "Leg of").click();
-  await expect(form).toContainText("4h between flights in LAX");
+  await expect(form).toContainText("4h in LAX");
   await form.getByRole("button", { name: "Add to Wednesday" }).click();
   await expect(form).toHaveCount(0);
 
@@ -227,8 +233,11 @@ test("a flight abroad with a connection and an overnight leg", async ({ page }) 
     /8:00–10:00 AM.*New York time/,
   );
   await again.getByText("Lands at LAX").click();
-  await expect(line(page, "Day and time")).toContainText("Wed, Apr 7 – Tue, Apr 6");
-  await expect(line(page, "Day and time")).toContainText("12:30 AM Tokyo time – 6:30 PM Los Angeles time");
+  const landed = form.getByRole("group", { name: "HND → LAX" });
+  await expect(landed.getByLabel("Day", { exact: true })).toHaveValue("2027-04-07");
+  await expect(landed.getByLabel("Depart", { exact: true })).toHaveValue("00:30");
+  await expect(landed.getByLabel("Arrival day")).toHaveValue("2027-04-06");
+  await expect(landed.getByLabel("Arrive", { exact: true })).toHaveValue("18:30");
 });
 
 test("two people edit one trip at once, clash, and both keep their work", async ({ page, friend }) => {

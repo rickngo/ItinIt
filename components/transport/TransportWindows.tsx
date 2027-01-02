@@ -1,21 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { hasSeat, type LegId, type Mode, type SavedMode } from "@/lib/model";
-import { isWebsite } from "@/lib/website";
+import { hasSeat } from "@/lib/model";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EditWindow } from "../ui/windows/EditWindow";
 import { PeopleField } from "../ui/fields/PeopleField";
-import { changeMode } from "./changeMode";
 import type { LegField } from "./inspectLegs";
-import { type LegDraft, modeChoices, modeKey, nextLeg, train } from "./transportDraft";
 import { RouteFields, TimeFields } from "./LegFields";
-import ModeDialog from "./ModeDialog";
-import { nightChanges } from "./nightChanges";
-import { transportOf, type TransportWindowProps, type LegDraftState, useLegDraft } from "./useLegDraft";
-import { sure, lastOf } from "@/lib/sure";
-
-type PartWindowProps = TransportWindowProps & { leg: LegId };
+import { ModeField, serviceLabels, useModeDialog } from "./ModeFields";
+import { Nights } from "./Nights";
+import { type TransportWindowProps, useLegDraft } from "./useLegDraft";
+import { firstOf } from "@/lib/sure";
 
 const timeFields: LegField[] = [
   "date",
@@ -30,20 +25,8 @@ const routeFields: LegField[] = ["from", "to", "zone", "arrivalZone"];
 export const windowFor = (field?: LegField) =>
   field === "from" || field === "to" ? "route" : field === "passengers" ? "travelers" : "when";
 
-function Nights({ draft }: { draft: LegDraftState }) {
-  const { trip, legs, checks, dirty } = draft;
-  const plans = checks.map((c) => c.plan);
-  const known = dirty && checks.every((c) => !c.error || c.field === "from" || c.field === "to");
-  return (
-    <small className="booking-warning" role="status">
-      {known &&
-        nightChanges(trip, transportOf(trip, legs), plans).map((text) => <span key={text}>{text}</span>)}
-    </small>
-  );
-}
-
-export function WhenWindow({ leg, ...props }: PartWindowProps) {
-  const draft = useLegDraft(props, leg);
+export function WhenWindow(props: TransportWindowProps) {
+  const draft = useLegDraft(props);
   return (
     <EditWindow
       label="Day and time"
@@ -53,13 +36,13 @@ export function WhenWindow({ leg, ...props }: PartWindowProps) {
       keep={() => draft.keep(...timeFields)}
     >
       <TimeFields draft={draft} />
-      <Nights draft={draft} />
+      <Nights {...draft} changed={draft.dirty} />
     </EditWindow>
   );
 }
 
-export function RouteWindow({ leg, ...props }: PartWindowProps) {
-  const draft = useLegDraft(props, leg);
+export function RouteWindow(props: TransportWindowProps) {
+  const draft = useLegDraft(props);
   return (
     <EditWindow
       label="From and to"
@@ -73,79 +56,8 @@ export function RouteWindow({ leg, ...props }: PartWindowProps) {
   );
 }
 
-export const serviceLabels: Record<string, string> = {
-  Train: "Train number",
-  Flight: "Flight number",
-  Bus: "Bus number",
-  Ferry: "Ferry operator",
-  Taxi: "Taxi company",
-  Car: "Rental company",
-  Cycling: "Bike rental",
-};
-
-function ModeField({ draft, manage }: { draft: LegDraftState; manage: (mode?: SavedMode) => void }) {
-  const { leg, trip, check, change } = draft;
-  const { presets, custom } = modeChoices(trip);
-  const options = (list: Mode[]) =>
-    list.map((m) => (
-      <option key={modeKey(m)} value={modeKey(m)}>
-        {m.name}
-      </option>
-    ));
-  const own = trip.modes.find((m) => m.id === leg.mode.id);
-  return (
-    <>
-      <label>
-        Mode
-        <select
-          value={modeKey(leg.mode)}
-          onChange={(e) => {
-            const mode = [...presets, ...custom].find((m) => modeKey(m) === e.target.value);
-            if (!mode) return manage();
-            change((now) => changeMode(now, mode, { trip, time: check.time }));
-          }}
-        >
-          <optgroup label="Transport presets">{options(presets)}</optgroup>
-          {!!custom.length && <optgroup label="Custom modes">{options(custom)}</optgroup>}
-          <option value="new">New custom mode…</option>
-        </select>
-      </label>
-      {own && (
-        <div className="mode-line">
-          <button type="button" className="activity-link" onClick={() => manage(own)}>
-            Edit mode
-          </button>
-          {leg.mode.notes && <small>{leg.mode.notes}</small>}
-          {isWebsite(leg.mode.website) && (
-            <a href={leg.mode.website} target="_blank" rel="noreferrer">
-              Website
-            </a>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
-function useModeDialog(draft: LegDraftState) {
-  const [managing, manage] = useState<{ mode?: SavedMode }>();
-  return {
-    manage: (mode?: SavedMode) => manage({ mode }),
-    dialog: managing && (
-      <ModeDialog
-        mode={managing.mode}
-        trip={draft.trip}
-        close={() => manage(undefined)}
-        save={async (mode, remove) => {
-          await draft.saveMode(mode, remove, remove ? train : { ...mode, name: mode.name.trim() });
-        }}
-      />
-    ),
-  };
-}
-
-export function KindWindow({ leg: id, ...props }: PartWindowProps) {
-  const draft = useLegDraft(props, id);
+export function KindWindow(props: TransportWindowProps) {
+  const draft = useLegDraft(props);
   const modes = useModeDialog(draft);
   const { leg, change } = draft;
   const type = leg.mode.type ?? "";
@@ -189,11 +101,11 @@ export function KindWindow({ leg: id, ...props }: PartWindowProps) {
   );
 }
 
-export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
-  const [before] = useState(() => sure(props.legs.find((l) => l.id === id)));
+export function BookingWindow(props: TransportWindowProps) {
+  const [before] = useState(() => firstOf(props.legs));
   const adding = !before.booked && !props.unsaved;
-  const legs = adding ? props.legs.map((l) => (l.id === id ? { ...l, booked: true } : l)) : props.legs;
-  const draft = useLegDraft({ ...props, legs }, id);
+  const legs = adding ? props.legs.map((l) => ({ ...l, booked: true })) : props.legs;
+  const draft = useLegDraft({ ...props, legs });
   const { leg, change } = draft;
   return (
     <EditWindow
@@ -224,8 +136,8 @@ export function BookingWindow({ leg: id, ...props }: PartWindowProps) {
   );
 }
 
-export function TravelersWindow({ leg: id, all, ...props }: PartWindowProps & { all: boolean }) {
-  const draft = useLegDraft(props, id);
+export function TravelersWindow(props: TransportWindowProps) {
+  const draft = useLegDraft(props);
   return (
     <EditWindow
       label="Traveling"
@@ -238,19 +150,15 @@ export function TravelersWindow({ leg: id, all, ...props }: PartWindowProps & { 
         trip={draft.trip}
         ids={draft.check.plan.travelerIds}
         field="passengers"
-        onChange={(ids) => {
-          const passengers = ids ?? null;
-          if (all) draft.changeAll({ passengers });
-          else draft.change((now) => ({ ...now, passengers }));
-        }}
+        onChange={(ids) => draft.changeAll({ passengers: ids ?? null })}
       />
-      <Nights draft={draft} />
+      <Nights {...draft} changed={draft.dirty} />
     </EditWindow>
   );
 }
 
-export function NotesWindow({ leg: id, ...props }: PartWindowProps) {
-  const draft = useLegDraft(props, id);
+export function NotesWindow(props: TransportWindowProps) {
+  const draft = useLegDraft(props);
   return (
     <EditWindow label="Notes" dirty={draft.dirty} close={props.close} keep={() => draft.keep()}>
       <label>
@@ -266,29 +174,5 @@ export function NotesWindow({ leg: id, ...props }: PartWindowProps) {
         />
       </label>
     </EditWindow>
-  );
-}
-
-export function ConnectionWindow(props: TransportWindowProps) {
-  const [added] = useState<LegDraft>(() => {
-    const last = lastOf(props.legs);
-    return props.unsaved ? last : nextLeg(last);
-  });
-  const legs = props.legs.filter((l) => l.id !== added.id);
-  const draft = useLegDraft({ ...props, legs }, added.id, added);
-  const modes = useModeDialog(draft);
-  return (
-    <>
-      <EditWindow
-        label="Add connection"
-        dirty={draft.dirty}
-        close={props.close}
-        keep={() => draft.keep(...routeFields, "date")}
-      >
-        <ModeField draft={draft} manage={modes.manage} />
-        <RouteFields draft={draft} />
-      </EditWindow>
-      {modes.dialog}
-    </>
   );
 }

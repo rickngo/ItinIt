@@ -1,5 +1,6 @@
-import { ArrivalDay, DepartureDay, LegClocks, needsArrivalDay, RouteFields } from "../transport/LegFields";
-import type { LegEditing } from "../transport/useLegDraft";
+import type { LegEditing } from "./useLegDraft";
+import { ArrivalDay, DepartureDay, LegClocks, RouteFields } from "./LegFields";
+import { needsArrivalDay } from "./arrivalDay";
 
 export function TransportRoute({ draft }: { draft: LegEditing }) {
   return (
@@ -7,11 +8,11 @@ export function TransportRoute({ draft }: { draft: LegEditing }) {
       <div className="fields">
         <RouteFields draft={draft} />
       </div>
-      <div className="fields add-when">
+      <div className="fields leg-days">
         <DepartureDay draft={draft} />
-        <LegClocks draft={draft} />
         {needsArrivalDay(draft.leg) && <ArrivalDay draft={draft} />}
       </div>
+      <LegClocks draft={draft} />
     </>
   );
 }

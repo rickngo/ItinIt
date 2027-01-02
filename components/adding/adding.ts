@@ -1,12 +1,17 @@
 import { createContext, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import type { ItemId, TravelerId, VisitId, AgendaItem, ItemDraft, Trip } from "@/lib/model";
+import type { ItemId, LegId, TravelerId, VisitId, AgendaItem, ItemDraft, Trip } from "@/lib/model";
 import type { StayPlan, StayWindowName } from "../stays/stayPlan";
 import type { LegDraft } from "../transport/transportDraft";
 import type { TransportWindowName } from "../transport/useLegDraft";
 import type { FoundPlace, MapListImport } from "./mapList/mapListImport";
 
 export type StartedStay = { entered: boolean; name: string; plan: StayPlan; window?: StayWindowName };
-export type StartedTransport = { entered: boolean; legs: LegDraft[]; window?: TransportWindowName };
+export type StartedTransport = {
+  entered: boolean;
+  legs: LegDraft[];
+  legId?: LegId;
+  window?: TransportWindowName;
+};
 
 export type Pasting = { shown: boolean; start: () => void; show: (leave: () => void) => ReactNode };
 

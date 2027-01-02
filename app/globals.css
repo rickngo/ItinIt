@@ -22,6 +22,7 @@
 @import "../components/agenda/styles/buttons.css";
 @import "../components/library/styles/table.css";
 @import "../components/transport/transport.css";
+@import "../components/transport/leg-cards.css";
 @import "../components/library/styles/panel.css";
 @import "../components/ui/windows/details.css";
 @import "../components/planner/header/legend.css";

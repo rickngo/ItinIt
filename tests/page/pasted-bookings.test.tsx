@@ -149,6 +149,9 @@ test("legs that connect are saved together, and a leg left out separates the res
     connects: "yes",
   };
   await review(reply(transport(first), transport(second), transport({ ...train, connects: "" })));
+  const [, connected, apart] = await rows();
+  expect(connected.textContent).toContain("Connects · 1h 20m in YVR");
+  expect(apart.textContent).not.toContain("Connects");
   await click("Add 3 bookings");
   await waitFor(async () => expect((await read()).transport).toHaveLength(2));
   expect((await read()).transport.map((j) => j.legs.length).sort()).toEqual([1, 2]);

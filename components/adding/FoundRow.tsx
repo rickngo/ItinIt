@@ -8,6 +8,7 @@ export function FoundRow({
   type,
   picked,
   first,
+  joined = false,
   pick,
   open,
   children,
@@ -16,12 +17,13 @@ export function FoundRow({
   type: ActivityType;
   picked: boolean;
   first: boolean;
+  joined?: boolean;
   pick: (picked: boolean) => void;
   open: () => void;
   children: ReactNode;
 }) {
   return (
-    <li>
+    <li data-joined={joined}>
       <label>
         <input
           type="checkbox"

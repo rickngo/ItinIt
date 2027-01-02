@@ -9,7 +9,7 @@ import { useTyping } from "../../ui/windows/typing";
 import { AddingTo } from "../adding";
 import { StepsWindow, type WindowStep } from "../StepsWindow";
 import { useAddWindow } from "../useAddWindow";
-import { useProblem } from "../useProblem";
+import { useProblem } from "../../ui/fields/useProblem";
 import { ChooseFile } from "./ChooseFile";
 import { ChooseList } from "./ChooseList";
 import { FixPlace } from "./FixPlace";

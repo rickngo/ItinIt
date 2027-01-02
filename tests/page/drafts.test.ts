@@ -12,17 +12,14 @@ test("what is typed while the airport list loads is kept", async () => {
   const leg = blankLeg({ name: "Flight", type: "Flight" }, "2027-04-07", "", { from: "HND", to: "LAX" });
   const saved: LegDraft[][] = [];
   const { result } = renderHook(() =>
-    useLegDraft(
-      {
-        trip: sampleTrip,
-        legs: [leg],
-        placed: false,
-        save: (legs) => void saved.push(legs),
-        saveMode: async (_, __, base) => base,
-        close: () => {},
-      },
-      leg.id,
-    ),
+    useLegDraft({
+      trip: sampleTrip,
+      legs: [leg],
+      placed: false,
+      save: (legs) => void saved.push(legs),
+      saveMode: async (_, __, base) => base,
+      close: () => {},
+    }),
   );
   let kept = Promise.resolve();
   act(() => {

@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import {
+  addDays,
   elapsedTime,
   endpointLabel,
   formatTime,
   happensTwice,
-  instantAt,
   isCalendarDate,
   localEndpoint,
 } from "@/lib/model";
 import { isTimeZone } from "@/lib/timeZones";
 import { PlaceField } from "../ui/fields/PlaceField";
 import { TimeZoneField } from "../ui/fields/TimeZoneField";
+import { needsArrivalDay } from "./arrivalDay";
 import { zoneFrom } from "./changeMode";
 import { airportCode, changeDay, type Clock, type LegDraft } from "./transportDraft";
 import { airportZone, useAirportZones } from "./useAirportZones";
@@ -67,13 +68,6 @@ export function ZoneFields({ draft }: { draft: LegEditing }) {
     </div>
   );
 }
-
-const instantOfClock = ({ date, time, zone }: Clock) =>
-  isCalendarDate(date) && time && isTimeZone(zone) ? Date.parse(instantAt(date, time, zone)) : NaN;
-const arrivesLater = (l: LegDraft) =>
-  l.start.date !== l.end.date || instantOfClock(l.end) <= instantOfClock(l.start);
-
-export const needsArrivalDay = (l: LegDraft) => l.mode.type !== "Walking" && arrivesLater(l);
 
 const updating =
   ({ change }: LegEditing) =>
@@ -149,60 +143,85 @@ export function ArrivalDay({ draft }: { draft: LegEditing }) {
   );
 }
 
-export function TimeFields({ draft }: { draft: LegEditing }) {
+export function RepeatedHours({ draft }: { draft: LegEditing }) {
   const { leg: l } = draft;
-  const { time, connection } = draft.check;
-  const walk = l.mode.type === "Walking";
-  const [open, setOpen] = useState(l.start.date !== l.end.date);
-  const another = !walk && (open || arrivesLater(l));
   const update = updating(draft);
+  return (
+    <>
+      <Repeated value={l.start} label="Departure" onChange={(start) => update({ start })} />
+      {l.mode.type !== "Walking" && (
+        <Repeated value={l.end} label="Arrival" onChange={(end) => update({ end })} />
+      )}
+    </>
+  );
+}
+
+export function AnotherDay({ draft }: { draft: LegEditing }) {
+  const { start, end, mode } = draft.leg;
+  if (mode.type === "Walking" || !isCalendarDate(start.date)) return null;
+  return (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={needsArrivalDay(draft.leg)}
+        onChange={(e) => {
+          const date = e.target.checked ? addDays(start.date, 1) : start.date;
+          updating(draft)({ end: { ...end, date } });
+        }}
+      />
+      Arrives on another day
+    </label>
+  );
+}
+
+export function ClearTimes({ draft }: { draft: LegEditing }) {
+  const { start, end } = draft.leg;
+  if (!start.time && !end.time) return null;
+  return (
+    <button
+      type="button"
+      className="activity-link leg-clear"
+      onClick={() =>
+        updating(draft)({
+          start: { ...start, time: "", later: false },
+          end: { ...end, time: "", later: false },
+        })
+      }
+    >
+      Clear times
+    </button>
+  );
+}
+
+function Elapsed({ draft: { leg: l, check } }: { draft: LegEditing }) {
+  const { time } = check;
   const end = time && localEndpoint(time.end);
+  const walk = l.mode.type === "Walking";
+  return (
+    <small className="leg-elapsed" role="status">
+      {time &&
+        end &&
+        [
+          elapsedTime(time.start, time.end),
+          walk && "Arrive " + (end.date === l.start.date ? formatTime(end.time) : endpointLabel(time.end)),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+    </small>
+  );
+}
+
+export function TimeFields({ draft }: { draft: LegEditing }) {
   return (
     <>
       <DepartureDay draft={draft} />
       <LegClocks draft={draft} />
-      {!walk && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={another}
-            onChange={(e) => {
-              setOpen(e.target.checked);
-              if (!e.target.checked) update({ end: { ...l.end, date: l.start.date } });
-            }}
-          />
-          Arrives on another day
-        </label>
-      )}
-      {another && <ArrivalDay draft={draft} />}
-      <Repeated value={l.start} label="Departure" onChange={(start) => update({ start })} />
-      {!walk && <Repeated value={l.end} label="Arrival" onChange={(end) => update({ end })} />}
+      <AnotherDay draft={draft} />
+      {needsArrivalDay(draft.leg) && <ArrivalDay draft={draft} />}
+      <RepeatedHours draft={draft} />
       <ZoneFields draft={draft} />
-      <small className="leg-elapsed" role="status">
-        {time &&
-          end &&
-          [
-            elapsedTime(time.start, time.end),
-            walk && "Arrive " + (end.date === l.start.date ? formatTime(end.time) : endpointLabel(time.end)),
-            connection && connection + " after the previous leg",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-      </small>
-      {(l.start.time || l.end.time) && (
-        <button
-          type="button"
-          className="activity-link leg-clear"
-          onClick={() =>
-            update({
-              start: { ...l.start, time: "", later: false },
-              end: { ...l.end, time: "", later: false },
-            })
-          }
-        >
-          Clear times
-        </button>
-      )}
+      <Elapsed draft={draft} />
+      <ClearTimes draft={draft} />
     </>
   );
 }

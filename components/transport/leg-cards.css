@@ -1,0 +1,114 @@
+.leg-cards {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leg-between {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding-left: 11px;
+}
+.leg-between small {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.leg-between small[data-gap="true"] {
+  color: var(--alert);
+  font-weight: 600;
+}
+.leg-card {
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.leg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+.leg-row:hover {
+  background: var(--selected);
+}
+.leg-row > strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.leg-row > :not(strong) {
+  flex: none;
+  color: var(--muted);
+}
+.leg-row > span {
+  font-size: 0.75rem;
+}
+.leg-row b {
+  margin-left: 3px;
+}
+.leg-row[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .leg-row {
+    font-size: 0.875rem;
+  }
+}
+.leg-card > .leg-form {
+  gap: 11px;
+  padding: 4px 10px 8px;
+}
+.leg-card > p {
+  padding: 0 10px 10px;
+}
+.leg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.leg-remove {
+  margin-left: auto;
+  color: var(--alert);
+}
+.leg-travelers {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.leg-travelers legend {
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.form .leg-days {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.form .leg-days > :only-child {
+  grid-column: 1 / -1;
+}
+.add-transport > footer {
+  position: sticky;
+  z-index: 1;
+  bottom: -10px;
+  margin-bottom: -10px;
+  padding-block: 8px 10px;
+  background: var(--paper);
+}
+.add-transport > .add-connection {
+  align-self: start;
+}

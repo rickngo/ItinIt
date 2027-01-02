@@ -178,3 +178,12 @@ function legPlan(
 }
 
 export type LegCheck = ReturnType<typeof inspectLegs>[number];
+
+export const isBlank = (l: LegDraft, field?: LegField) =>
+  (field === "from" || field === "to") && !l[field].trim();
+
+export function stopsSaving({ error, field, plan, time }: LegCheck, l: LegDraft, before: LegCheck[]) {
+  if (!error) return false;
+  const old = before.some((c) => c.plan.id === plan.id && c.error === error);
+  return isBlank(l, field) || !(old && (time || !l.start.time));
+}

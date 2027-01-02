@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import type { Trip } from "@/lib/model";
+import { withArrivalDay } from "../../transport/arrivalDay";
 import type { LegCheck } from "../../transport/inspectLegs";
 import type { LegDraft } from "../../transport/transportDraft";
-import { serviceLabels } from "../../transport/TransportWindows";
+import { serviceLabels } from "../../transport/ModeFields";
 import { ZoneFields } from "../../transport/LegFields";
 import { TransportKinds } from "../TransportKinds";
-import { TransportRoute } from "../TransportRoute";
+import { TransportRoute } from "../../transport/TransportRoute";
 import type { FoundTransport } from "./found";
 import { zoneUnsure } from "./foundChecks";
 
@@ -29,7 +30,7 @@ export function FixTransport({
   const { leg, modeKnown } = found;
   const [askZones] = useState(() => zoneUnsure(found));
   const changeLeg = (update: (leg: LegDraft) => LegDraft) =>
-    change((now) => ({ ...now, leg: update(now.leg) }));
+    change((now) => ({ ...now, leg: withArrivalDay(now.leg, update(now.leg)) }));
   const recognizeLeg = (update: (leg: LegDraft) => LegDraft) =>
     recognize((now) => ({ ...now, leg: update(now.leg) }));
   const draft = { trip, leg, check, change: changeLeg, recognize: recognizeLeg };

@@ -41,12 +41,12 @@ export function addingPlans({
   });
   const transportEditor = (
     editor: VisitEditor,
-    { entered, legs, window }: StartedTransport,
+    { entered, legs, legId, window }: StartedTransport,
   ): VisitEditor => ({
     ...editor,
     dirty: entered,
     initial: { ...editor.initial, date: firstOf(legs).start.date || editor.initial.date },
-    transport: { legs, open: window },
+    transport: { legs, legId, open: window },
   });
   async function extend(stay: Stay, base: Trip, day: string): Promise<void> {
     try {

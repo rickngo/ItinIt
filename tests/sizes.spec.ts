@@ -204,25 +204,48 @@ test("a long form keeps Save in reach, and long names inside it", async ({ page 
   });
   await change(page, "Day and time", { Depart: "05:00", Arrive: "05:40" });
   await button(page, "Add connection").click();
-  const window = page.locator(".detail-window");
-  await window.getByLabel("Mode").selectOption({ label: "Walk" });
-  await window.getByLabel("To", { exact: true }).fill("Museum entrance");
-  await window.getByRole("button", { name: "Done" }).click();
-  await change(page, "Day and time", { Depart: "05:50", "Duration (min)": "15" });
+  const leg = form.locator(".leg-card").last();
+  await leg.getByLabel("Mode").selectOption({ label: "Walk" });
+  await leg.getByLabel("To", { exact: true }).fill("Museum entrance");
+  await leg.getByLabel("Depart", { exact: true }).fill("05:50");
+  await leg.getByLabel("Duration (min)").fill("15");
   const save = form.getByRole("button", { name: "Add to Monday" });
   const fits = async () => {
     await expect(save).toBeInViewport({ ratio: 1 });
     for (const part of [".panel-inputs", ".panel-heading", "footer"])
       expect(await form.locator(part).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   };
-  await fits();
-  await line(page, "Leg of").click();
-  await expect(form).toContainText("10m between legs");
+  await expect(form).toContainText("10m in Riverside");
   await fits();
   await save.press("Enter");
   await expect(form).toHaveCount(0);
   await expect(page.locator(".leg-list")).toContainText("1h 5m");
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("a window in the panel keeps Done on the screen of a phone when it grows", async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await open(page);
+  await button(page, "Transport").click();
+  await button(page, "Add transport").click();
+  await button(page, "More details").click();
+  await change(page, "From and to", { From: "North gate", To: "East gate" });
+  await line(page, "Day and time").click();
+  const window = page.locator(".detail-window");
+  const finish = window.getByRole("button", { name: "Done" });
+  await window.getByLabel("Depart", { exact: true }).fill("22:00");
+  await window.getByLabel("Arrive", { exact: true }).fill("06:00");
+  await expect(window.getByLabel("Arrival day")).toBeVisible();
+  await expect(finish).toBeInViewport({ ratio: 1 });
+  await window.getByLabel("Depart", { exact: true }).fill("");
+  await finish.click();
+  await expect(window.getByRole("alert")).toBeVisible();
+  await expect(finish).toBeInViewport({ ratio: 1 });
+  await page.close();
 });
 
 test("a value in the activity list has at least 24 pixels to press", async ({ page }) => {
