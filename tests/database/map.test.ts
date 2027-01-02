@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { POST as findPlace } from "../../app/api/map/place/route";
 import { POST as findPositions } from "../../app/api/map/positions/route";
 import { POST as suggest } from "../../app/api/map/suggestions/route";
-import { newId, type Trip } from "../../lib/model";
+import { newId, pinAt, type Trip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { database, rpc } from "../cloudFixture";
 import { createTrip } from "../saving";
@@ -15,6 +15,9 @@ let asked: Google[] = [];
 let google: (request: Google) => Response;
 const real = globalThis.fetch;
 const kyoto = { latitude: 35.01, longitude: 135.77 };
+const pin = pinAt(kyoto);
+const viewport = { low: { latitude: 35, longitude: 135.77 }, high: { latitude: 35.01, longitude: 135.78 } };
+const area = { south: 35, west: 135.77, north: 35.01, east: 135.78 };
 
 beforeAll(() => {
   globalThis.fetch = (input, init) => {
@@ -56,7 +59,7 @@ const positions = async (n: number, trip: Trip, wanted: object[]) =>
 test("a position is asked from Google once, and then kept with the trip", async () => {
   const trip = await start(101);
   const wanted = [{ placeId: "one" }, { words: "Hana House, Kyoto" }, { placeId: "one" }];
-  const answer = { positions: [kyoto, kyoto, kyoto], limited: false };
+  const answer = { positions: [pin, pin, pin], limited: false };
   expect(await positions(101, trip, wanted)).toEqual(answer);
   expect(asked).toHaveLength(3);
   expect(await positions(101, trip, wanted)).toEqual(answer);
@@ -75,13 +78,35 @@ test("words that fit several places or none have no position, and aren’t looke
   }
 });
 
+test("a neighborhood is kept as an area, and a subregion has a place only when it is one", async () => {
+  const trip = await start(108);
+  google = ({ url }) =>
+    url.endsWith(":searchText")
+      ? Response.json({ places: [{ id: "gion" }, { id: "shop" }] })
+      : Response.json({
+          location: kyoto,
+          viewport,
+          types: url.includes("/gion") ? ["neighborhood"] : ["store"],
+        });
+  const wanted = [
+    { placeId: "gion" },
+    { placeId: "shop" },
+    { area: "Gion, Kyoto" },
+    { words: "Gion, Kyoto" },
+  ];
+  expect((await positions(108, trip, wanted)).positions).toEqual([area, pin, area, null]);
+  google = ({ url }) =>
+    Response.json(url.endsWith(":searchText") ? { places: [{ id: "shop" }] } : { location: kyoto, viewport });
+  expect((await positions(108, trip, [{ area: "Nowhere, Kyoto" }])).positions).toEqual([null]);
+});
+
 test("one place that Google can’t find leaves the others on the map, and is tried again later", async () => {
   const trip = await start(103);
   const noted = vi.spyOn(console, "error").mockImplementation(() => {});
   google = ({ url }) =>
     url.endsWith("/gone") ? new Response("", { status: 404 }) : Response.json({ location: kyoto });
   const wanted = [{ placeId: "gone" }, { placeId: "here" }];
-  expect(await positions(103, trip, wanted)).toEqual({ positions: [null, kyoto], limited: false });
+  expect(await positions(103, trip, wanted)).toEqual({ positions: [null, pin], limited: false });
   expect(noted).toHaveBeenCalled();
   noted.mockRestore();
   asked = [];
@@ -128,7 +153,7 @@ test("suggestions look around the trip’s destination, and a chosen place fills
   });
   asked = [];
   expect(await positions(104, trip, [{ placeId: "nishiki" }])).toEqual({
-    positions: [kyoto],
+    positions: [pin],
     limited: false,
   });
   expect(asked).toEqual([]);
@@ -175,10 +200,15 @@ test("a position is gone after 30 days", async () => {
   const db = await database();
   const trip = copyTrip(sampleTrip);
   await createTrip(1, trip, db.rpc);
-  await db.rpc(1, "keep_map_positions", trip.id, JSON.stringify([{ key: "one", ...kyoto }, { key: "none" }]));
+  await db.rpc(
+    1,
+    "keep_map_positions",
+    trip.id,
+    JSON.stringify([{ key: "one", spot: pin }, { key: "none" }]),
+  );
   expect(await db.rpc(1, "map_positions", trip.id, ["one", "none", "other"])).toEqual([
-    { key: "none", latitude: null, longitude: null },
-    { key: "one", ...kyoto },
+    { key: "none", spot: null },
+    { key: "one", spot: pin },
   ]);
   await db.query("update itinit_private.map_positions set found_at=now()-interval '31 days'");
   expect(await db.rpc(1, "map_positions", trip.id, ["one"])).toEqual([]);

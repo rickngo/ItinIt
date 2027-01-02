@@ -1,5 +1,6 @@
 import { type ActivityId, MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
+import { keysOf } from "@/lib/keysOf";
 import { mapConfigured } from "@/lib/map/key";
 import { AddressField } from "../map/AddressField";
 import { areaOf } from "../map/chosenPlace";
@@ -81,7 +82,7 @@ export function ActivityField({
         input={{ ...problem, placeholder: "Optional" }}
         type={(text) => edits.change(activity, { location: text })}
         choose={({ name: _, ...place }) => {
-          edits.change(activity, { ...place, ...areaOf(place, values) }, true);
+          edits.change(activity, { ...place, spot: "", ...areaOf(place, values) }, true);
         }}
       />
     );
@@ -139,6 +140,17 @@ export function ActivityField({
   );
 }
 
+function theirValues(changes: Partial<Values>, theirs: Values) {
+  const withAddress = changes.location !== undefined;
+  return keysOf(changes)
+    .filter((field) => field !== "placeId" && !(field === "spot" && withAddress))
+    .map((field) => {
+      const value = field === "spot" ? theirs.spot && "set by hand" : theirs[field];
+      return labels[field] + " — " + (value || "empty");
+    })
+    .join(", ");
+}
+
 export function EditProblem({
   activity,
   edits,
@@ -153,15 +165,7 @@ export function EditProblem({
     d?.error && (
       <div className="activity-problem" role="alert">
         <span id={"field-error-" + activity.id}>{d.error}</span>
-        {d.conflict && (
-          <div>
-            Theirs ·{" "}
-            {Object.keys(d.changes)
-              .filter((k) => k !== "placeId")
-              .map((k) => labels[k as Field] + " — " + (edits.savedValues(activity)[k as Field] || "empty"))
-              .join(", ")}
-          </div>
-        )}
+        {d.conflict && <div>Theirs · {theirValues(d.changes, edits.savedValues(activity))}</div>}
         <div className="buttons">
           {!d.invalid && !d.final && (
             <button className="outline-new" disabled={busy} onClick={() => edits.retry(activity)}>

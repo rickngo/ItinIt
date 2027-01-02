@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { MapLimitError, openMapPlace, suggestMapPlaces } from "@/lib/cloud";
 import type { MapSuggestion } from "@/lib/map/schema";
-import { newId, type Trip } from "@/lib/model";
+import { coordinatesIn, newId, type Trip } from "@/lib/model";
 import { noteProblem } from "@/lib/problems";
 import { attempt } from "../ui/attempt";
 import { useSteady } from "../ui/hooks/useSteady";
@@ -77,7 +77,7 @@ export function useMapSuggestions(trip: Trip, choose: (place: ChosenPlace) => vo
     empty: limited ? "Suggestions are back tomorrow" : undefined,
     type: (text: string) => {
       choosing.current = undefined;
-      setWords(text.trim());
+      setWords(coordinatesIn(text) ? "" : text.trim());
     },
     pick,
   };

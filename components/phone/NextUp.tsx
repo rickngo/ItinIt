@@ -96,6 +96,7 @@ export function NextUp({
                     name={lead.kind === "leg" ? lead.route.from : itemTitle(lead)}
                     address={lead.kind === "leg" ? undefined : lead.location || lead.region}
                     placeId={lead.kind === "leg" ? undefined : lead.placeId}
+                    spot={lead.kind === "leg" ? undefined : lead.spot}
                   />
                   <button type="button" className="outline-new" onClick={() => details(lead.id)}>
                     Details
@@ -132,6 +133,7 @@ export function NextUp({
                     name={itemTitle(tonight)}
                     address={tonight.location || tonight.region}
                     placeId={tonight.placeId}
+                    spot={tonight.spot}
                   />
                 </div>
               </>

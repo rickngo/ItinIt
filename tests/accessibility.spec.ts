@@ -64,6 +64,8 @@ test("the map follows WCAG beside the calendar and on the Activities page, light
 }) => {
   await standInForGoogle(page, (wanted) => {
     const words = JSON.stringify(wanted);
+    if ("area" in wanted)
+      return words.includes("Gion") ? { south: 35.2, west: 135.69, north: 35.3, east: 135.71 } : null;
     return words.includes("soba") ? null : { latitude: 35 + words.length / 100, longitude: 135.7 };
   });
   for (const colorScheme of ["light", "dark"] as const) {

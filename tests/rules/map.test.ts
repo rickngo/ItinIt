@@ -9,13 +9,14 @@ const days = ["2027-04-05", "2027-04-06"];
 const pins = (shown = days) => dayPins(sampleTrip, agendaItems(sampleTrip), shown, colorsOfDays(days), {});
 const at = (x: number, y: number, pin: Pin) => ({ pin, at: { x, y } });
 
-test("stops are numbered by time within their day, and a parent without an address isn't one", () => {
+test("stops are numbered by time within their day, and what is inside a parent activity has its number and a letter", () => {
   const first = pins(["2027-04-05"]).filter(({ kind }) => kind === "stop");
   expect(first.map(({ number, name }) => `${number} ${name}`)).toEqual([
     "1 Morning coffee",
     "2 Kiyomizu-dera",
     "3 Lunch at Nishiki Market",
-    "4 Walk through Gion",
+    "4 Explore Gion",
+    "4a Walk through Gion",
   ]);
 });
 
@@ -51,6 +52,11 @@ test("a name that would cover another is left out", () => {
   expect(far.every(({ label }) => label)).toBe(true);
   const crowd = Array.from({ length: 30 }, (_, i) => at(i * 3, 0, { ...a!, id: (a!.id + i) as Pin["id"] }));
   expect(arrange(crowd, false).some(({ label }) => !label)).toBe(true);
+});
+
+test("a stay is only an icon, without its name beside it", () => {
+  const stay = pins().find(({ kind }) => kind === "stay");
+  expect(arrange([at(0, 0, stay!)], true)[0]?.label).toBeUndefined();
 });
 
 test("a chosen place fills in an area only where the traveler has none", () => {

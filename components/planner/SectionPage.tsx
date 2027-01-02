@@ -89,7 +89,7 @@ function StaysPage({
 }
 
 export function SectionPage(props: Props) {
-  const { app, view, page, agenda, panels, openers, saving, library, interest } = props;
+  const { view, page, agenda, panels, openers, saving, library, interest } = props;
   const { colors, items, travelerId, trip } = view;
   switch (page.tab) {
     case "agenda":
@@ -104,7 +104,6 @@ export function SectionPage(props: Props) {
           actions={library.actions}
           memory={library.memory}
           colors={colors}
-          look={app.appearance.dark ? "dark" : "light"}
           interest={interest}
           disabled={saving.busy}
           recent={library.recent}

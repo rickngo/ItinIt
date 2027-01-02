@@ -1,3 +1,5 @@
+import type { MapLook } from "./mapLook";
+
 const looks = {
   light: {
     land: "#f1eee8",
@@ -21,7 +23,6 @@ const looks = {
   },
 };
 
-export type MapLook = keyof typeof looks;
 export const landOf = (look: MapLook) => looks[look].land;
 
 export function mapStyles(look: MapLook): google.maps.MapTypeStyle[] {

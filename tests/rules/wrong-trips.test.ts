@@ -41,6 +41,17 @@ const refused: [string, (row: ReturnType<typeof rows>, trip: Trip) => void, RegE
     (r) => (r("visits", "v2").time = range("2027-04-02T02:00", "2027-04-02T02:00")),
     /End must/,
   ],
+  [
+    "an area without a width",
+    (r) => (r("activities", "a1").spot = { south: 1, west: 2, north: 3, east: 2 }),
+    /activities/,
+  ],
+  [
+    "a pin off the globe",
+    (r) => (r("activities", "a1").spot = { south: 91, west: 2, north: 91, east: 2 }),
+    /activities/,
+  ],
+  ["half a pin", (r) => (r("activities", "a1").spot = { south: 1, west: 2 }), /activities/],
   ["an empty place on the map", (r) => (r("activities", "a1").placeId = ""), /activities/],
   ["an endless place on the map", (r) => (r("activities", "a1").placeId = "x".repeat(501)), /activities/],
   [

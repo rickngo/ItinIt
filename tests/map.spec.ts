@@ -4,9 +4,12 @@ import { sampleTrip } from "../lib/sampleTrip";
 import { open, read, test } from "./app";
 import { standInForGoogle } from "./googleStandIn";
 
-const wordsOf = (wanted: Wanted) => ("words" in wanted ? wanted.words : wanted.placeId);
+const wordsOf = (wanted: Wanted) =>
+  "words" in wanted ? wanted.words : "area" in wanted ? wanted.area : wanted.placeId;
+const gion = { south: 35.0, west: 135.77, north: 35.008, east: 135.782 };
 function kyoto(wanted: Wanted) {
   const words = wordsOf(wanted);
+  if ("area" in wanted) return words.startsWith("Gion") ? gion : null;
   if (words.startsWith("Riverside soba")) return null;
   const spot = [...words].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
   return { latitude: 35 + (spot % 97) / 900, longitude: 135.7 + (spot % 89) / 900 };
@@ -65,6 +68,86 @@ test("a pin opens the usual details and the map stays where it is", async ({ pag
   await expect(page.getByRole("heading", { name: "Kiyomizu-dera" })).toBeVisible();
   await expect(stop).toHaveAttribute("aria-pressed", "true");
   expect(await stop.boundingBox()).toEqual(before);
+});
+
+test("an area is drawn around its stop, and what is inside a parent activity has its number and a letter", async ({
+  page,
+}) => {
+  await standInForGoogle(page, kyoto);
+  await open(page, sampleTrip);
+  await button(page, "Map").click();
+  await expect(pin(page, "Explore Gion")).toHaveAccessibleName(/Apr 5, stop 4, 3:00/);
+  await expect(pin(page, "Walk through Gion")).toHaveAccessibleName(/Apr 5, stop 4a, 3:30/);
+  await expect(page.locator(".map-area")).toHaveCount(1);
+});
+
+test("a pin can be moved by hand, become an area, and go back to the address", async ({ page }) => {
+  await standInForGoogle(page, kyoto);
+  await open(page, sampleTrip);
+  const spotOf = async () => (await read(page)).activities.find(({ name }) => name === "Kiyomizu-dera")?.spot;
+  const edit = async () => {
+    await page.getByRole("button", { name: /^Address/ }).click();
+    await button(page, "Edit on map").click();
+  };
+  const dialog = page.getByRole("dialog", { name: "Edit on map" });
+  const save = dialog.getByRole("button", { name: "Save" });
+  await page
+    .locator(".ag-scroll")
+    .getByRole("button", { name: /^Kiyomizu-dera,/ })
+    .click();
+  await edit();
+  const handle = dialog.getByRole("button", { name: "Move pin" });
+  await expect(handle).toBeVisible();
+  await expect(save).toBeDisabled();
+  const from = (await handle.boundingBox())!;
+  await page.mouse.move(from.x + 14, from.y + 14);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 54, from.y + 34, { steps: 4 });
+  await page.mouse.up();
+  const to = (await handle.boundingBox())!;
+  expect([Math.round(to.x - from.x), Math.round(to.y - from.y)]).toEqual([40, 20]);
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(spotOf).toBeTruthy();
+  const mine = (await spotOf())!;
+  expect(mine.south).toBe(mine.north);
+  await expect(page.getByRole("link", { name: "Directions" })).toHaveAttribute(
+    "href",
+    RegExp("query=" + encodeURIComponent(`${mine.south},${mine.west}`)),
+  );
+
+  await edit();
+  await dialog.getByRole("button", { name: "Area" }).click();
+  const corner = dialog.getByRole("button", { name: "Resize from the bottom right" });
+  const before = (await corner.boundingBox())!;
+  await corner.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  const after = (await corner.boundingBox())!;
+  expect([Math.round(after.x - before.x), Math.round(after.y - before.y)]).toEqual([10, 10]);
+  await save.click();
+  await expect.poll(async () => ((await spotOf())?.north ?? 0) > ((await spotOf())?.south ?? 0)).toBe(true);
+
+  await edit();
+  await dialog.getByRole("button", { name: "Use the address" }).click();
+  await expect.poll(spotOf).toBeUndefined();
+});
+
+test("coordinates in the address become a pin without asking Google", async ({ page }) => {
+  const asked = await standInForGoogle(page, kyoto);
+  await open(page, sampleTrip);
+  await page
+    .locator(".ag-scroll")
+    .getByRole("button", { name: /^Riverside soba,/ })
+    .click();
+  await page.getByRole("button", { name: /^Address/ }).click();
+  await page.getByRole("combobox", { name: "Address" }).fill("35.0037, 135.7751");
+  await button(page, "Done").click();
+  await button(page, "Map").click();
+  await expect(pin(page, "Riverside soba")).toBeVisible();
+  const soba = (await read(page)).activities.find(({ name }) => name === "Riverside soba");
+  expect(soba?.spot).toEqual({ south: 35.0037, west: 135.7751, north: 35.0037, east: 135.7751 });
+  expect(asked.positions.flat().map(wordsOf).join()).not.toContain("Riverside soba");
 });
 
 test("what has no pin is listed, and its address can be filled in from there", async ({ page }) => {

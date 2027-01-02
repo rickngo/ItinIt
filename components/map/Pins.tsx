@@ -1,13 +1,21 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import { centerOf, isArea } from "@/lib/model";
+import { Area } from "./Area";
 import { arrange, dayLines } from "./arrange";
+import { boxOf } from "./boxes";
 import { PinButton } from "./PinButton";
 import type { Pin } from "./pins";
-import { usePinLayer } from "./usePinLayer";
+import { useMapLayer } from "./useMapLayer";
 import type { Located } from "./usePositions";
 
 const ideasNamedFrom = 15;
+
+function areasOf(located: Located[], isChosen: (pin: Pin) => boolean) {
+  const shown = located.filter(({ pin, spot }) => isArea(spot) && (pin.kind !== "idea" || isChosen(pin)));
+  return [...new Map(shown.map((each) => [each.pin.color + Object.values(each.spot).join(), each])).values()];
+}
 
 export function Pins({
   located,
@@ -18,16 +26,20 @@ export function Pins({
   chosen?: string;
   open: (pin: Pin) => void;
 }) {
-  const { container, points, zoom } = usePinLayer(located);
-  if (!container) return null;
-  const shown = located.flatMap(({ pin }) => {
-    const at = points.get(pin.id);
-    return at ? [{ pin, at }] : [];
-  });
-  const arranged = arrange(shown, zoom >= ideasNamedFrom);
+  const layer = useMapLayer();
+  if (!layer) return null;
+  const { container, place, zoom } = layer;
+  const isChosen = ({ id, activityId }: Pin) => !!chosen && (chosen === id || chosen === activityId);
+  const arranged = arrange(
+    located.map(({ pin, spot }) => ({ pin, at: place(centerOf(spot)) })),
+    zoom >= ideasNamedFrom,
+  );
   return createPortal(
     <>
       <svg className="map-lines" aria-hidden="true">
+        {areasOf(located, isChosen).map(({ pin, spot }) => (
+          <Area key={pin.id} color={pin.color} box={boxOf(spot, place)} />
+        ))}
         {dayLines(arranged).map(({ day, color, points }) => (
           <g key={day}>
             <polyline className="map-line-edge" points={points} />
@@ -48,7 +60,7 @@ export function Pins({
         <PinButton
           key={each.pin.id}
           arranged={each}
-          chosen={chosen === each.pin.id || chosen === each.pin.activityId}
+          chosen={isChosen(each.pin)}
           open={() => open(each.pin)}
         />
       ))}

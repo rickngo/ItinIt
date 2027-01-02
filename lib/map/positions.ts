@@ -3,13 +3,14 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { call } from "../cloud/call";
 import { noteProblem } from "../problems";
-import { GoogleLimit, locate, onlyMatch } from "./google";
-import { type Position, position, type PositionsFound, type Wanted } from "./schema";
+import { type Spot, spot } from "../model";
+import { findSpot, GoogleLimit } from "./google";
+import type { PositionsFound, Wanted } from "./schema";
 
 const atOnce = 8;
-const kept = z.array(
-  z.object({ key: z.string(), latitude: z.number().nullable(), longitude: z.number().nullable() }),
-);
+const kept = z.array(z.object({ key: z.string(), spot: spot.nullable() }));
+
+type Found = { key: string; spot: Spot | null };
 
 export type MapRequestKind = "map" | "suggestions" | "place";
 
@@ -19,25 +20,18 @@ export async function allowed(db: SupabaseClient, kind: MapRequestKind, wanted =
   return z.int().parse(data);
 }
 
-const keyOf = (wanted: Wanted) =>
-  "placeId" in wanted
-    ? wanted.placeId
-    : "typed " + createHash("sha256").update(wanted.words.toLowerCase()).digest("base64url");
+const fingerprint = (text: string) => createHash("sha256").update(text.toLowerCase()).digest("base64url");
 
-const findOne = async (wanted: Wanted) => {
-  const placeId = "placeId" in wanted ? wanted.placeId : await onlyMatch(wanted.words);
-  return placeId ? locate(placeId) : null;
-};
+function keyOf(wanted: Wanted) {
+  if ("placeId" in wanted) return wanted.placeId;
+  return "words" in wanted ? "typed " + fingerprint(wanted.words) : "area " + fingerprint(wanted.area);
+}
 
-export async function keepPositions(
-  db: SupabaseClient,
-  trip: string,
-  found: { key: string; position: Position | null }[],
-) {
+export async function keepPositions(db: SupabaseClient, trip: string, found: Found[]) {
   if (!found.length) return;
   const { error } = await call(db, "itinit_keep_map_positions", {
     p_id: trip,
-    p_found: found.map(({ key, position: at }) => ({ key, ...at })),
+    p_found: found,
   });
   if (error) throw error;
 }
@@ -50,24 +44,22 @@ export async function findPositions(
   const byKey = new Map(wanted.map((one) => [keyOf(one), one]));
   const { data, error } = await call(db, "itinit_map_positions", { p_id: trip, p_keys: [...byKey.keys()] });
   if (error) throw error;
-  const known = new Map(
-    kept.parse(data).map(({ key, ...at }) => [key, position.safeParse(at).data ?? null] as const),
-  );
+  const known = new Map(kept.parse(data).map(({ key, spot }) => [key, spot] as const));
   const missing = [...byKey].filter(([key]) => !known.has(key));
   const granted = missing.length ? await allowed(db, "place", missing.length) : 0;
   let limited = granted < missing.length;
   const asked = missing.slice(0, granted);
-  const found: { key: string; position: Position | null }[] = [];
+  const found: Found[] = [];
   for (let i = 0; i < asked.length && !limited; i += atOnce) {
-    const answers = await Promise.allSettled(asked.slice(i, i + atOnce).map(([, one]) => findOne(one)));
+    const answers = await Promise.allSettled(asked.slice(i, i + atOnce).map(([, one]) => findSpot(one)));
     for (const [n, answer] of answers.entries()) {
       const key = asked[i + n]?.[0];
-      if (answer.status === "fulfilled" && key) found.push({ key, position: answer.value });
+      if (answer.status === "fulfilled" && key) found.push({ key, spot: answer.value });
       else if (answer.status === "rejected" && answer.reason instanceof GoogleLimit) limited = true;
       else if (answer.status === "rejected") noteProblem("Position on the map", answer.reason);
     }
   }
   await keepPositions(db, trip, found);
-  for (const { key, position: at } of found) known.set(key, at);
+  for (const { key, spot } of found) known.set(key, spot);
   return { positions: wanted.map((one) => known.get(keyOf(one)) ?? null), limited };
 }

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { limitedFetch } from "../cloud/limitedFetch";
 import { mapKey } from "./key";
-import { type MapPlace, type MapSuggestion, type Position, position } from "./schema";
+import { type Position, position, type Spot, spot, isArea, pinAt } from "../model";
+import type { MapPlace, MapSuggestion, Wanted } from "./schema";
 
 const host = "https://places.googleapis.com/v1/";
 const ask = limitedFetch(8_000);
@@ -27,12 +28,16 @@ const predictions = z.object({
 const matches = z.object({ places: z.array(z.object({ id: z.string() })).default([]) });
 const component = z.object({ longText: z.string(), types: z.array(z.string()).default([]) });
 type Component = z.infer<typeof component>;
-const details = z.object({
-  formattedAddress: z.string().default(""),
+const located = z.object({
   location: position.optional(),
+  viewport: z.object({ low: position, high: position }).optional(),
+  types: z.array(z.string()).default([]),
+});
+type Found = z.infer<typeof located>;
+const details = located.extend({
+  formattedAddress: z.string().default(""),
   addressComponents: z.array(component).default([]),
 });
-const located = details.pick({ location: true });
 
 async function request<T>(path: string, answer: z.ZodType<T>, fields: string, body?: object): Promise<T> {
   const response = await ask(host + path, {
@@ -80,29 +85,52 @@ const subRegionTypes = ["neighborhood", "sublocality_level_1", "sublocality"];
 const firstNamed = (components: Component[], types: string[]) =>
   types.flatMap((type) => components.find((part) => part.types.includes(type))?.longText ?? [])[0] ?? "";
 
+const areaTypes = ["political", "colloquial_area", "neighborhood", "locality"];
+
+function spotOf({ location, viewport, types }: Found): Spot | null {
+  if (viewport && types.some((type) => areaTypes.includes(type))) {
+    const { low, high } = viewport;
+    const area = spot.safeParse({
+      south: low.latitude,
+      west: low.longitude,
+      north: high.latitude,
+      east: high.longitude,
+    });
+    if (area.success) return area.data;
+  }
+  return location ? pinAt(location) : null;
+}
+
 export async function findPlace(
   placeId: string,
   sessionToken: string,
-): Promise<MapPlace & { position: Position | null }> {
+): Promise<MapPlace & { spot: Spot | null }> {
   const found = await request(
     "places/" + encodeURIComponent(placeId) + "?languageCode=en&sessionToken=" + sessionToken,
     details,
-    "formattedAddress,location,addressComponents",
+    "formattedAddress,location,viewport,types,addressComponents",
   );
   return {
     address: found.formattedAddress,
     region: firstNamed(found.addressComponents, regionTypes),
     subRegion: firstNamed(found.addressComponents, subRegionTypes),
-    position: found.location ?? null,
+    spot: spotOf(found),
   };
 }
 
-export async function locate(placeId: string): Promise<Position | null> {
-  const { location } = await request("places/" + encodeURIComponent(placeId), located, "location");
-  return location ?? null;
-}
+const locate = async (placeId: string) =>
+  spotOf(await request("places/" + encodeURIComponent(placeId), located, "location,viewport,types"));
 
-export async function onlyMatch(textQuery: string): Promise<string | undefined> {
-  const { places } = await request("places:searchText", matches, "places.id", { textQuery, pageSize: 2 });
-  return places.length === 1 ? places[0]?.id : undefined;
+const search = async (textQuery: string, pageSize: number) =>
+  (await request("places:searchText", matches, "places.id", { textQuery, pageSize })).places;
+
+export async function findSpot(wanted: Wanted): Promise<Spot | null> {
+  if ("placeId" in wanted) return locate(wanted.placeId);
+  if ("words" in wanted) {
+    const [only, another] = await search(wanted.words, 2);
+    return only && !another ? locate(only.id) : null;
+  }
+  const [first] = await search(wanted.area, 1);
+  const found = first ? await locate(first.id) : null;
+  return found && isArea(found) ? found : null;
 }

@@ -2,7 +2,7 @@
 
 import { mapConfigured } from "@/lib/map/key";
 import { AddWindow } from "../adding/parts";
-import { ActivityMap, DayMap } from "../map/parts";
+import { ActivityMap, DayMap, EditOnMap } from "../map/parts";
 import { keepOfflineShell } from "../trips/offlineShell";
 import { NotLoaded, Opening } from "../trips/WelcomePage";
 import { later } from "../ui/later";
@@ -39,7 +39,7 @@ export const OfflineTrip = later(async () => (await import("../trips/OfflineTrip
 });
 
 export async function loadParts() {
-  const maps = mapConfigured ? [DayMap, ActivityMap] : [];
+  const maps = mapConfigured ? [DayMap, ActivityMap, EditOnMap] : [];
   const all = [
     AddWindow,
     SidePanels,

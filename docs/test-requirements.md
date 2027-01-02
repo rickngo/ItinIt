@@ -258,6 +258,9 @@ Google is never asked in a test. A stand-in answers instead.
 | 12a.6 | On a phone, One day shows that day’s stops and goes back to the calendar. | Browser |
 | 12a.7 | Each request is counted before Google is asked, for everyone and for each person. At a limit the map says so and the plans keep working. | Database, browser |
 | 12a.8 | A position is kept for 30 days at most, and only people on the trip can ask for it. | Database |
+| 12a.9 | A neighborhood is an area and a whole city is neither. What is inside a parent activity has its number and a letter. | Rule, database, browser |
+| 12a.10 | A pin or area set by hand, or pasted as coordinates, is saved with the activity and never looked up. Another place or address clears it. | Rule, browser |
+| 12a.11 | A pin and the corners of an area can be moved by dragging and with the arrow keys. | Rule, browser |
 
 ## 13. Nothing jumps
 

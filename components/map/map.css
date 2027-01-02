@@ -142,6 +142,14 @@
   stroke-width: 5;
   opacity: 0.8;
 }
+.map-area {
+  rx: var(--radius);
+  fill: currentcolor;
+  fill-opacity: 0.16;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-opacity: 0.75;
+}
 .map-lines line {
   stroke: currentcolor;
   stroke-width: 1.5;
@@ -258,6 +266,46 @@
 }
 .map-pin[data-named="false"]:not(:hover, :focus-visible, [aria-pressed="true"]) .map-pin-name {
   display: none;
+}
+
+.map-handle {
+  z-index: 3;
+  cursor: move;
+  touch-action: none;
+}
+.map-corner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(var(--pin-x), var(--pin-y));
+}
+.map-corner::before {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pin);
+  border-radius: 50%;
+  background: var(--paper);
+  content: "";
+}
+.map-shape {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  min-width: 124px;
+  box-shadow: var(--shadow-toggle);
+}
+.spot-editor .trip-map {
+  height: clamp(220px, 56dvh, 460px);
+  border-radius: var(--radius);
 }
 
 .map-key {

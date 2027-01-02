@@ -67,7 +67,10 @@ export function useDetailsDraft(details?: ActivityDetails): DetailsDraft<FieldSo
     values: () => ({ ...details.values, ...changes }),
     change: (_, changed) => {
       setProblem(undefined);
-      setChanges((now) => ({ ...now, ...withSettled(changed) }));
+      setChanges((now) => ({
+        ...now,
+        ...withSettled(changed, { ...details.values, ...now }, details.values),
+      }));
     },
     draft: () => ({ invalid: problem?.field ?? details.wrong }),
   };

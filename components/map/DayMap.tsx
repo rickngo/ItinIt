@@ -8,14 +8,13 @@ import { dayPins, type Pin } from "./pins";
 import { TripMap } from "./TripMap";
 
 export function DayMap({
-  app,
   view,
   page,
   agenda,
   panels,
   openers,
   library,
-}: Pick<Planner, "app" | "view" | "page" | "agenda" | "panels" | "openers" | "library">) {
+}: Pick<Planner, "view" | "page" | "agenda" | "panels" | "openers" | "library">) {
   const { trip, colors } = view;
   const { map, compact, overview, jump } = page;
   const travelerId = overview ? undefined : view.travelerId;
@@ -33,7 +32,6 @@ export function DayMap({
         pins={dayPins(trip, items, map.days, map.colors, colors)}
         view={map.days.join()}
         held={panels.sideOpen}
-        look={app.appearance.dark ? "dark" : "light"}
         chosen={open?.id}
         open={({ id, day }) => openers.edit(id, day)}
         findPlace={findPlace}

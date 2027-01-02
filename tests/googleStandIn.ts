@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import type { Position, Wanted } from "../lib/map/schema";
+import type { Wanted } from "../lib/map/schema";
+import { pinAt, type Position, type Spot as SavedSpot } from "../lib/model";
 
 function standIn() {
   type Spot = { lat: number; lng: number };
@@ -43,6 +44,11 @@ function standIn() {
       const scale = 2 ** this.zoom / 2;
       return { x: (lng - this.center.lng) * scale, y: (this.center.lat - lat) * scale };
     }
+    from({ x, y }: { x: number; y: number }) {
+      const scale = 2 ** this.zoom / 2;
+      const spot = { lat: this.center.lat - y / scale, lng: this.center.lng + x / scale };
+      return { toJSON: () => spot };
+    }
     draw() {
       for (const layer of this.layers) layer.draw();
     }
@@ -54,7 +60,10 @@ function standIn() {
     onRemove() {}
     draw() {}
     getPanes = () => ({ overlayMouseTarget: this.map?.pane });
-    getProjection = () => ({ fromLatLngToDivPixel: (spot: Spot) => this.map?.at(spot) });
+    getProjection = () => ({
+      fromLatLngToDivPixel: (spot: Spot) => this.map?.at(spot),
+      fromDivPixelToLatLng: (point: { x: number; y: number }) => this.map?.from(point),
+    });
     setMap(map: StandInMap | null) {
       if (!map) {
         this.map?.layers.delete(this);
@@ -80,6 +89,12 @@ function standIn() {
     version: "3.60.0",
     Map: StandInMap,
     LatLngBounds: Bounds,
+    Point: class {
+      constructor(
+        public x: number,
+        public y: number,
+      ) {}
+    },
     OverlayView: Overlay,
     event,
     Settings: { getInstance: () => ({}) },
@@ -88,7 +103,7 @@ function standIn() {
   (google.maps.__ib__ as () => void)();
 }
 
-export async function standInForGoogle(page: Page, find: (wanted: Wanted) => Position | null) {
+export async function standInForGoogle(page: Page, find: (wanted: Wanted) => Position | SavedSpot | null) {
   const asked = { scripts: 0, positions: [] as Wanted[][] };
   await page.route("https://maps.googleapis.com/maps/api/js?*", (route) => {
     asked.scripts++;
@@ -97,7 +112,15 @@ export async function standInForGoogle(page: Page, find: (wanted: Wanted) => Pos
   await page.route("**/api/map/positions", (route) => {
     const { wanted } = route.request().postDataJSON() as { wanted: Wanted[] };
     asked.positions.push(wanted);
-    return route.fulfill({ json: { positions: wanted.map(find), limited: false } });
+    return route.fulfill({
+      json: {
+        positions: wanted.map((one) => {
+          const at = find(one);
+          return at && "latitude" in at ? pinAt(at) : at;
+        }),
+        limited: false,
+      },
+    });
   });
   return asked;
 }

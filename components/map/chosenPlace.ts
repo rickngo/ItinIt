@@ -15,11 +15,12 @@ export function areaOf(place: Area, chosen: Area): Area {
   return inRegion && !chosen.subRegion?.trim() ? { subRegion: place.subRegion } : {};
 }
 
-export const noPlace = { location: "", placeId: undefined, region: "", subRegion: "" };
+export const noPlace = { location: "", placeId: undefined, spot: undefined, region: "", subRegion: "" };
 
 export const withPlace = <Draft extends ItemDraft>(draft: Draft, { name, ...place }: ChosenPlace): Draft => ({
   ...draft,
   ...place,
+  spot: undefined,
   title: name,
 });
 

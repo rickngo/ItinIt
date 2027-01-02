@@ -1,8 +1,8 @@
+import { around, type Box } from "./boxes";
 import type { Pin } from "./pins";
 
 export type Point = { x: number; y: number };
 export type Arranged = { pin: Pin; at: Point; true: Point; label?: Point & { width: number } };
-type Box = { left: number; top: number; right: number; bottom: number };
 
 const quiet = (pin: Pin) => pin.kind === "idea";
 const reach = (pin: Pin) => (quiet(pin) ? 13 : 15);
@@ -37,20 +37,13 @@ function spread(points: { pin: Pin; at: Point }[]) {
 
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-const around = ({ x, y }: Point, size: number): Box => ({
-  left: x - size,
-  top: y - size,
-  right: x + size,
-  bottom: y + size,
-});
-const importance = ({ kind }: Pin) => (kind === "idea" ? 0 : kind === "stay" ? 1 : 2);
 
 export function arrange(points: { pin: Pin; at: Point }[], ideasNamed: boolean): Arranged[] {
   const placed = spread(points);
   const taken = placed.map(({ pin, at }) => around(at, reach(pin)));
   const labels = new Map<Pin["id"], Point & { width: number }>();
-  for (const { pin, at } of placed.toSorted((a, b) => importance(b.pin) - importance(a.pin))) {
-    if (quiet(pin) && !ideasNamed) continue;
+  for (const { pin, at } of placed.toSorted((a, b) => Number(quiet(a.pin)) - Number(quiet(b.pin)))) {
+    if (pin.kind === "stay" || (quiet(pin) && !ideasNamed)) continue;
     const width = labelWidth(pin.name);
     const gap = reach(pin) + 3;
     const spots = [
@@ -79,7 +72,9 @@ export function arrange(points: { pin: Pin; at: Point }[], ideasNamed: boolean):
 }
 
 export function dayLines(arranged: Arranged[]) {
-  const stops = arranged.filter(({ pin }) => pin.kind === "stop");
+  const shown = arranged.filter(({ pin }) => pin.kind === "stop");
+  const parents = new Set<string | undefined>(shown.map(({ pin }) => pin.parentId));
+  const stops = shown.filter(({ pin }) => !parents.has(pin.id));
   return [...Map.groupBy(stops, ({ pin }) => pin.day)].flatMap(([day, along]) =>
     along.length > 1
       ? { day, color: along[0]?.pin.color, points: along.map(({ at }) => `${at.x},${at.y}`).join(" ") }

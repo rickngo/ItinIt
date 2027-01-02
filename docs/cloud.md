@@ -62,6 +62,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 45 | `202701010001_real_ids` | Makes every ID a real UUID and keeps every link, indexes the links, gives each kind of record its own functions, and trip format 7. Apply it right before the app that reads it goes live |
 | 46 | `202701010002_honest_promises` | Stops telling Postgres that the answers of five functions never change |
 | 47 | `202701020001_map` | Keeps the Google place of an activity, positions for 30 days, and how many requests went to Google each day. Apply it before the app that shows the map |
+| 48 | `202701020002_spots` | Keeps the pin or area that people set for an activity, and lets looked-up positions be areas. Apply it right before the app that uses it |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

@@ -114,6 +114,7 @@ export function activityFields(t: Trip, draft: ItemDraft) {
     itineraryOnly: draft.itineraryOnly,
     address: clean(draft.location),
     placeId: draft.placeId || undefined,
+    spot: draft.spot,
     website: clean(draft.url),
     notes: clean(draft.activityNotes),
     region: knownRegion(t, draft.region),

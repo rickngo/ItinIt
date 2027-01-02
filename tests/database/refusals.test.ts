@@ -144,6 +144,10 @@ test("the database refuses what the app would not open", async () => {
     ["an unknown kind", onActivity({ kind: "party" })],
     ["a negative duration", onActivity({ suggestedDuration: -5 })],
     ["a region without a name", onActivity({ region: " " })],
+    ["an area without a width", onActivity({ spot: { south: 1, west: 2, north: 3, east: 2 } })],
+    ["an area upside down", onActivity({ spot: { south: 3, west: 2, north: 1, east: 4 } })],
+    ["a pin off the globe", onActivity({ spot: { south: 91, west: 2, north: 91, east: 2 } })],
+    ["half a pin", onActivity({ spot: { south: 1, west: 2 } })],
     [
       "a nightly price on an activity",
       onActivity({ nightlyPrice: { amount: 100, currency: "USD", fees: "unknown" } }),

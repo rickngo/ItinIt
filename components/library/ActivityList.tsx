@@ -4,7 +4,6 @@ import { type CSSProperties, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronRight } from "lucide-react";
 import type { ActivityId, AgendaItem, Trip } from "@/lib/model";
 import { AddWindow } from "../adding/parts";
-import type { MapLook } from "../map/mapStyles";
 import { ActivityMap } from "../map/parts";
 import { selectionWithin } from "../selection/selection";
 import { SelectButton, SelectionBar } from "../selection/SelectionBar";
@@ -79,7 +78,6 @@ export function ActivityList({
   actions,
   memory,
   colors,
-  look,
   interest,
   disabled,
   recent,
@@ -90,7 +88,6 @@ export function ActivityList({
   actions: ActivityActions;
   memory: Memory<LibraryMemory>;
   colors: Palette;
-  look: MapLook;
   interest: Interest;
   disabled: boolean;
   recent: string[];
@@ -168,7 +165,6 @@ export function ActivityList({
           trip={trip}
           rows={rows.filter((row) => matching.has(row.a.id))}
           colors={colors}
-          look={look}
           selected={actions.selected}
           details={actions.details}
           findPlace={(id) => actions.fill(id, "address")}

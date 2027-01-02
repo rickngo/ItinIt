@@ -1,14 +1,11 @@
 import { z } from "zod";
-import { idKinds } from "../model";
+import { idKinds, spot } from "../model";
 
 const words = z.string().trim().min(1).max(300);
 const placeId = z.string().trim().min(1).max(500);
 const session = z.uuid();
 
-export const position = z.object({ latitude: z.number(), longitude: z.number() });
-export type Position = z.infer<typeof position>;
-
-const wanted = z.union([z.object({ placeId }), z.object({ words })]);
+const wanted = z.union([z.object({ placeId }), z.object({ words }), z.object({ area: words })]);
 export type Wanted = z.infer<typeof wanted>;
 
 export const suggestionsAsked = z.object({ trip: idKinds.trip, near: z.string().max(300), words, session });
@@ -23,7 +20,7 @@ export const placeFound = z.object({ address: z.string(), region: z.string(), su
 export type MapPlace = z.infer<typeof placeFound>;
 
 export const positionsFound = z.object({
-  positions: z.array(position.nullable()),
+  positions: z.array(spot.nullable()),
   limited: z.boolean(),
 });
 export type PositionsFound = z.infer<typeof positionsFound>;
