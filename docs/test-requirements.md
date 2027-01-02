@@ -259,6 +259,7 @@ Google is never asked in a test. A stand-in answers instead, and the browser tes
 | 12a.2 | All, 1 day and 2 days show the right stops, numbered by time, each day in its own color. Saved ideas and the stay show too. | Rule, browser |
 | 12a.3 | A pin opens the usual details, and the map doesn’t move. | Browser |
 | 12a.4 | What has no pin is listed. Choosing a place there fills in and saves its address, and gives it a pin. Typing another address lets go of the place. | Rule, browser |
+| 12a.4a | An address chosen in the details keeps the region and subregion somebody entered and fills in empty ones. When Google names others, a switch goes between both, and nothing moves when it appears. | Rule, browser |
 | 12a.5 | The Activities page shows on the map what search and filters leave. | Browser |
 | 12a.6 | On a phone, One day shows that day’s stops and goes back to the calendar. | Browser |
 | 12a.7 | Each request is counted before Google is asked, for everyone a month and a day and for each person a day, and searches apart from place lookups. A search asks only for the place’s ID, which keeps it free. At a limit the map says so and the plans keep working. | Database, browser |

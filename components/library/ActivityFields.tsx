@@ -1,9 +1,6 @@
 import { type ActivityId, MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
 import { keysOf } from "@/lib/keysOf";
-import { mapConfigured } from "@/lib/map/key";
-import { AddressField } from "../map/AddressField";
-import { areaOf } from "../map/chosenPlace";
 import { AreaField } from "./AreaField";
 import { type AreaPart, areaPrompts } from "./areaPrompt";
 import { SubcategorySelect } from "./SubcategorySelect";
@@ -74,18 +71,6 @@ export function ActivityField({
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       edits.change(activity, { [field]: e.target.value }),
   };
-  if (field === "location" && mapConfigured)
-    return (
-      <AddressField
-        {...{ trip, label }}
-        value={values.location}
-        input={{ ...problem, placeholder: "Optional" }}
-        type={(text) => edits.change(activity, { location: text })}
-        choose={({ name: _, ...place }) => {
-          edits.change(activity, { ...place, spot: "", ...areaOf(place, values) }, true);
-        }}
-      />
-    );
   const control =
     field === "category" ? (
       <select {...props}>
