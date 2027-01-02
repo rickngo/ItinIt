@@ -24,6 +24,8 @@ export function mentions(name: string, place = "") {
   return false;
 }
 
+const hasNumber = /\p{Nd}/u;
+
 const plain = (text = "") => text.trim().toLowerCase();
 
 function isExact(address: string, ...areas: (string | undefined)[]) {
@@ -35,7 +37,10 @@ export function lookupsFor({ title, location, region, subRegion, placeId, spot }
   if (spot) return { spot, wanted: [] };
   const wanted: Wanted[] = [];
   if (placeId) wanted.push({ placeId });
-  else if (isExact(location, region, subRegion)) wanted.push({ words: named(title, location, region) });
+  else if (isExact(location, region, subRegion)) {
+    wanted.push({ words: named(title, location, region) });
+    if (hasNumber.test(location)) wanted.push({ words: named(location, region) });
+  }
   if (subRegion && mentions(title, subRegion)) wanted.push({ area: named(subRegion, region) });
   return { wanted, aboutArea: mentions(title, subRegion) || mentions(title, location) };
 }

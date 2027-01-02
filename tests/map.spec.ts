@@ -176,6 +176,19 @@ test("a pin can be moved by hand, become an area, and go back to the address", a
   await expect.poll(spotOf).toBeUndefined();
 });
 
+test("a street address gets a pin even when Google doesn't know the name", async ({ page }) => {
+  const asked = await standInForGoogle(page, (wanted) =>
+    wordsOf(wanted).startsWith("3 River Street") ? { latitude: 35, longitude: 135.77 } : null,
+  );
+  const trip = structuredClone(sampleTrip);
+  for (const activity of trip.activities)
+    if (activity.name === "Riverside soba") activity.address = "3 River Street";
+  await open(page, trip);
+  await button(page, "Map").click();
+  await expect(pin(page, "Riverside soba")).toBeVisible();
+  expect(asked.positions.flat().map(wordsOf)).toContain("Riverside soba, 3 River Street, Kyoto");
+});
+
 test("the map opens on all stops, also when one is known before the others or details are open", async ({
   page,
 }) => {

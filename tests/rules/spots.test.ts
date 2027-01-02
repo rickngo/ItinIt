@@ -28,7 +28,17 @@ test("an address that is only the region or subregion isn't looked up, because G
   const coffee = { title: "Morning coffee", region: "Kyoto", subRegion: "Higashiyama" };
   for (const location of ["", "Higashiyama", "higashiyama, Kyoto", " Kyoto "])
     expect(lookupsFor({ ...coffee, location }).wanted).toEqual([]);
-  expect(lookupsFor({ ...coffee, location: "2 Teapot Lane, Higashiyama" }).wanted).toHaveLength(1);
+});
+
+test("a numbered address is also looked up without the name, which Google may not know", () => {
+  const gardens = { title: "Temple gardens", region: "Kyoto" };
+  expect(lookupsFor({ ...gardens, location: "2 Teapot Lane" }).wanted).toEqual([
+    { words: "Temple gardens, 2 Teapot Lane, Kyoto" },
+    { words: "2 Teapot Lane, Kyoto" },
+  ]);
+  expect(lookupsFor({ ...gardens, location: "Teapot Lane" }).wanted).toEqual([
+    { words: "Temple gardens, Teapot Lane, Kyoto" },
+  ]);
 });
 
 test("a subregion is only looked up when the name is about it", () => {
