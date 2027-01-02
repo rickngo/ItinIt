@@ -48,7 +48,7 @@ function Contexts({
 }
 
 function Stage({ planner }: { planner: Planner }) {
-  const { view, page, agenda, group, panels, openers, saving, changes, notices } = planner;
+  const { app, view, page, agenda, group, panels, openers, saving, changes, notices } = planner;
   const { drafts, library, interest, adding, status } = planner;
   const { tab } = page;
   return (
@@ -63,6 +63,7 @@ function Stage({ planner }: { planner: Planner }) {
           <Part key={view.trip.id + tab} name="This page">
             <ListMenu {...{ view, page, group, openers, saving, changes, library }}>
               <SectionPage
+                app={app}
                 view={view}
                 page={page}
                 agenda={agenda}
@@ -79,6 +80,7 @@ function Stage({ planner }: { planner: Planner }) {
         </div>
       )}
       <AgendaView
+        app={app}
         view={view}
         page={page}
         agenda={agenda}

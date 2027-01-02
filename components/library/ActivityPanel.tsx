@@ -15,7 +15,9 @@ export default function ActivityPanel(props: SavedPanelProps) {
   const { id } = activity;
   const details = savedDetails(trip, activity, actions.edits);
   const invalid = invalidField(props);
-  const window = useOpenWindow<ActivityWindow | "notes">(windowOf(invalid));
+  const window = useOpenWindow<ActivityWindow | "notes">(
+    focusField === "address" ? "address" : windowOf(invalid),
+  );
   const visits = visitsTo(items, id).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const body = useSavedFocus({ focusField, focusVisits }, !!invalid);
   return (

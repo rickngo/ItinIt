@@ -40,6 +40,11 @@ test("the database refuses a trip whose records don't fit together", async () =>
     ["the same ID twice", { visits: [...trip.visits, trip.visits[0]] }],
     ["an unknown plan", visit({ pathId: idFor("nobody") })],
     ["an unknown activity", visit({ plan: { kind: "activity", activityId: idFor("nobody") } })],
+    ["an empty place on the map", { activities: trip.activities.map((a) => ({ ...a, placeId: "" })) }],
+    [
+      "an endless place on the map",
+      { activities: trip.activities.map((a) => ({ ...a, placeId: "x".repeat(501) })) },
+    ],
     ["no activity", visit({ plan: { kind: "activity" } })],
     ["a visit that ends first", visit({ time: { start: first.time.end, end: first.time.start } })],
     ["a visit without times", visit({ time: undefined })],

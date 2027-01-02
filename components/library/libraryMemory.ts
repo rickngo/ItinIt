@@ -13,7 +13,7 @@ export type LibraryMemory = {
   placesToStayDescending: boolean;
   query: string;
   placesToStay: PlaceToStayFilters;
-  view: "list" | "cards";
+  view: "list" | "cards" | "map";
   sortOrder: "az" | "za";
 };
 

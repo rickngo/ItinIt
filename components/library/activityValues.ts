@@ -9,6 +9,7 @@ import {
   type Trip,
 } from "@/lib/model";
 import { applyItem } from "@/lib/planning";
+import { keysOf } from "@/lib/keysOf";
 import { priceProblem } from "@/lib/price";
 import { isWebsite } from "@/lib/website";
 
@@ -20,6 +21,7 @@ export const labels = {
   subcategory: "Subcategory",
   duration: "Usual duration",
   location: "Address",
+  placeId: "Place on the map",
   activityNotes: "Notes",
   url: "Website",
   policyIn: "Check-in from",
@@ -32,6 +34,18 @@ export const labels = {
 export type Field = keyof typeof labels;
 export type Values = Record<Field, string>;
 
+const settledBy: Partial<Record<Field, Partial<Values>>> = {
+  category: { subcategory: "" },
+  location: { placeId: "" },
+};
+export function withSettled(changes: Partial<Values>): Partial<Values> {
+  const settled = keysOf(changes).reduce<Partial<Values>>(
+    (all, field) => ({ ...all, ...settledBy[field] }),
+    {},
+  );
+  return { ...settled, ...changes };
+}
+
 export const savedValues = (trip: Trip, activity: SavedActivity) => itemValues(libraryItem(trip, activity));
 
 export function itemValues(item: ItemDraft): Values {
@@ -43,6 +57,7 @@ export function itemValues(item: ItemDraft): Values {
     subcategory: item.subcategory || "",
     duration: item.suggestedDuration?.toString() || "",
     location: item.location,
+    placeId: item.placeId ?? "",
     url: item.url,
     policyIn: item.policyIn ?? "",
     policyOut: item.policyOut ?? "",
@@ -98,6 +113,7 @@ export function valuesToItem({
   nightlyCurrency,
   nightlyFees,
   cancellationPolicy,
+  placeId,
   ...values
 }: Values) {
   const kind = kindOf(category);
@@ -107,6 +123,7 @@ export function valuesToItem({
     ...values,
     category: kind,
     subcategory: subcategory || undefined,
+    placeId: placeId || undefined,
     suggestedDuration: duration ? Number(duration) : undefined,
     nightlyPrice: amount ? { amount: Number(amount), currency: nightlyCurrency.trim(), fees } : undefined,
     cancellationPolicy: cancellationPolicy.trim() || undefined,

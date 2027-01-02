@@ -39,6 +39,7 @@ interface FromActivity {
   activityId?: ActivityId;
   subcategory?: string;
   subRegion?: string;
+  placeId?: string;
   suggestedDuration?: number;
   itineraryOnly?: true;
   policyIn?: string;
@@ -233,6 +234,7 @@ const activity = row
     itineraryOnly: z.literal(true).optional(),
     region: text.trim().min(1).optional(),
     address: text.optional(),
+    placeId: text.trim().min(1).max(500).optional(),
     website: text.optional(),
     policyIn: z.iso.time({ precision: -1 }).optional(),
     policyOut: z.iso.time({ precision: -1 }).optional(),

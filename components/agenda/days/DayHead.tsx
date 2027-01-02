@@ -4,9 +4,21 @@ import { dayMemo } from "./dayMemo";
 import { dateOf, duringTrip, formatDate, formatTime, zoneOf } from "@/lib/model";
 import { zoneName } from "@/lib/timeZones";
 import { dayName } from "../../ui/dayName";
+import { DayDot } from "../../ui/marks/DayDot";
 import { DayAdd } from "./DayAdd";
 import { DayPlaces } from "./DayPlaces";
 import type { AgendaState } from "../useAgenda";
+
+function Weekday({ agenda: { dayColors, severalMonths }, day }: { agenda: AgendaState; day: string }) {
+  const date = dateOf(day);
+  return (
+    <>
+      <DayDot colors={dayColors} day={day} />
+      {formatDate(date, { weekday: "short" })}
+      {severalMonths && " · " + formatDate(date, { month: "short" })}
+    </>
+  );
+}
 
 export const DayHead = dayMemo(function DayHead({
   agenda,
@@ -28,7 +40,6 @@ export const DayHead = dayMemo(function DayHead({
     places,
     selecting,
     settings: { phone, days: visibleDays },
-    severalMonths,
     showAdd,
     trip,
   } = agenda;
@@ -44,8 +55,7 @@ export const DayHead = dayMemo(function DayHead({
     <div className="ag-day-label" aria-current={today ? "date" : undefined}>
       <span className="ag-date">{Number(date.slice(-2))}</span>
       <div className="ag-weekday">
-        {formatDate(date, { weekday: "short" })}
-        {severalMonths && " · " + formatDate(date, { month: "short" })}
+        <Weekday agenda={agenda} day={day} />
         {!opens && shown.length > 0 && (
           <span className="ag-place">
             <span>{shown[0]}</span>

@@ -232,8 +232,10 @@
   height: 32px;
   border-radius: var(--radius);
 }
-.type-picker > .toggle {
+.type-picker > .toggle,
+.map-bar > .toggle {
   flex: none;
+  white-space: nowrap;
 }
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
   .toggle {

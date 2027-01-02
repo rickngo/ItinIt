@@ -159,6 +159,11 @@
   margin-left: auto;
   color: var(--muted);
 }
+.search-field-list .search-field-credit {
+  min-height: 24px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
 @supports not (anchor-name: --a) {
   .search-field-list {
     position: absolute;
@@ -187,6 +192,9 @@
 .search-field {
   position: relative;
   min-width: 0;
+}
+.add-window > .search-field {
+  flex: none;
 }
 .search-field:not([data-above="true"]) input,
 .search-field[data-above="true"] {

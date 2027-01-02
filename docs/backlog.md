@@ -13,7 +13,6 @@ Only what is still open. Take an item out when it is built.
 
 - Show who is editing an activity, without locking it.
 - Give a trip a cost total.
-- Add [the map](decisions.md#map).
 - Add an overview of the whole trip with dates, places, stays and major connections, from which travelers can jump to any day.
 - Make **Add transport**, **Plan separately** and **Select** easier to recognize without adding much text. **Add transport** has the same icon as the Transport tab.
 - Bring back a **Now** button in the agenda toolbar. It was removed for now.
@@ -30,11 +29,12 @@ Only what is still open. Take an item out when it is built.
 - Build benchmarks for usual use cases to test against.
 - An AI of the app’s own that reads emails, PDFs and screenshots, in place of the prompt for the traveler’s own AI. Review data handling and verification first.
 - Let people send feedback while a large dialog such as **Edit trip** is open, or on the phone while a window for adding is open. Both cover the way to **Send feedback**, so its picture can’t show a problem there. How it works is open.
-- Adding many activities at once from a [Google Maps list](decisions.md#map), after the map, because it needs the same place search. Google Takeout’s file has names, notes and links but no addresses.
+- Adding many activities at once from a [Google Maps list](decisions.md#map), with the place search that the map uses. Google Takeout’s file has names, notes and links but no addresses.
 - Notifications outside the app, such as for cancellation deadlines.
 - Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, and sharing links for one traveler.
 - More filters for research details, once a map is designed.
 
 ## The live site
 
+- Give the live site its own [Google Maps key](cloud.md#google-maps), with Rick’s billing account, daily limits and emails about usage.
 - Sign in, open an invite link with a second account and open a view link. Then enter the real trip.

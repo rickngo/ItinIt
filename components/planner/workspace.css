@@ -134,6 +134,9 @@
   .activity-stage {
     --agenda-toolbar: 52px;
   }
+  .activity-stage:has(.day-map) {
+    --map-width: clamp(18rem, 34vw, 28.75rem);
+  }
 }
 
 #planning-sidebar {

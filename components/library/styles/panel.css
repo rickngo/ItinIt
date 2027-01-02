@@ -30,6 +30,11 @@
 .itinerary:not([hidden]) ~ .activity-panel {
   inset-block-start: var(--agenda-toolbar);
 }
+@media (min-width: 1101px) and ((hover: hover) or (min-height: 501px)) {
+  .activity-stage:has(.day-map) > .activity-panel {
+    inset-inline-end: var(--map-width);
+  }
+}
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
   .activity-panel {
     z-index: 21;

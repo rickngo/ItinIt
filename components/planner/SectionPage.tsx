@@ -12,6 +12,7 @@ import { sure } from "@/lib/sure";
 
 type Props = Pick<
   Planner,
+  | "app"
   | "view"
   | "page"
   | "agenda"
@@ -88,7 +89,7 @@ function StaysPage({
 }
 
 export function SectionPage(props: Props) {
-  const { view, page, agenda, panels, openers, saving, library, interest } = props;
+  const { app, view, page, agenda, panels, openers, saving, library, interest } = props;
   const { colors, items, travelerId, trip } = view;
   switch (page.tab) {
     case "agenda":
@@ -103,6 +104,7 @@ export function SectionPage(props: Props) {
           actions={library.actions}
           memory={library.memory}
           colors={colors}
+          look={app.appearance.dark ? "dark" : "light"}
           interest={interest}
           disabled={saving.busy}
           recent={library.recent}

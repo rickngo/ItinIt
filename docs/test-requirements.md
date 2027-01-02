@@ -244,6 +244,21 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 12.13 | Every one of several quick clicks on Next day counts. | Browser |
 | 12.14 | A parent activity is as long as what it holds, so its edge can be dragged and free time starts below it. | Rule, browser |
 
+## 12a. The map
+
+Google is never asked in a test. A stand-in answers instead.
+
+| | What must always work | Proved by |
+|---|---|---|
+| 12a.1 | The map is closed until somebody opens it, and nothing is asked of Google before. Its script and each position are asked for once. | Browser |
+| 12a.2 | All, 1 day and 2 days show the right stops, numbered by time, each day in its own color. Saved ideas and the stay show too. | Rule, browser |
+| 12a.3 | A pin opens the usual details, and the map doesn’t move. | Browser |
+| 12a.4 | What has no pin is listed. Choosing a place there fills in and saves its address, and gives it a pin. Typing another address lets go of the place. | Rule, browser |
+| 12a.5 | The Activities page shows on the map what search and filters leave. | Browser |
+| 12a.6 | On a phone, One day shows that day’s stops and goes back to the calendar. | Browser |
+| 12a.7 | Each request is counted before Google is asked, for everyone and for each person. At a limit the map says so and the plans keep working. | Database, browser |
+| 12a.8 | A position is kept for 30 days at most, and only people on the trip can ask for it. | Database |
+
 ## 13. Nothing jumps
 
 | | What must always work | Proved by |

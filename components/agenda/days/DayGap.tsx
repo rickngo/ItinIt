@@ -5,7 +5,7 @@ import { dayWords } from "../../ui/dayName";
 import { type CSSProperties, type MouseEvent, useState } from "react";
 import { MapPinPlus } from "lucide-react";
 import { TrainPlus } from "../../ui/marks/toolIcons";
-import { AddWindow } from "../../adding/AddWindow";
+import { AddWindow } from "../../adding/parts";
 import { durationLabel } from "../cards/AgendaCard";
 import { type Gap, gapLocation, openLabel, type SeparatePlansSpan } from "../agendaLayout";
 import type { AgendaState } from "../useAgenda";

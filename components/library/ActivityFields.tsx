@@ -1,15 +1,17 @@
 import { type ActivityId, MAX_SUGGESTED_DURATION, type SavedActivity, type Trip } from "@/lib/model";
 import { categoryNames } from "../ui/items";
+import { mapConfigured } from "@/lib/map/key";
+import { AddressField } from "../map/AddressField";
+import { areaOf } from "../map/chosenPlace";
 import { AreaField } from "./AreaField";
 import { type AreaPart, areaPrompts } from "./areaPrompt";
 import { SubcategorySelect } from "./SubcategorySelect";
 import { kindOf, type Field, labels, type Values } from "./activityValues";
 import type { ActivityEdits } from "./useActivityEdits";
-import { keysOf } from "@/lib/keysOf";
 
 export type FieldSource = {
   values: (activity: SavedActivity) => Values;
-  change: (activity: SavedActivity, field: Field, value: string, complete?: boolean) => void;
+  change: (activity: SavedActivity, changes: Partial<Values>, complete?: boolean) => void;
   draft: (id: ActivityId) => { invalid?: Field } | undefined;
 };
 
@@ -59,7 +61,7 @@ export function ActivityField({
           "data-autofocus": first === field || undefined,
         }}
         onChange={(area, complete) => {
-          for (const name of keysOf(area)) edits.change(activity, name, area[name] ?? "", complete);
+          edits.change(activity, area, complete);
         }}
       />
     );
@@ -69,8 +71,20 @@ export function ActivityField({
     "aria-label": label,
     value: values[field],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-      edits.change(activity, field, e.target.value),
+      edits.change(activity, { [field]: e.target.value }),
   };
+  if (field === "location" && mapConfigured)
+    return (
+      <AddressField
+        {...{ trip, label }}
+        value={values.location}
+        input={{ ...problem, placeholder: "Optional" }}
+        type={(text) => edits.change(activity, { location: text })}
+        choose={({ name: _, ...place }) => {
+          edits.change(activity, { ...place, ...areaOf(place, values) }, true);
+        }}
+      />
+    );
   const control =
     field === "category" ? (
       <select {...props}>
@@ -85,7 +99,7 @@ export function ActivityField({
         trip={trip}
         category={kindOf(values.category)}
         chosen={values.subcategory}
-        change={(name = "") => edits.change(activity, field, name)}
+        change={(name = "") => edits.change(activity, { subcategory: name })}
       />
     ) : field === "activityNotes" ? (
       <textarea {...props} rows={3} placeholder="What’s worth remembering?" />
@@ -143,6 +157,7 @@ export function EditProblem({
           <div>
             Theirs ·{" "}
             {Object.keys(d.changes)
+              .filter((k) => k !== "placeId")
               .map((k) => labels[k as Field] + " — " + (edits.savedValues(activity)[k as Field] || "empty"))
               .join(", ")}
           </div>

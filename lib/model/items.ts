@@ -89,6 +89,7 @@ export function libraryItem(t: Trip, a: SavedActivity): ActivityItem {
     suggestedDuration: a.suggestedDuration,
     itineraryOnly: a.itineraryOnly,
     location: a.address || "",
+    placeId: a.placeId,
     notes: a.notes || "",
     activityNotes: a.notes || "",
     url: a.website || "",
@@ -330,7 +331,9 @@ export function agendaItems(
       date: s.checkIn,
       endDate: s.checkOut,
       notes: s.notes || "",
-      ...(!s.primaryActivityId ? { title: stayStatus(s), location: "", url: "", region: "" } : {}),
+      ...(!s.primaryActivityId
+        ? { title: stayStatus(s), location: "", placeId: undefined, url: "", region: "" }
+        : {}),
       attendeeIds: s.travelerIds,
       bookingReference: s.bookings.find((b) => b.activityId === s.primaryActivityId)?.reference,
       booked: stayStatus(s) === "Booked",

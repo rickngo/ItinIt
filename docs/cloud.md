@@ -61,6 +61,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 44 | `202612300005_stay_estimates` | Keeps a nightly price and cancellation policy on saved places to stay, and trip format 6 |
 | 45 | `202701010001_real_ids` | Makes every ID a real UUID and keeps every link, indexes the links, gives each kind of record its own functions, and trip format 7. Apply it right before the app that reads it goes live |
 | 46 | `202701010002_honest_promises` | Stops telling Postgres that the answers of five functions never change |
+| 47 | `202701020001_map` | Keeps the Google place of an activity, positions for 30 days, and how many requests went to Google each day. Apply it before the app that shows the map |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
@@ -87,6 +88,15 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
 3. **Supabase Auth.** Enable Google with that client's ID and secret. Set the Site URL to the beta origin. Add `<beta-origin>/**` to the redirect URLs, and `http://localhost:3000/**` for local work. If email sign-in is enabled for test accounts, keep **Confirm email** on.
 4. **Vercel.** Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for **Preview** only, limited to the `codex/beta` branch. Leave **Production** unticked. Redeploy, because these values are fixed when the site is built. `regions` in `vercel.json` runs saves in Portland, next to beta's database in Oregon. Keep the two together, because each save asks the database twice.
 5. **Check.** Sign in, create a trip and reload. Invite a second account and change the trip in both browsers. Open the view link signed out, turn it off and check that it stops working.
+
+## Google Maps
+
+The [map](decisions.md#map) and the suggested places are hidden until `NEXT_PUBLIC_GOOGLE_MAPS_KEY` is set. Like the other public values, it is fixed when the site is built.
+
+- **Beta** uses a [Maps Demo Key](https://developers.google.com/maps/documentation/javascript/demo-key), for **Preview** only. It needs no card and stops at 100 requests a day for each service. Never use it on live.
+- **Live** needs its own key from a Google Cloud project with billing. Turn on only Maps JavaScript API and Places API (New), and set [daily limits](https://developers.google.com/maps/billing-and-pricing/manage-costs) of 300 for each. The browser sees that key, so allow it only on the live address and only for Maps JavaScript API. Put a second key, only for Places API (New), in `GOOGLE_MAPS_SERVER_KEY`, because requests from the server come from no address. Without it, the server uses the public key.
+
+The server asks Google for places, after `itinit_count_map_requests` has counted the requests and found room. That function holds ItinIt’s own limits, 300 a day for everyone and 200 for one person, for each kind of request. To see what was used, read the `map_requests` table.
 
 ## Production
 

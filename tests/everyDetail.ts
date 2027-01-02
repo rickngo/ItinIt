@@ -51,6 +51,7 @@ const written = (): Trip => ({
       region: "Kansai",
       subRegion: "Kyoto",
       address: "1 St",
+      placeId: "ChIJmuseum",
       website: "https://x.test",
       notes: "n",
       suggestedDuration: 90,

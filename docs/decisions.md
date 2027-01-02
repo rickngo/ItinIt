@@ -68,8 +68,6 @@ Ask Rick before changing anything here. Add a decision when Rick makes one, with
 
 ## Map
 
-Planned with Rick, not built yet.
-
 - **The map shows where things are,** so that people see whether a day zigzags and which saved ideas are near it. During the trip it shows the day’s stops. Directions open in Google Maps, because ItinIt doesn’t need to do everything.
 - **It opens beside the calendar and on the Activities page,** where **Map** is a third choice after List and Cards. In both places it stays closed until somebody opens it. On a phone, One day has a button that shows that day’s stops full screen.
 - **It shows the visits and stays of the days in view,** and saved activities without a day in a quieter style.
@@ -78,9 +76,9 @@ Planned with Rick, not built yet.
 - **A pin opens the same details panel** as the activity does anywhere else, so there is nothing new to learn.
 - **Typing a name or address suggests real places,** but choosing one is optional and typing by hand always works. What is typed there goes to Google.
 - **Choosing a place fills in its name, address, region and subregion** in the usual fields, where people can change them, and they are saved with the trip. Google’s terms don’t clearly allow saving a name or address that comes from a place search. Rick chose it knowing that, because a planner has to show its plans, also offline. Ratings, photos and opening hours are never saved.
-- **An address typed by hand gets a pin when there is one clear match.** Everything without a pin is listed under **Not on the map**, so that nothing goes missing unnoticed.
+- **An address typed by hand gets a pin when there is one clear match.** Everything without a pin is listed under **Not on the map**, so that nothing goes missing unnoticed. A parent activity without an address is left out, because what is inside it has the places.
 - **Google provides both the map and the places,** because finding the right restaurant matters most, and its places may not be shown on another company’s map. Open data, from OpenStreetMap and Overture, was considered: it may be saved freely and had 16 of the 17 places Rick had saved, but many duplicates of big sights, some far from the real one.
-- **The map must never cost money.** The live site has its own Google key with daily limits below the free amount. Beta uses Google’s free Maps Demo Key, which has no card behind it and is only for testing, so beta can’t cost money or use up live’s share. Each person has a daily limit in ItinIt too, so that nobody uses up everyone’s share. At a limit the map or the suggestions stop until the next day, and everything else keeps working.
+- **The map must never cost money.** The live site will have its own Google key with daily limits below the free amount, and shows no map until then. Beta uses Google’s free Maps Demo Key, which has no card behind it and is only for testing, so beta can’t cost money or use up live’s share. Each person has a daily limit in ItinIt too, so that nobody uses up everyone’s share. At a limit the map or the suggestions stop until the next day, and everything else keeps working.
 - **ItinIt asks Google as little as it can.** Suggestions wait for three letters and a pause in typing. A place is looked up once when it is chosen, and a typed address again only after it changes. Positions may be kept for 30 days and are then refreshed only when somebody opens the map. The map loads only when it is opened and stays loaded while people switch days.
 - **ItinIt counts its own requests to Google too,** per day and kind, without what people searched for, and stops shortly before Google’s limit. Google’s charts and emails are the second check: Rick gets an email when a day comes close to its limit, and when Google records any cost.
 - **The map looks like ItinIt, not like Google Maps.** It has one quiet light style and one dark style for all themes, without Google’s place icons and buttons, so that people’s own places stand out. The pins and buttons are ours and follow the theme.

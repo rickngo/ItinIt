@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { CircleDot, MapPinPlus, Trash2 } from "lucide-react";
 import { itemTitle, minuteTime } from "@/lib/model";
-import { AddWindow } from "../../adding/AddWindow";
+import { AddWindow } from "../../adding/parts";
 import type { Selection } from "../../selection/selection";
 import { verbs } from "../../selection/SelectionBar";
 import { MenuRow } from "../../ui/lists/MenuRow";

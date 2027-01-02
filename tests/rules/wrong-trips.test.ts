@@ -41,6 +41,8 @@ const refused: [string, (row: ReturnType<typeof rows>, trip: Trip) => void, RegE
     (r) => (r("visits", "v2").time = range("2027-04-02T02:00", "2027-04-02T02:00")),
     /End must/,
   ],
+  ["an empty place on the map", (r) => (r("activities", "a1").placeId = ""), /activities/],
+  ["an endless place on the map", (r) => (r("activities", "a1").placeId = "x".repeat(501)), /activities/],
   [
     "a price for a night on an activity",
     (r) => (r("activities", "a1").nightlyPrice = { amount: 1, currency: "USD" }),

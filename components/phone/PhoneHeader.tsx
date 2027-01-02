@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Columns3, List, Square } from "lucide-react";
+import { ChevronDown, Columns3, List, Map, Square } from "lucide-react";
 import { type PhoneView, phoneViews } from "../agenda/controls/AgendaSettings";
 import { ProfileSwitch } from "../planner/header/ProfileSwitch";
 import type { RecoveryState } from "../planner/saving/Recovery";
@@ -37,7 +37,7 @@ export function PhoneHeader({
 }) {
   const { appearance } = app;
   const { trip } = view;
-  const { tab } = page;
+  const { map, tab } = page;
   const { show } = openers;
   const ViewIcon = viewIcons[agenda.phoneView];
   return (
@@ -63,6 +63,17 @@ export function PhoneHeader({
         {tab === "agenda" && (
           <>
             <ProfileSwitch view={view} page={page} agenda={agenda} />
+            {map.available && (
+              <button
+                type="button"
+                className="tool"
+                aria-label="Map"
+                aria-pressed={map.open}
+                onClick={map.toggle}
+              >
+                <Map size={18} aria-hidden="true" />
+              </button>
+            )}
             <ViewMenu
               label="View"
               choice={agenda.phoneView}

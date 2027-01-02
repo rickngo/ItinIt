@@ -141,6 +141,8 @@ For [group edits](components/selection/GroupEdits.tsx), keep Select quiet until 
 
 The [phone layout](#phones) applies at 600 CSS pixels and below, and on a touch screen up to 500px high, which is a phone on its side. Tablets and short windows on a computer keep the desktop layout. On desktop, the agenda takes the width beside the sidebar. Every side panel has the same width, whatever it edits or shows. Closing something new pauses it. Reserve Cancel in the editor for discarding that draft.
 
+The [map](components/map/TripMap.tsx) has one quiet light and one dark style for every theme, and only our own pins and zoom buttons. A stop is a 28px circle with its number, in the color of its day. The same color is a dot beside the weekday. An Anytime activity has an outline and an icon, a stay is a rounded square in the text color, and a saved idea is smaller and pale. On the Activities page pins have category colors, filled when planned and outlined when not. Names that would cover each other are left out until a pin is pressed or hovered. Details open beside the map, or over it in a narrow window, and the map stays where it is.
+
 ### Phones
 
 - **Header.** One row holds the trip’s name, which opens **My trips**, whose plan is shown, the **View** button and a **More** menu with every other action. In Whole trip and One day, the trip’s dates sit under it.

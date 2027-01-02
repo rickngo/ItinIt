@@ -1,0 +1,143 @@
+import { expect, type Page } from "@playwright/test";
+import type { Wanted } from "../lib/map/schema";
+import { sampleTrip } from "../lib/sampleTrip";
+import { open, read, test } from "./app";
+import { standInForGoogle } from "./googleStandIn";
+
+const wordsOf = (wanted: Wanted) => ("words" in wanted ? wanted.words : wanted.placeId);
+function kyoto(wanted: Wanted) {
+  const words = wordsOf(wanted);
+  if (words.startsWith("Riverside soba")) return null;
+  const spot = [...words].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+  return { latitude: 35 + (spot % 97) / 900, longitude: 135.7 + (spot % 89) / 900 };
+}
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
+const pin = (page: Page, name: string) =>
+  page.locator(".map-pin").and(page.getByRole("button", { name: RegExp("^" + name + ",") }));
+const section = (page: Page) => page.getByRole("region", { name: "Map" });
+const daysOnMap = (page: Page) => page.getByRole("group", { name: "Days on the map" });
+
+test("the calendar's map opens on request, shows days in three ways, and asks once", async ({ page }) => {
+  const asked = await standInForGoogle(page, kyoto);
+  await open(page, sampleTrip);
+  await expect(button(page, "Map")).toHaveAttribute("aria-pressed", "false");
+  await expect(section(page)).toHaveCount(0);
+  expect(asked).toEqual({ scripts: 0, positions: [] });
+
+  await button(page, "Map").click();
+  await expect(pin(page, "Kiyomizu-dera")).toHaveAccessibleName(/Apr 5, stop 2, 10:00/);
+  await expect(pin(page, "Fushimi Inari hike")).toBeVisible();
+  await expect(pin(page, "Kyoto Railway Museum")).toHaveAccessibleName("Kyoto Railway Museum, Unplanned");
+  await expect(pin(page, "Hana House")).toBeVisible();
+
+  await button(page, "Show only Apr 6").click();
+  await expect(daysOnMap(page).getByRole("button", { name: "1 day" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(pin(page, "Tenryu-ji gardens")).toBeVisible();
+  await expect(pin(page, "Kiyomizu-dera")).toHaveCount(0);
+  await button(page, "Next day on the map").click();
+  await expect(pin(page, "Fushimi Inari hike")).toBeVisible();
+  await expect(pin(page, "Tenryu-ji gardens")).toHaveCount(0);
+  await button(page, "Previous day on the map").click();
+  await daysOnMap(page).getByRole("button", { name: "2 days" }).click();
+  await expect(pin(page, "Tenryu-ji gardens")).toBeVisible();
+  await expect(pin(page, "Fushimi Inari hike")).toBeVisible();
+
+  await button(page, "Map").click();
+  await expect(section(page)).toHaveCount(0);
+  await button(page, "Map").click();
+  await expect(pin(page, "Fushimi Inari hike")).toBeVisible();
+  const words = asked.positions.flat().map(wordsOf);
+  expect(new Set(words).size).toBe(words.length);
+  expect(asked.scripts).toBe(1);
+});
+
+test("a pin opens the usual details and the map stays where it is", async ({ page }) => {
+  await standInForGoogle(page, kyoto);
+  await open(page, sampleTrip);
+  await button(page, "Map").click();
+  const stop = pin(page, "Kiyomizu-dera");
+  await expect(stop).toBeVisible();
+  const before = await stop.boundingBox();
+  await stop.click();
+  await expect(page.getByRole("heading", { name: "Kiyomizu-dera" })).toBeVisible();
+  await expect(stop).toHaveAttribute("aria-pressed", "true");
+  expect(await stop.boundingBox()).toEqual(before);
+});
+
+test("what has no pin is listed, and its address can be filled in from there", async ({ page }) => {
+  await standInForGoogle(page, kyoto);
+  await page.route("**/api/map/suggestions", (route) =>
+    route.fulfill({ json: [{ placeId: "soba", name: "Riverside soba", area: "Arashiyama" }] }),
+  );
+  await page.route("**/api/map/place", (route) =>
+    route.fulfill({ json: { address: "3 River Street", region: "Kyoto", subRegion: "Arashiyama" } }),
+  );
+  await open(page, sampleTrip);
+  await button(page, "Map").click();
+  await page.getByText(/^Not on the map · 1$/).click();
+  await button(page, "Find place for Riverside soba").click();
+  await page.getByRole("combobox", { name: "Address" }).fill("Riverside");
+  await page.getByRole("option", { name: /Riverside soba/ }).click();
+  await expect(page.getByRole("combobox", { name: "Address" })).toHaveValue("3 River Street");
+  await button(page, "Done").click();
+  await expect(page.getByText(/^Not on the map/)).toHaveCount(0);
+  await expect(pin(page, "Riverside soba")).toBeVisible();
+  const soba = (await read(page)).activities.find(({ name }) => name === "Riverside soba");
+  expect(soba).toMatchObject({ placeId: "soba", address: "3 River Street", region: "Kyoto" });
+});
+
+test("the Activities page shows what the search leaves on a map", async ({ page }) => {
+  await standInForGoogle(page, kyoto);
+  await open(page, sampleTrip);
+  await button(page, "Activities").click();
+  await expect(section(page)).toHaveCount(0);
+  await button(page, "Map view").click();
+  await expect(pin(page, "Kiyomizu-dera")).toHaveAccessibleName(/Apr 5/);
+  await expect(pin(page, "Kyoto Railway Museum")).toHaveAccessibleName("Kyoto Railway Museum, Unplanned");
+  await page.getByLabel("Search activities").fill("museum");
+  await expect(pin(page, "Kiyomizu-dera")).toHaveCount(0);
+  await expect(pin(page, "Kyoto Railway Museum")).toBeVisible();
+  await page.getByLabel("Search activities").fill("nothing like this");
+  await expect(section(page).getByText("No matching activities.")).toBeVisible();
+});
+
+test("the map says when its limit is reached or it can't be loaded, and the plans stay", async ({ page }) => {
+  await standInForGoogle(page, kyoto);
+  const counting = "**/rest/v1/rpc/itinit_count_map_requests";
+  await page.route(counting, (route) => route.fulfill({ status: 500, json: { message: "Down" } }));
+  await open(page, sampleTrip);
+  await button(page, "Map").click();
+  await expect(section(page)).toContainText("can’t be reached right now");
+  await page.unroute(counting);
+  await page.route(counting, (route) => route.fulfill({ json: 0 }));
+  await section(page).getByRole("button", { name: "Try again" }).click();
+  await expect(section(page)).toContainText("limit for today is reached");
+  await expect(page.locator(".ag-scroll").getByRole("button", { name: /^Kiyomizu-dera,/ })).toBeVisible();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("One day shows that day's stops full screen and goes back to the calendar", async ({ page }) => {
+    await standInForGoogle(page, kyoto);
+    await open(page, sampleTrip);
+    await expect(button(page, "Map")).toHaveCount(0);
+    await button(page, "View: Whole trip").tap();
+    await button(page, "One day").tap();
+    await button(page, "Map").tap();
+    await expect(pin(page, "Kiyomizu-dera")).toBeVisible();
+    await expect(page.locator(".ag-scroll")).toBeHidden();
+    await page
+      .getByRole("navigation", { name: "Days" })
+      .getByRole("button", { name: /Apr(il)? 6/ })
+      .tap();
+    await expect(pin(page, "Tenryu-ji gardens")).toBeVisible();
+    await expect(pin(page, "Kiyomizu-dera")).toHaveCount(0);
+    await button(page, "Map").tap();
+    await expect(
+      page.locator(".ag-scroll").getByRole("button", { name: /^Tenryu-ji gardens,/ }),
+    ).toBeVisible();
+  });
+});

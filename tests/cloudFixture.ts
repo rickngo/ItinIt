@@ -94,6 +94,9 @@ type Answers = {
   invitation: InvitedTrip | null;
   join_trip: string;
   send_feedback: void;
+  count_map_requests: number;
+  map_positions: { key: string; latitude: number | null; longitude: number | null }[];
+  keep_map_positions: void;
 };
 type Method = keyof Answers;
 
@@ -125,6 +128,9 @@ const methods: {
   invitation: ["token"],
   join_trip: ["token"],
   send_feedback: ["report", "message", "trip", "section", "version", "browser", "screenshot"],
+  count_map_requests: ["kind", "wanted"],
+  map_positions: ["id", "keys"],
+  keep_map_positions: ["id", "found"],
   read_link: ["token"],
   activity_interests: ["id", "activities"],
   set_activity_interest: ["id", "activity_id", "interested", "alone"],

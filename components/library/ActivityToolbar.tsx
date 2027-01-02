@@ -3,7 +3,8 @@ import { FilterMenu, type FacetList } from "../ui/lists/FilterMenu";
 import { ListCount } from "../ui/lists/ListCount";
 import { SearchField } from "../ui/lists/SearchField";
 import { GroupMenu, SortMenu } from "../ui/lists/ListMenus";
-import { LayoutToggle, listOrCards } from "../ui/lists/LayoutToggle";
+import { mapConfigured } from "@/lib/map/key";
+import { LayoutToggle, listCardsOrMap, listOrCards } from "../ui/lists/LayoutToggle";
 import { ViewMenu } from "../ui/lists/ViewMenu";
 import { facets, sortChoices } from "./activityRows";
 import type { LibraryView } from "./libraryMemory";
@@ -62,7 +63,11 @@ export function ActivityToolbar({
       <div className="tools view-tools">
         <ListCount shown={groups.shown} total={groups.total} one="activity" many="activities" />
         <ColumnsMenu columns={columns} list={view === "list"} />
-        <LayoutToggle choices={listOrCards} view={view} change={(view) => remember({ view })} />
+        <LayoutToggle
+          choices={mapConfigured ? listCardsOrMap : listOrCards}
+          view={view}
+          change={(view) => remember({ view })}
+        />
       </div>
       {(groups.failed || columns.failed) && (
         <div className="filter-chips" role="alert">

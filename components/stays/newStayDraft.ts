@@ -1,3 +1,4 @@
+import { type ChosenPlace, withName, withPlace } from "../map/chosenPlace";
 import {
   asId,
   type ActivityId,
@@ -106,7 +107,7 @@ export function pickPlaceToStay(draft: NewStayDraft, editor: VisitEditor, id: Ac
 export function renamePlaceToStay(draft: NewStayDraft, title: string): NewStayDraft {
   const { added, stay } = draft.plan;
   const [unsaved] = added;
-  if (unsaved) return { ...draft, plan: { stay, added: [{ ...unsaved, title }] } };
+  if (unsaved) return { ...draft, plan: { stay, added: [withName(unsaved, title)] } };
   const other = { ...blankItem(null, null, "stay"), title };
   const prefill = mayPrefill(draft);
   return {
@@ -114,6 +115,11 @@ export function renamePlaceToStay(draft: NewStayDraft, title: string): NewStayDr
     plan: { stay: stayAt(stay, other.id, (option) => (prefill ? undefined : option.quote)), added: [other] },
     prefilled: prefill ? new Set() : draft.prefilled,
   };
+}
+
+export function fillPlaceToStay(draft: NewStayDraft, place: ChosenPlace): NewStayDraft {
+  const { plan, ...renamed } = renamePlaceToStay(draft, place.name);
+  return { ...renamed, plan: { ...plan, added: plan.added.map((each) => withPlace(each, place)) } };
 }
 
 export function changeNewStay(draft: NewStayDraft, editor: VisitEditor, next: StayPlan): NewStayDraft {

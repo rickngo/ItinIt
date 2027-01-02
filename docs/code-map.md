@@ -23,6 +23,7 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 | [lib/address.ts](../lib/address.ts) | The address of each trip and section, and where to return after signing in |
 | [lib/cloud](../lib/cloud/index.ts) | Calls to Supabase, a file each for accounts, trips, sharing, interest and live signals. Every answer is checked before the app uses it |
 | [lib/storage.ts](../lib/storage.ts) | Reading and keeping things on the device |
+| [lib/map](../lib/map/google.ts) | Asking Google for places and positions, for `/api/map`. Only the server uses it, apart from `schema` and `key` |
 | [lib/places.ts](../lib/places.ts) | Finding a place and its time zone by name, for `/api/places`. Only the server loads the list |
 
 Import from `@/lib/model` and `@/lib/planning`, not from the files inside them. Only `lib/address.ts` takes `asId` from its own file, because the sign-in page needs it and would otherwise load the whole model.
@@ -44,6 +45,7 @@ The build runs [React Compiler](https://react.dev/learn/react-compiler), which r
 | [stays](../components/stays/StayLines.tsx) | Places to stay and nights |
 | [transport](../components/transport/TransportLines.tsx) | Transport and its legs |
 | [travelers](../components/travelers/Travelers.tsx) | People, and separate plans |
+| [map](../components/map/TripMap.tsx) | The map beside the calendar and on the Activities page, and the places suggested while typing. `pins` decides what is on it, `arrange` keeps pins and names apart, and only `TripMap` and the hooks beside it know Google |
 | [selection](../components/selection/GroupEdits.tsx) | Changing several things at once |
 | [feedback](../components/feedback/SendFeedback.tsx) | Reporting a problem or an idea, with a picture of the page |
 | [trips](../components/trips/Welcome.tsx) | Accounts and Profile, creating and sharing trips, the view link, the offline page and trips that can’t be opened |

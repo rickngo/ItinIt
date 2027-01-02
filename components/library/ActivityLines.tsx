@@ -112,7 +112,7 @@ export function AddressLine({
   disabled,
   first,
 }: LineProps<"address"> & { first?: AreaPart }) {
-  const { title, location, region, subRegion } = details.values;
+  const { title, location, placeId, region, subRegion } = details.values;
   const missing = missingArea(region, subRegion);
   return (
     <DetailLine
@@ -126,7 +126,7 @@ export function AddressLine({
       onOpen={() => window.open("address")}
       end={
         (location || region || subRegion) && (
-          <Directions icon className="icon" name={title} address={location || region} />
+          <Directions icon className="icon" name={title} address={location || region} placeId={placeId} />
         )
       }
     >
@@ -209,7 +209,7 @@ function TypeWindow({ details, close }: WindowFormProps) {
         among={placeToStay ? ["stay"] : ["activity", "food"]}
         chosen={{ category: kindOf(category), subcategory }}
         change={
-          placeToStay ? undefined : (type) => draft.source.change(activity, "category", type.category, false)
+          placeToStay ? undefined : (type) => draft.source.change(activity, { category: type.category })
         }
         pick={pick}
       />
@@ -297,14 +297,14 @@ function PlacePriceWindow({ details, close }: WindowFormProps) {
         invalidField={invalid}
         errorId={errorId}
         amount={amount}
-        setAmount={(value) => draft.source.change(activity, "nightlyAmount", value)}
+        setAmount={(value) => draft.source.change(activity, { nightlyAmount: value })}
         currency={currency}
         setCurrency={(value) => {
           setCurrencyTouched(true);
-          draft.source.change(activity, "nightlyCurrency", value);
+          draft.source.change(activity, { nightlyCurrency: value });
         }}
         fees={fees}
-        setFees={(value) => draft.source.change(activity, "nightlyFees", value)}
+        setFees={(value) => draft.source.change(activity, { nightlyFees: value })}
       />
     </DetailWindow>
   );

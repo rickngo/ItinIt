@@ -26,6 +26,7 @@ export type AgendaView = {
   panelOpen?: boolean;
   reveal?: { day: string; item?: string; region?: string };
   onVisibleDay?: (day: string) => void;
+  onDaysShown?: (days: string[]) => void;
 };
 
 export type AgendaProps = AgendaView & {
@@ -36,6 +37,7 @@ export type AgendaProps = AgendaView & {
   settings?: AgendaSettings;
   cards?: CardSettings;
   interest?: Map<string, { name: string }[]>;
+  dayColors?: Map<string, string>;
   now?: { day: string; time: string };
   onAnytime?: () => void;
   onStays?: () => void;

@@ -1,10 +1,14 @@
-import { CalendarDays, LayoutGrid, List, type LucideIcon, Table2 } from "lucide-react";
+import { CalendarDays, LayoutGrid, List, type LucideIcon, Map, Table2 } from "lucide-react";
 
 type Layout<Value extends string> = { value: Value; label: string; hint: string; icon: LucideIcon };
 
 export const listOrCards = [
   { value: "list", label: "List view", hint: "List", icon: List },
   { value: "cards", label: "Card view", hint: "Cards", icon: LayoutGrid },
+] as const;
+export const listCardsOrMap = [
+  ...listOrCards,
+  { value: "map", label: "Map view", hint: "Map", icon: Map },
 ] as const;
 export const listOrTable = [
   { value: "list", label: "List view", hint: "List", icon: List },

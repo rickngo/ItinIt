@@ -15,15 +15,18 @@ export type DatabaseFunctions = {
     p_confirm_bookings?: boolean | null;
   };
   itinit_change_view_link: { p_id: string; p_change: string };
+  itinit_count_map_requests: { p_kind: string; p_wanted: number };
   itinit_create_trip: { p_trip: unknown; p_self?: string | null };
   itinit_delete_account: { p_heirs: unknown };
   itinit_delete_trip: { p_id: string };
   itinit_invitation: { p_token: string };
   itinit_invite_link: { p_id: string };
   itinit_join_trip: { p_token: string };
+  itinit_keep_map_positions: { p_id: string; p_found: unknown };
   itinit_leave_trip: { p_id: string };
   itinit_load_trip: { p_id: string };
   itinit_load_trips: { p_known?: unknown; p_open?: string[] | null; p_only?: string[] | null };
+  itinit_map_positions: { p_id: string; p_keys: string[] };
   itinit_photos: { p_known?: unknown };
   itinit_read_link: { p_token: string };
   itinit_remove_editor: { p_id: string; p_account: string };

@@ -1,5 +1,8 @@
 "use client";
 
+import { mapConfigured } from "@/lib/map/key";
+import { AddWindow } from "../adding/parts";
+import { ActivityMap, DayMap } from "../map/parts";
 import { keepOfflineShell } from "../trips/offlineShell";
 import { NotLoaded, Opening } from "../trips/WelcomePage";
 import { later } from "../ui/later";
@@ -36,7 +39,17 @@ export const OfflineTrip = later(async () => (await import("../trips/OfflineTrip
 });
 
 export async function loadParts() {
-  const all = [SidePanels, PlannerAddWindow, PlannerDialogs, OverlayDialog, RemoveItem, OfflineTrip];
+  const maps = mapConfigured ? [DayMap, ActivityMap] : [];
+  const all = [
+    AddWindow,
+    SidePanels,
+    PlannerAddWindow,
+    PlannerDialogs,
+    OverlayDialog,
+    RemoveItem,
+    OfflineTrip,
+    ...maps,
+  ];
   await Promise.all(all.map((part) => part.preload()));
   await keepOfflineShell();
 }

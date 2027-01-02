@@ -24,7 +24,9 @@ export function PlaceToStayPanel(props: SavedPanelProps) {
       ? "price"
       : focusField === "cancellation" || invalid === "cancellationPolicy"
         ? "cancellation"
-        : windowOf(invalid ?? part);
+        : focusField === "address"
+          ? "address"
+          : windowOf(invalid ?? part);
   const window = useOpenWindow<ActivityWindow | "notes" | "times" | "price" | "cancellation">(startWindow);
   const stays = trip.stays
     .filter((s) => s.options.some((o) => o.activityId === id))

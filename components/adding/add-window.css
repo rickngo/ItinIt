@@ -12,6 +12,17 @@
   }
 }
 
+.add-window > .chosen-address {
+  min-height: 1.125rem;
+  margin: 4px 18px 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .add-spot {
   position: fixed;
   pointer-events: none;

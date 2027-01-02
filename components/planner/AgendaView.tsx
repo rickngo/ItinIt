@@ -1,5 +1,6 @@
 "use client";
 
+import { DayMap } from "../map/parts";
 import { SelectionBar } from "../selection/SelectionBar";
 import { Part } from "../ui/windows/Part";
 import { AgendaTools } from "./AgendaTools";
@@ -10,6 +11,7 @@ import { useRemoving } from "./removals/useRemoving";
 import type { Planner } from "./usePlanner";
 
 export function AgendaView({
+  app,
   view,
   page,
   agenda,
@@ -22,10 +24,21 @@ export function AgendaView({
   interest,
 }: Pick<
   Planner,
-  "view" | "page" | "agenda" | "group" | "panels" | "openers" | "saving" | "changes" | "library" | "interest"
+  | "app"
+  | "view"
+  | "page"
+  | "agenda"
+  | "group"
+  | "panels"
+  | "openers"
+  | "saving"
+  | "changes"
+  | "library"
+  | "interest"
 >) {
   const { trip } = view;
-  const { compact, tab, workspace } = page;
+  const { compact, map, tab, workspace } = page;
+  const mapShown = map.open && tab === "agenda";
   const { remove, question } = useRemoving({ view, saving, changes, library });
   return (
     <div className="itinerary" hidden={tab !== "agenda"}>
@@ -60,13 +73,18 @@ export function AgendaView({
             )}
           </aside>
         )}
-        <div className="calendar-wrap">
+        <div className="calendar-wrap" hidden={compact && mapShown}>
           <Part key={trip.id} name="The itinerary">
             <Itinerary
               {...{ view, page, agenda, group, panels, openers, saving, changes, library, interest, remove }}
             />
           </Part>
         </div>
+        {mapShown && (
+          <Part key={trip.id} name="The map">
+            <DayMap {...{ app, view, page, agenda, panels, openers, library }} />
+          </Part>
+        )}
       </div>
       {question}
     </div>
