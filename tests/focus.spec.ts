@@ -42,7 +42,7 @@ test("a redrawn control keeps the focus without waiting for a frame", async ({ p
   const sidebar = page.getByRole("complementary", { name: "Planning sidebar" });
   const add = sidebar.getByRole("button", { name: "New activity", exact: true });
   await add.press("Enter");
-  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Name", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(add).toBeFocused();
