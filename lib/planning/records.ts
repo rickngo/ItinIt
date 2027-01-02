@@ -111,6 +111,18 @@ export function changedRecords<T extends { id: string }>(before: T[], after: T[]
   return ids;
 }
 
+export function sharingRows(known: Trip, trip: Trip): Trip {
+  const shared = recordKinds.map((kind) => {
+    const old = byId<RecordRow>(known[kind]);
+    const rows = recordsOf(trip, kind).map((row) => {
+      const was = old.get(row.id);
+      return was && stable(was) === stable(row) ? was : row;
+    });
+    return [kind, rows] as const;
+  });
+  return { ...trip, ...Object.fromEntries(shared) };
+}
+
 export function raiseRevisions(before: Trip, after: Trip, kinds: readonly RecordKind[] = recordKinds): Trip {
   const raised = kinds.map((kind) => {
     const old = byId<RecordRow>(before[kind]);

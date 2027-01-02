@@ -6,18 +6,31 @@ import type { ActivityType } from "@/lib/suggestedType";
 
 export type FoundPlace = ListedPlace & { picked?: boolean; type?: ActivityType; details?: PlaceDetails };
 
+export type PlaceLookup = {
+  find: (ids: string[]) => Promise<void>;
+  stop: () => string[];
+};
+
 export type MapListImport = {
   step: "file" | "lists" | "places" | "fix";
   lists: { name: string; places: FoundPlace[] }[];
   list: number;
   opened?: string;
   finding: string[];
+  lookup?: PlaceLookup;
   trouble?: "limit" | "failed";
 };
 
 export const emptyImport: MapListImport = { step: "file", lists: [], list: 0, finding: [] };
 
-export const withLists = (lists: MapList[]): MapListImport => ({ ...emptyImport, lists, step: "lists" });
+export const withLists = ({ finding }: MapListImport, lists: MapList[]): MapListImport => ({
+  ...emptyImport,
+  lists,
+  finding,
+  step: "lists",
+});
+
+export const without = (ids: string[], gone: string[]) => ids.filter((id) => !gone.includes(id));
 
 export const placesOf = ({ lists, list }: MapListImport) => lists[list]?.places ?? [];
 

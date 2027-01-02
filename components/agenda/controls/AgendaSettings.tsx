@@ -111,10 +111,10 @@ export function useAgendaSettings(
       .filter(Boolean)
       .join(" and "),
     retry: () => {
-      if (agenda.error) agenda.save(agenda.value);
-      if (cards.error) cards.save(cards.value);
+      if (agenda.error) agenda.retry();
+      if (cards.error) cards.retry();
     },
-    change: (patch: Partial<SavedSettings>) => agenda.save({ ...agenda.value, ...patch }),
+    change: (patch: Partial<SavedSettings>) => agenda.change((now) => ({ ...now, ...patch })),
   };
 }
 

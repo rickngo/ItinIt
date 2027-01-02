@@ -56,7 +56,9 @@ test("signing out leaves nothing to read, with or without a connection", async (
   await expect(page.getByText(/Kyoto/)).toHaveCount(0);
 });
 
-test("a new build keeps all its own files and removes those of the one before", async ({ page }) => {
+test("a new build keeps all its own files and those of the one before, and removes older ones", async ({
+  page,
+}) => {
   await ready(page);
   const before = await shell(page);
   expect(before.names).toHaveLength(1);
@@ -64,14 +66,38 @@ test("a new build keeps all its own files and removes those of the one before", 
   expect(before.files).toContain("/");
   await page.evaluate(async () => {
     await (await navigator.serviceWorker.getRegistration())!.unregister();
-    const old = await caches.open("itinit-the-one-before");
-    await old.put("/_next/static/chunks/old.js", new Response("old"));
+    const [current] = await caches.keys();
+    await caches.delete(current!);
+    for (const build of ["older", "before"]) {
+      const cache = await caches.open("itinit-" + build);
+      await cache.put(`/_next/static/chunks/${build}.js`, new Response(build));
+      await cache.put("/", new Response("The page of a build before"));
+    }
   });
   await page.reload();
-  await expect.poll(() => shell(page)).toEqual(before);
+  await expect.poll(async () => (await shell(page)).names).toEqual(["itinit-before", ...before.names]);
+  expect((await shell(page)).files).toEqual(["/_next/static/chunks/before.js", "/", ...before.files]);
+  expect(await page.evaluate(() => fetch("/_next/static/chunks/before.js").then((file) => file.text()))).toBe(
+    "before",
+  );
   await page.context().setOffline(true);
   await page.reload();
   await expect(copy(page)).toBeVisible();
+});
+
+test("the last trip opens when the server answers with an error", async ({ page, context }) => {
+  await ready(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  let failed = 0;
+  await context.route("**/*", (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname.startsWith("/_next/static/")) return route.fallback();
+    failed++;
+    return route.fulfill({ status: 503, body: "Down" });
+  });
+  await page.reload();
+  await expect(copy(page)).toBeVisible();
+  expect(failed).toBeGreaterThan(0);
 });
 
 test("the letters look the same without a connection", async ({ page, context }) => {

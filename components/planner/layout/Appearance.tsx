@@ -61,9 +61,9 @@ export function useAppearance(account: Account | null) {
     const { settings } = account;
     setAdopted(account.id);
     setValue({
-      design: settings.design ?? value.design,
-      dark: settings.dark ?? value.dark,
-      illustration: settings.illustration ?? value.illustration,
+      design: settings.design ?? initial.design,
+      dark: settings.dark,
+      illustration: settings.illustration ?? initial.illustration,
     });
   }
   useWhenReady(adopted, () => void keepOnDevice(value));

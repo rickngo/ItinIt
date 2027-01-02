@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { eraseStored, keepStored, readStored, type StorageArea } from "@/lib/storage";
 
-type Kept = { value: string | null; failed: boolean };
-type Update = string | null | ((current: string | null) => string | null);
+type Change = (current: string | null) => string | null;
+type Kept = { value: string | null; unsaved: Change[] };
 
-const empty: Kept = { value: null, failed: false };
+const empty: Kept = { value: null, unsaved: [] };
 const values = new Map<string, Kept>();
 const listeners = new Set<() => void>();
 
@@ -17,26 +17,39 @@ function read(area: StorageArea, key: string) {
   const name = area + ":" + key;
   let kept = values.get(name);
   if (!kept) {
-    kept = { value: readStored(key, area), failed: false };
+    kept = { value: readStored(key, area), unsaved: [] };
     values.set(name, kept);
   }
   return kept;
 }
 
 export function useStored(key: string, area: StorageArea = "local") {
-  const { value, failed } = useSyncExternalStore(
+  const { value, unsaved } = useSyncExternalStore(
     subscribe,
     () => read(area, key),
     () => empty,
   );
 
-  function save(update: Update) {
-    const next = typeof update === "function" ? update(read(area, key).value) : update;
-    const failed = !(next === null ? eraseStored(key, area) : keepStored(key, next, area));
-    values.set(area + ":" + key, { value: next, failed });
+  function keep(value: string | null, unsaved: Change[]) {
+    const next = unsaved.reduce((stored, change) => change(stored), readStored(key, area));
+    const saved = next === null ? eraseStored(key, area) : keepStored(key, next, area);
+    values.set(area + ":" + key, { value, unsaved: saved ? [] : unsaved });
     for (const listener of listeners) listener();
-    return !failed;
+    return saved;
+  }
+  function change(update: Change) {
+    const now = read(area, key);
+    return keep(update(now.value), [...now.unsaved, update]);
   }
 
-  return { value, failed, save };
+  return {
+    value,
+    failed: unsaved.length > 0,
+    change,
+    save: (next: string | null) => keep(next, [() => next]),
+    retry: () => {
+      const now = read(area, key);
+      return keep(now.value, now.unsaved);
+    },
+  };
 }

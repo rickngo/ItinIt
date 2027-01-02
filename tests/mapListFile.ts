@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 
-const place = (name: string, numbers: string) =>
+export const place = (name: string, numbers: string) =>
   `https://www.google.com/maps/place/${encodeURIComponent(name)}/data=!4m2!3m1!1s${numbers}`;
 export const numbers = {
   phantasialand: "0x47bf18127c90d325:0xbb5eddf05d0565f",

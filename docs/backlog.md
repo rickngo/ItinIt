@@ -23,6 +23,23 @@ Only what is still open. Take an item out when it is built.
 - Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, and sharing links for one traveler.
 - More filters for research details, once a map is designed.
 
+### Code and tests
+
+From a review of the interface and the tests, checked on 2 January 2027. Travelers don’t notice these.
+
+- Trips: `openTrip` on a trip that isn’t listed loads it and then drops it. Signing out leaves `closed`, `incoming` and `error` as they were.
+- Loading: the wait after failures isn’t reset once loading works again, and a change heard during a save can load up to a second late.
+- Map: after the limit is reached, one needless request still goes out. Lookups that overlap can finish in any order, and one function is named like a hook but isn’t one.
+- Saving: `queue.returned` is never cleared.
+- The interest store is created in `useMemo`, which React may throw away.
+- Drawing: `SidebarRow` never profits from its `memo`, and hand-written memoization that doesn’t work should go. The clock of a trip is worked out twice, in `useAgendaSettings` and `useAgendaDays`. `useParents` works out the items again.
+- Remove `useWhenReady` and do each of its eight uses directly.
+- The service worker’s file list cuts paths at the first `.next`, which breaks in a folder whose own name contains it.
+- GitHub checks: the weekly check has no summary when installing fails, and each push builds the app three times.
+- Page tests: `intercept` can leak into the next test, requests lose their abort signal, and `matchMedia` never reports a change.
+- The Google stand-in’s `Overlay.setMap(null)` doesn’t remove the overlay.
+- Replace the fixed waits in tests: `hear()` and the one in `tests/friends.spec.ts`.
+
 ## The live site
 
 - Give the live site its own [Google Maps key](cloud.md#google-maps), with Rick’s billing account, daily limits and emails about usage.

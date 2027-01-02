@@ -5,6 +5,8 @@ import { scrollIntoView } from "../hooks/drawn";
 import { markedField } from "../fields/markField";
 import { useListener } from "../hooks/useListener";
 import { dialogInFront, staysOpenBehind } from "./openWindows";
+import { useSteady } from "../hooks/useSteady";
+import { Arrivals, useArrivals } from "./arrivals";
 import { useTyping } from "./typing";
 import { sure } from "@/lib/sure";
 
@@ -51,12 +53,14 @@ export function DetailWindow({
   children: ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
+  const arrivals = useArrivals();
   const answering = useRef(false);
   function finish(leaving: boolean) {
     if (answering.current) return;
     answering.current = true;
     void Promise.resolve(done(sure(form.current), leaving)).finally(() => (answering.current = false));
   }
+  const latest = useSteady({ finish });
   function leave(target: EventTarget | null) {
     if (!(target instanceof Element) || sure(form.current).contains(target)) return;
     const own = sure(sure(form.current).closest(".detail-line")).querySelector("button");
@@ -81,11 +85,11 @@ export function DetailWindow({
       noValidate
       onSubmit={(event: SubmitEvent) => {
         event.preventDefault();
-        finish(false);
+        arrivals.whenArrived(() => latest.finish(false));
       }}
       onBlur={(event) => leave(event.relatedTarget)}
     >
-      {children}
+      <Arrivals value={arrivals}>{children}</Arrivals>
       {error && (
         <p id={errorId} className="error" role="alert">
           {error}
@@ -94,7 +98,9 @@ export function DetailWindow({
       {action && (
         <footer>
           {leading}
-          <button className="primary">{action}</button>
+          <button className="primary" disabled={arrivals.waiting}>
+            {action}
+          </button>
         </footer>
       )}
     </form>

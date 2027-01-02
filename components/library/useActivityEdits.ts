@@ -14,10 +14,14 @@ type Draft = {
   revision: number;
   changes: Partial<Values>;
   due: number;
+  unfinished: Field[];
   error?: string;
   conflict?: boolean;
   final?: boolean;
 };
+
+const finished = ({ changes, unfinished }: Pick<Draft, "changes" | "unfinished">): Partial<Values> =>
+  Object.fromEntries(Object.entries(changes).filter(([field]) => !unfinished.some((f) => f === field)));
 
 export type ActivityEdits = ReturnType<typeof useActivityEdits>;
 export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) => Promise<Trip>) {
@@ -40,9 +44,10 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
   }
 
   function change(a: SavedActivity, changes: Partial<Values>, complete = false) {
-    const area = keysOf(changes).every((field) => field === "region" || field === "subRegion");
+    const fields = keysOf(changes);
+    const typingArea = !complete && fields.every((field) => field === "region" || field === "subRegion");
     const saved = savedValues(a);
-    const due = complete ? Date.now() : area ? Infinity : Date.now() + 480;
+    const due = Date.now() + (complete ? 0 : 480);
     replace(a.id, (previous) => ({
       id: a.id,
       revision: previous?.revision ?? a.revision,
@@ -50,13 +55,18 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
         ...previous?.changes,
         ...withSettled(changes, { ...saved, ...previous?.changes }, saved),
       },
-      due,
+      due: typingArea ? (previous?.due ?? Infinity) : due,
+      unfinished: [
+        ...(previous?.unfinished ?? []).filter((field) => !fields.includes(field)),
+        ...(typingArea ? fields : []),
+      ],
       ...(previous?.conflict ? { conflict: true, error: previous.error } : {}),
     }));
   }
 
   const send = useEffectEvent(async (sent: Draft) => {
-    const { id, changes } = sent;
+    const { id } = sent;
+    const changes = finished(sent);
     const keep = async () => {
       const a = find(id);
       if (!a || a.revision !== sent.revision) throw new EditConflict();
@@ -66,10 +76,12 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
       const saved = changed.length ? await save(edited) : trip;
       const revision = saved.activities.find((row) => row.id === id)?.revision ?? a.revision;
       replace(id, (current) => {
-        if (!current || sent === current) return;
+        if (!current) return;
         const remaining = { ...current.changes };
         for (const f of keysOf(changes)) if (remaining[f] === changes[f]) delete remaining[f];
-        if (Object.keys(remaining).length) return { ...current, revision, changes: remaining };
+        const left = { ...current, revision, changes: remaining };
+        if (keysOf(finished(left)).length) return left;
+        if (keysOf(remaining).length) return { ...left, due: Infinity };
       });
     };
     const failed = (error: unknown) =>

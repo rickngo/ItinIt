@@ -29,7 +29,13 @@ function resolve(lookups: Lookups, spots: Spots): Resolved {
   return { spot: null };
 }
 
-async function ask(trip: Trip["id"], keys: string[]) {
+const underWay = new Set<string>();
+
+async function ask(trip: Trip["id"], missing: string[]) {
+  const nameOf = (key: string) => trip + "\n" + key;
+  const keys = missing.filter((key) => !underWay.has(nameOf(key)));
+  if (!keys.length) return;
+  for (const key of keys) underWay.add(nameOf(key));
   const wanted = keys.map((key) => JSON.parse(key) as Wanted);
   await attempt(
     async () => {
@@ -46,6 +52,9 @@ async function ask(trip: Trip["id"], keys: string[]) {
       failed: (error) => {
         noteProblem("Positions on the map", error);
         memory.write(trip, { ...known(trip), failed: true });
+      },
+      done: () => {
+        for (const key of keys) underWay.delete(nameOf(key));
       },
     },
   );

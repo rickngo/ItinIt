@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { use, useEffect, useEffectEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { MapLimitError, openMapPlace, suggestMapPlaces } from "@/lib/cloud";
 import type { MapSuggestion } from "@/lib/map/schema";
 import { coordinatesIn, newId, type Trip } from "@/lib/model";
@@ -6,6 +7,7 @@ import { noteProblem } from "@/lib/problems";
 import { attempt } from "../ui/attempt";
 import { useSteady } from "../ui/hooks/useSteady";
 import { createPause } from "../ui/timers";
+import { Arrivals } from "../ui/windows/arrivals";
 import type { ChosenPlace } from "./chosenPlace";
 
 const fewestLetters = 3;
@@ -13,8 +15,11 @@ const pause = 300;
 
 type Found = { suggestions: MapSuggestion[]; limited?: boolean };
 
-function useSuggestions(trip: Trip, words: string, session: string) {
-  const [found, setFound] = useState<Found>({ suggestions: [] });
+const nothing: Found = { suggestions: [] };
+
+function useSuggestions(trip: Trip, session: string) {
+  const [words, setWords] = useState("");
+  const [found, setFound] = useState(nothing);
   const ask = useEffectEvent((): Promise<Found> =>
     attempt(async () => ({ suggestions: await suggestMapPlaces(trip, words, session) }), {
       failed: (error) => {
@@ -37,33 +42,38 @@ function useSuggestions(trip: Trip, words: string, session: string) {
       typing.stop();
     };
   }, [words]);
-  return found;
+  function search(next: string) {
+    setWords(next);
+    if (next.length < fewestLetters) setFound(nothing);
+  }
+  return { found, search };
 }
 
 export function useMapSuggestions(trip: Trip, choose: (place: ChosenPlace) => void) {
-  const [words, setWords] = useState("");
   const [session, setSession] = useState(newId);
   const choosing = useRef<string>(undefined);
   const chosen = useSteady({ choose });
-  const found = useSuggestions(trip, words, session);
-  const { suggestions, limited } = words.length < fewestLetters ? { suggestions: [] } : found;
+  const { whileArriving } = use(Arrivals);
+  const { found, search } = useSuggestions(trip, session);
+  const { suggestions, limited } = found;
 
   function pick(placeId: string) {
     const place = suggestions.find((each) => each.placeId === placeId);
     if (!place) return;
     choosing.current = placeId;
-    setWords("");
+    search("");
     setSession(newId());
     const { name, area } = place;
     chosen.choose({ name, placeId, location: area });
-    void attempt(
+    const arriving = attempt(
       async () => {
         const { address, ...areas } = await openMapPlace(trip, placeId, session);
         if (choosing.current === placeId)
-          chosen.choose({ name, placeId, location: address || area, ...areas });
+          flushSync(() => chosen.choose({ name, placeId, location: address || area, ...areas }));
       },
       { failed: (error) => noteProblem("Chosen place", error) },
     );
+    whileArriving(arriving);
   }
   return {
     options: suggestions.map(({ placeId, name, area }) => ({
@@ -77,7 +87,7 @@ export function useMapSuggestions(trip: Trip, choose: (place: ChosenPlace) => vo
     empty: limited ? "No suggestions for now. Try again tomorrow." : undefined,
     type: (text: string) => {
       choosing.current = undefined;
-      setWords(coordinatesIn(text) ? "" : text.trim());
+      search(coordinatesIn(text) ? "" : text.trim());
     },
     pick,
   };

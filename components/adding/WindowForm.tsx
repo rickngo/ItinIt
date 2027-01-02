@@ -5,10 +5,13 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  use,
   useLayoutEffect,
   useRef,
 } from "react";
 import { LitFeedback } from "../feedback/LitFeedback";
+import { useSteady } from "../ui/hooks/useSteady";
+import { Arrivals, useArrivals } from "../ui/windows/arrivals";
 import { connectMenu } from "../ui/windows/menu";
 import { type AddWindowState, firstField } from "./useAddWindow";
 import { sure } from "@/lib/sure";
@@ -67,6 +70,8 @@ export function WindowForm({
 }) {
   const { form } = state;
   const scrim = useShownAtOnce(form, step);
+  const arrivals = useArrivals();
+  const latest = useSteady({ submit });
   return (
     <>
       <div ref={scrim} popover="manual" className="add-scrim" aria-hidden="true" />
@@ -81,12 +86,12 @@ export function WindowForm({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          submit();
+          arrivals.whenArrived(latest.submit);
         }}
         onKeyDown={moveInList}
         onToggle={(event) => event.newState === "closed" && state.closed(leave)}
       >
-        {children}
+        <Arrivals value={arrivals}>{children}</Arrivals>
         {error ? (
           <p id={errorId} className="error" role="alert">
             {error}
@@ -102,14 +107,23 @@ export function WindowForm({
 }
 
 export function WindowActions({ words, openDetails }: { words: string; openDetails?: () => void }) {
+  const { waiting, whenArrived } = use(Arrivals);
+  const latest = useSteady({ openDetails });
   return (
     <footer>
       {openDetails && (
-        <button type="button" className="outline-new" onClick={openDetails}>
+        <button
+          type="button"
+          className="outline-new"
+          disabled={waiting}
+          onClick={() => whenArrived(() => latest.openDetails?.())}
+        >
           More details
         </button>
       )}
-      <button className="primary">{words}</button>
+      <button className="primary" disabled={waiting}>
+        {words}
+      </button>
     </footer>
   );
 }

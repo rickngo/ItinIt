@@ -105,3 +105,19 @@ test("a saved trip keeps its place in the list", async () => {
   expect(order).toContain(other.id);
   stop();
 });
+
+test("a change of whose clock the trip follows arrives without a new version of the trip", async () => {
+  await open();
+  cleanup();
+  const store = createTripsStore();
+  const stop = store.connect();
+  await waitFor(() => expect(titleIn(store)).toBe(person.trip!.title));
+  const [row] = store.read().trips!;
+  const clockTraveler = row!.trip.id as string as NonNullable<(typeof row & object)["clockTraveler"]>;
+  store.actions.apply([{ ...row!, clockTraveler } as typeof row & object]);
+  expect(store.read().trips![0]!.clockTraveler).toBe(clockTraveler);
+  const before = store.read().trips![0];
+  store.actions.apply([structuredClone(before!)]);
+  expect(store.read().trips![0]).toBe(before);
+  stop();
+});
