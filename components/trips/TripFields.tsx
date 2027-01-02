@@ -22,6 +22,7 @@ export function PlaceAndDates({ details }: { details: TripDetails }) {
         />
       </label>
       <PlaceField
+        kind="town"
         label="Destination"
         value={destination}
         placeholder="Florence, Italy"

@@ -179,7 +179,8 @@ export type ActivityDraft = ItemDraft & { id: ActivityId };
 // Outside: Postgres keeps neither half an emoji nor this one character.
 const text = z.string().refine((s) => s.isWellFormed() && !s.includes("\0"), "Unreadable character");
 
-export type Place = { name: string; area: string; zones: string[] };
+export type Place = { name: string; area: string; zones: string[]; airport?: true };
+export type PlaceKind = "town" | "stop" | "airport";
 
 // Outside: Postgres has no year 0.
 const yearOne = (s: string) => s >= "0001";

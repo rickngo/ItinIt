@@ -40,7 +40,9 @@ export async function findCity(text: string): Promise<Place | undefined> {
   const country = sure(countryOf(wanted));
   const searches = area.length ? [[city, ...area.slice(0, -1), country].join(" "), city] : [city];
   for (const query of new Set(searches)) {
-    const [first, ...others] = ((await searchPlaces(query)) ?? []).filter((place) => same(wanted, place));
+    const [first, ...others] = ((await searchPlaces(query, "town")) ?? []).filter((place) =>
+      same(wanted, place),
+    );
     if (!first) continue;
     const zones = new Set([first, ...others].flatMap((place) => place.zones));
     return !area.length || zones.size === 1 ? first : undefined;

@@ -128,6 +128,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 6.6 | Editing one leg leaves the other legs, their confirmations and passengers alone. | Rule |
 | 6.7 | Overnight transport is drawn on the right days. When it lands before it leaves, that date shows twice, plans keep the one they were put on, and the landing’s card ends at the landing. | Rule, browser |
 | 6.8 | Transport shows the fields of its mode, suggests the next connection, and opens the leg and field that is wrong. | Page |
+| 6.8a | An airport is found by its code, city or name, the large ones first, and gives its time zone. Other transport suggests it for its whole code. A flight that would land before it leaves asks for the arrival day. | Rule, page |
 | 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
 | 6.11 | A line with the new time zone stands right below the transport that changes it, and only for its passengers. | Rule, page, browser |

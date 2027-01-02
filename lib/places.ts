@@ -1,9 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Place } from "./model";
+import { ranked } from "./ranked";
 import { sure } from "./sure";
-
-const LIMIT = 8;
 
 export function fold(text: string) {
   return text
@@ -37,14 +36,12 @@ export async function findPlaces(query: string): Promise<Place[]> {
   const wanted = fold(query);
   if (!wanted) return [];
   const { zones, rows, keys, texts } = await places();
-  const found: [rank: number, index: number][] = [];
-  for (let i = 0; i < texts.length; i++) {
-    if (keys[i] === wanted || texts[i] === wanted) found.push([i / 10, i]);
-    else if (sure(texts[i]).startsWith(wanted)) found.push([i, i]);
-    else if (sure(keys[i]).includes(" " + wanted)) found.push([i * 10, i]);
-  }
-  found.sort(([a], [b]) => a - b);
-  return found.slice(0, LIMIT).map(([, i]) => {
+  const found = ranked(texts.length, (i) => {
+    if (keys[i] === wanted || texts[i] === wanted) return i / 10;
+    if (sure(texts[i]).startsWith(wanted)) return i;
+    return sure(keys[i]).includes(" " + wanted) ? i * 10 : undefined;
+  });
+  return found.map((i) => {
     const [name, area, own] = sure(rows[i]).split("\t");
     return {
       name: sure(name),

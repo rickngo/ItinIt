@@ -48,6 +48,7 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 
 - **Test each bug fix.** Add a test that fails without the fix. When you fix a kind of problem, add a lint or test that stops it from coming back, if one can.
 - **Ask Rick before changing what an existing test checks,** and say why it fails. Making it wait properly needs no approval. Tell Rick afterwards.
+- **Tests never ask Google.** They use the [stand-in](tests/googleStandIn.ts), so that they don’t use up the map’s free requests. Ask Rick before trying the real Google, also by hand on beta or live.
 
 ## Database rules
 

@@ -65,6 +65,7 @@ export {
   isSuggestedDuration,
   suggestedDurations,
   type Place,
+  type PlaceKind,
   type Transport,
   type Mode,
   type SavedMode,

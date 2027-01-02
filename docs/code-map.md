@@ -25,7 +25,7 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 | [lib/storage.ts](../lib/storage.ts) | Reading and keeping things on the device |
 | [lib/map](../lib/map/google.ts) | Asking Google for places and positions, for `/api/map`. Only the server uses it, apart from `schema` and `key` |
 | [lib/mapLists](../lib/mapLists/readLists.ts) | Reading the lists in a Google Takeout file, and which type a place on Google’s map becomes |
-| [lib/places.ts](../lib/places.ts) | Finding a place and its time zone by name, for `/api/places`. Only the server loads the list |
+| [lib/suggestedPlaces.ts](../lib/suggestedPlaces.ts) | What `/api/places` suggests: towns from `places`, airports from `findAirports`, or both. Only the server loads these lists |
 
 Import from `@/lib/model` and `@/lib/planning`, not from the files inside them. Only `lib/address.ts` takes `asId` from its own file, because the sign-in page needs it and would otherwise load the whole model.
 
