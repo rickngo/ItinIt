@@ -342,7 +342,7 @@ test("interest shows the same hearts and names in the row and the panel, and sur
   const described = async (find: () => Promise<HTMLElement>) =>
     document.getElementById((await find()).getAttribute("aria-describedby")!)?.textContent;
   await pressed(heart, false);
-  await user.click(await heart());
+  await click("Interested in Tile museum");
   await pressed(heart, true);
   expect(await described(heart)).toContain("You");
   await openRow("Tile museum");
@@ -353,7 +353,7 @@ test("interest shows the same hearts and names in the row and the panel, and sur
   await click("Activities");
   await pressed(heart, true);
   await openRow("Tile museum");
-  await user.click(await inPanel());
+  await click("Interested", await panel());
   await pressed(inPanel, false);
   await pressed(heart, false);
   await reload();
