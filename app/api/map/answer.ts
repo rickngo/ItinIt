@@ -2,10 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { GoogleLimit } from "@/lib/map/google";
 import { mapConfigured } from "@/lib/map/key";
+import { mapLimitReached } from "@/lib/map/schema";
 import { noteProblem } from "@/lib/problems";
 import { open, read, refuse } from "../trips/answers";
 
-const limitReached = () => refuse(429, "The map’s limit for today is reached. It’s back tomorrow.");
+const limitReached = () => refuse(429, mapLimitReached);
 
 export const answering =
   <T>(asked: z.ZodType<T>, answer: (db: SupabaseClient, input: T) => Promise<unknown>) =>

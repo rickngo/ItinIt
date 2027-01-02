@@ -50,7 +50,9 @@ export function TripMap({
       </MapFrame>
       {allowed && (limited || failed) && (
         <p className="map-trouble" role="status">
-          {limited ? "Some places are missing until tomorrow." : "Some places couldn’t be loaded."}
+          {limited
+            ? "Some places are missing for now. Try again tomorrow."
+            : "Some places couldn’t be loaded."}
           {!limited && (
             <button type="button" className="activity-link" onClick={retry}>
               Retry

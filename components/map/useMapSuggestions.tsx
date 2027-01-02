@@ -74,7 +74,7 @@ export function useMapSuggestions(trip: Trip, choose: (place: ChosenPlace) => vo
         </span>
       ),
     })),
-    empty: limited ? "Suggestions are back tomorrow" : undefined,
+    empty: limited ? "No suggestions for now. Try again tomorrow." : undefined,
     type: (text: string) => {
       choosing.current = undefined;
       setWords(coordinatesIn(text) ? "" : text.trim());

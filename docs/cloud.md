@@ -64,6 +64,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 47 | `202701020001_map` | Keeps the Google place of an activity, positions for 30 days, and how many requests went to Google each day. Apply it before the app that shows the map |
 | 48 | `202701020002_spots` | Keeps the pin or area that people set for an activity, and lets looked-up positions be areas. Apply it right before the app that uses it |
 | 49 | `202701020003_count_searches` | Counts searches at Google apart from place lookups. Apply it before the app that uses it |
+| 50 | `202701020004_limit_requests_by_month` | Stops requests to Google at 7,000 a month, raises the daily limits, and keeps the count when an account is deleted |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 
@@ -96,9 +97,9 @@ Beta uses its own Supabase project, holding only test data. Set it up in this or
 The [map](decisions.md#map) and the suggested places are hidden until `NEXT_PUBLIC_GOOGLE_MAPS_KEY` is set. Like the other public values, it is fixed when the site is built.
 
 - **Beta** uses a [Maps Demo Key](https://developers.google.com/maps/documentation/javascript/demo-key), for **Preview** only. It needs no card and stops at 100 requests a day for each service. Never use it on live.
-- **Live** needs its own key from a Google Cloud project with billing. Turn on only Maps JavaScript API and Places API (New), and set [daily limits](https://developers.google.com/maps/billing-and-pricing/manage-costs) of 300 for each. The browser sees that key, so allow it only on the live address and only for Maps JavaScript API. Put a second key, only for Places API (New), in `GOOGLE_MAPS_SERVER_KEY`, because requests from the server come from no address. Without it, the server uses the public key.
+- **Live** needs its own key from a Google Cloud project with billing. Turn on only Maps JavaScript API and Places API (New), and set [daily limits](https://developers.google.com/maps/billing-and-pricing/manage-costs) for each. At 300, Google itself keeps a month under the 10,000 that are [free](https://developers.google.com/maps/billing-and-pricing/overview). For a big planning day raise them to 1,500, and lower them again afterwards, because then only ItinIt’s own count keeps the month free. The browser sees that key, so allow it only on the live address and only for Maps JavaScript API. Put a second key, only for Places API (New), in `GOOGLE_MAPS_SERVER_KEY`, because requests from the server come from no address. Without it, the server uses the public key.
 
-The server asks Google for places, after `itinit_count_map_requests` has counted the requests and found room. That function holds ItinIt’s own limits, 300 a day for everyone and 200 for one person, for each kind of request: map openings, suggestions, searches and place lookups. Finding a typed address is a search and then a place lookup. Google’s searches are [free without a limit](https://developers.google.com/maps/billing-and-pricing/pricing) only while they ask for nothing but the place’s ID. To see what was used, read the `map_requests` table.
+The server asks Google for places, after `itinit_count_map_requests` has counted the requests and found room. That function holds ItinIt’s own limits, 7,000 a month and 1,500 a day for everyone and 750 a day for one person, for each kind of request: map openings, suggestions, searches and place lookups. Finding a typed address is a search and then a place lookup. Google’s searches are [free without a limit](https://developers.google.com/maps/billing-and-pricing/pricing) only while they ask for nothing but the place’s ID. To see what was used, read the `map_requests` table.
 
 ## Production
 

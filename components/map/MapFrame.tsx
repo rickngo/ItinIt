@@ -11,6 +11,7 @@ import {
 import { Minus, Plus } from "lucide-react";
 import { type ReactNode, use } from "react";
 import { mapKey } from "@/lib/map/key";
+import { mapLimitReached } from "@/lib/map/schema";
 import { MapLookNow } from "./mapLook";
 import { MapNotice } from "./MapNotice";
 import { landOf, mapStyles } from "./mapStyles";
@@ -81,9 +82,7 @@ export function MapFrame({
           <GoogleMap {...shown} />
         </APIProvider>
       )}
-      {opening.state === "limited" && (
-        <MapNotice>The map’s limit for today is reached. It’s back tomorrow.</MapNotice>
-      )}
+      {opening.state === "limited" && <MapNotice>{mapLimitReached}</MapNotice>}
       {opening.state === "failed" && (
         <MapNotice retry={opening.retry}>The map can’t be reached right now.</MapNotice>
       )}

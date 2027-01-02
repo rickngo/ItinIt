@@ -157,7 +157,7 @@ test("at Google’s limit, or without an answer, places can be added without an 
   limited = true;
   await start();
   await choose();
-  expect((await within(await popup()).findByRole("alert")).textContent).toMatch(/limit for today/);
+  expect((await within(await popup()).findByRole("alert")).textContent).toMatch(/limit is reached for now/);
   await button("Add 4 places", await popup());
   limited = false;
   broken = true;

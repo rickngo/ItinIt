@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  mapLimitReached,
   type MapPlace,
   type MapSuggestion,
   placeFound,
@@ -16,7 +17,7 @@ import { askApp, rpc } from "./client";
 
 export class MapLimitError extends Error {
   constructor() {
-    super("The map’s limit for today is reached. It’s back tomorrow.");
+    super(mapLimitReached);
     this.name = "MapLimitError";
   }
 }

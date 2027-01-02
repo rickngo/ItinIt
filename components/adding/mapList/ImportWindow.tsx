@@ -26,7 +26,7 @@ import { useFindPlaces } from "./useFindPlaces";
 
 const counted = (count: number) => count + (count === 1 ? " place" : " places");
 const troubles = {
-  limit: "Google’s limit for today is reached. Some places have no address.",
+  limit: "Google’s limit is reached for now. Some places have no address.",
   failed: "Google Maps can’t be reached. Some places have no address.",
 };
 

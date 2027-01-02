@@ -50,7 +50,7 @@ async function request<T>(path: string, answer: z.ZodType<T>, fields: string, bo
     body: body && JSON.stringify(body),
     cache: "no-store",
   });
-  if (response.status === 429) throw new GoogleLimit("Google's limit for today is reached.");
+  if (response.status === 429) throw new GoogleLimit("Google's limit is reached.");
   if (!response.ok) throw new Error("Google answered " + response.status + ": " + (await response.text()));
   return answer.parse(await response.json());
 }

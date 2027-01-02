@@ -7,6 +7,8 @@ const session = z.uuid();
 export const placesAtOnce = 25;
 
 const wanted = z.union([z.object({ placeId }), z.object({ words }), z.object({ area: words })]);
+export const mapLimitReached = "The map’s limit is reached for now. Try again tomorrow.";
+
 export type Wanted = z.infer<typeof wanted>;
 export type Sought = Exclude<Wanted, { placeId: string }>;
 

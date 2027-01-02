@@ -5,7 +5,7 @@ import { POST as findPositions } from "../../app/api/map/positions/route";
 import { POST as suggest } from "../../app/api/map/suggestions/route";
 import { newId, pinAt, type Trip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { database, rpc } from "../cloudFixture";
+import { database, rpc, uid } from "../cloudFixture";
 import { createTrip } from "../saving";
 import { copyTrip } from "../trips";
 
@@ -227,13 +227,14 @@ test("only people on a trip read or keep its positions", async () => {
   await expect(rpc(107, "keep_map_positions", trip.id, [])).rejects.toThrow("Trip edit access required");
 });
 
-test("a day’s requests stop at 200 for one person and 300 for everyone, each kind on its own", async () => {
+test("a day’s requests stop at 750 for one person and 1,500 for everyone, each kind on its own", async () => {
   const db = await database();
   const count = (n: number, kind: string, wanted: number) => db.rpc(n, "count_map_requests", kind, wanted);
-  expect(await count(1, "place", 150)).toBe(150);
-  expect(await count(1, "place", 150)).toBe(50);
+  expect(await count(1, "place", 500)).toBe(500);
+  expect(await count(1, "place", 500)).toBe(250);
   expect(await count(1, "place", 1)).toBe(0);
-  expect(await count(2, "place", 150)).toBe(100);
+  expect(await count(2, "place", 500)).toBe(500);
+  expect(await count(3, "place", 500)).toBe(250);
   expect(await count(3, "place", 1)).toBe(0);
   expect(await count(3, "map", 1)).toBe(1);
   expect(await count(3, "search", 1)).toBe(1);
@@ -242,6 +243,27 @@ test("a day’s requests stop at 200 for one person and 300 for everyone, each k
   await expect(count(1, "place", -5)).resolves.toBe(0);
   await expect(count(1, "photos", 1)).rejects.toThrow();
   await expect(count(0, "place", 1)).rejects.toThrow(/permission denied/);
+  await db.close();
+});
+
+test("a month’s requests stop at 7,000, also after somebody deletes their account", async () => {
+  const db = await database();
+  const count = (kind: string, wanted: number) => db.rpc(1, "count_map_requests", kind, wanted);
+  const today = "(now() at time zone 'America/Los_Angeles')::date";
+  const month = "date_trunc('month'," + today + ")::date";
+  const anotherDay = "case when " + today + "=" + month + " then " + month + "+1 else " + month + " end";
+  const used = (day: string, kind: string, requests: number) =>
+    db.query("insert into itinit_private.map_requests values(" + day + ",$1,$2,$3)", [
+      kind,
+      uid(2),
+      requests,
+    ]);
+  await used(month + "-1", "place", 7000);
+  await used(anotherDay, "place", 6900);
+  await db.query("delete from auth.users where id=$1", [uid(2)]);
+  expect(await count("place", 150)).toBe(100);
+  expect(await count("place", 1)).toBe(0);
+  expect(await count("suggestions", 150)).toBe(150);
   await db.close();
 });
 

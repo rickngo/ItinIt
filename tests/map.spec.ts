@@ -311,7 +311,7 @@ test("the map says when its limit is reached or it can't be loaded, and the plan
   await page.unroute(counting);
   await page.route(counting, (route) => route.fulfill({ json: 0 }));
   await section(page).getByRole("button", { name: "Try again" }).click();
-  await expect(section(page)).toContainText("limit for today is reached");
+  await expect(section(page)).toContainText("limit is reached for now");
   await expect(page.locator(".ag-scroll").getByRole("button", { name: /^Kiyomizu-dera,/ })).toBeVisible();
 });
 
