@@ -50,9 +50,9 @@ export function keepMine(from: Trip, to: Trip, latest: Trip): Trip {
       ),
   );
   for (const visit of result.visits) if (visit.pathId && !visitPath(result, visit)) shareVisit(visit);
-  settleClock(result, latest);
-  validateTrip(result);
-  return result;
+  const settled = settleClock(result, latest);
+  validateTrip(settled);
+  return settled;
 }
 
 export function foreseeEdit(base: Trip, next: Trip, latest: Trip, reviewed?: string[]): Trip {
@@ -86,10 +86,10 @@ export function mergeRecords(base: Trip, next: Trip, latest: Trip, reviewed: str
   }
   const joined = { base: edits.base, next: joinModes(edits) };
   for (const key of recordKinds) mergeRows(joined, key, result[key]);
-  keepHours(result, latest);
-  validateTogether(result, next);
-  if (newOverlap(edits, result)) throw new EditConflict();
-  return result;
+  const settled = keepHours(result, latest);
+  validateTogether(settled, next);
+  if (newOverlap(edits, settled)) throw new EditConflict();
+  return settled;
 }
 
 function validateTogether(merged: Trip, next: Trip) {

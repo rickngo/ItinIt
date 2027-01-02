@@ -10,8 +10,8 @@ import {
   validTravelerAccess,
   workspaceIdentity,
   idKinds,
+  tripSchema,
 } from "../model";
-import { tripSchema } from "../model/schema";
 import {
   changeOf,
   type DamagedPlan,

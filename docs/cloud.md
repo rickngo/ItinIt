@@ -70,6 +70,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 52 | `202701020006_map_for_members` | Counts requests to Google only for people on the trip, and deletes old positions in a daily job. Turn on `pg_cron` first, and apply it right before the app that uses it |
 | 53 | `202701020007_clear_answers` | Lets a trip whose answer got lost be created again, and keeps error 42501 for missing access |
 | 54 | `202701020008_same_rules` | Refuses what the app refuses too: two bookings of one activity, check-in hours on other activities, and visits to places to stay |
+| 55 | `202701020009_everyone_by_name` | Makes stays and Anytime items that name every traveler for everyone |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

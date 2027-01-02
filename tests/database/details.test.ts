@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { z } from "zod";
 import { decodeTrip } from "../../lib/model";
-import { tripSchema } from "../../lib/model/schema";
+import { tripSchema } from "../../lib/model";
 import { joinPlans, personalEdit, reverseEdit } from "../../lib/planning";
 import { row, database } from "../cloudFixture";
 import { everyDetail } from "../everyDetail";

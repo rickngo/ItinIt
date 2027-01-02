@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { call } from "@/lib/cloud/call";
 import { type Trip } from "@/lib/model";
-import { changeOf, salvageTrip } from "@/lib/planning";
+import { changeOf, raiseRevisions, salvageTrip } from "@/lib/planning";
 import { answering, failed, read, refuse } from "../answering";
 import { damaged, tripRequest, unavailable } from "./answers";
 import { saveChange } from "./saveTrip";
@@ -21,7 +21,8 @@ export const DELETE = answering(damagedPlans, "Check the plans to remove.", asyn
   const broken = new Set(salvaged?.plans.map((plan) => plan.id));
   const seen = new Set(input.plans).symmetricDifference(broken).size === 0;
   if (!salvaged || !seen || row.revision !== input.revision) return changed();
-  const change = changeOf({ base: row.trip as Trip, next: salvaged.trip });
+  const base = row.trip as Trip;
+  const change = changeOf({ base, next: raiseRevisions(base, salvaged.trip) });
   const saved = await saveChange(db, input.id, row.revision, change, true);
   if (read(refusedChange, saved.data)) return changed();
   if (!saved.error) return Response.json(saved.data);

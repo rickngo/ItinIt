@@ -14,12 +14,12 @@ import {
   periodLabel,
   routeLabel,
   samePeople,
-  type SeparatePlans,
   timeMinutes,
   transportLeg,
   travelerNames,
   type AgendaItem,
   type TimedItem,
+  type TimedVisit,
   type TimedPlan,
   timedPlans,
   type TimeRange,
@@ -35,7 +35,7 @@ export type EditQuestion =
   | { kind: "stay"; name: string; current: string; proposed: string; reservations: string[] }
   | { kind: "attendance"; bookings: string[] }
   | { kind: "bookings"; changes: BookingChange[] }
-  | { kind: "parent"; count: number; booked: number; changes: BookingChange[] }
+  | { kind: "parent"; parents: number; count: number; booked: number; changes: BookingChange[] }
   | { kind: "separatePlans"; count: number }
   | { kind: "share"; name: string; booked: boolean }
   | { kind: "overlap"; visit: TimedItem; commitments: TimedItem[] };
@@ -119,19 +119,25 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
       );
     }),
   };
-  const parent = base.visits.find((visit) => {
-    const after = visits.after.get(visit.id);
-    return (
-      visit.holds &&
-      after?.holds &&
-      after.time.start.instant !== visit.time.start.instant &&
-      [...moved.values()].some((v) => v.parentId === visit.id)
-    );
-  });
-  const separatePlans = base.separatePlans.find((row) => {
-    const after = next.separatePlans.find(({ id }) => id === row.id);
-    return after && after.time.start.instant !== row.time.start.instant && carried(edit, row).length;
-  });
+  const startsElsewhere = (row: { time: TimeRange }, after?: { time: TimeRange }) =>
+    !!after && after.time.start.instant !== row.time.start.instant;
+  const parents = new Set(
+    base.visits
+      .filter((visit) => {
+        const after = visits.after.get(visit.id);
+        return visit.holds && after?.holds && startsElsewhere(visit, after);
+      })
+      .map(({ id }) => id),
+  );
+  const inside = base.visits.filter(({ id, parentId }) => parentId && parents.has(parentId) && moved.has(id));
+  const carried = base.separatePlans
+    .filter((row) =>
+      startsElsewhere(
+        row,
+        next.separatePlans.find(({ id }) => id === row.id),
+      ),
+    )
+    .flatMap((row) => visitsInSeparatePlans(base, row).filter(({ id }) => moved.has(id)));
   const changes = bookingChanges(edit);
   return [
     ...edit.shared.map((item) => ({
@@ -141,10 +147,10 @@ export function editQuestions(base: Trip, next: Trip, context: Context = {}): Ed
     })),
     ...stayQuestions(edit),
     ...attendanceQuestions(edit),
-    ...(parent ? [parentQuestion(edit, parent.id, changes)] : []),
-    ...(separatePlans && !changes.length ? [separatePlansQuestion(edit, separatePlans)] : []),
-    ...(!parent && changes.length ? [{ kind: "bookings", changes } as const] : []),
-    ...overlapQuestions(edit, parent?.id),
+    ...(inside.length ? [parentQuestion(edit, inside, changes)] : []),
+    ...(carried.length && !changes.length ? [{ kind: "separatePlans", count: carried.length } as const] : []),
+    ...(!inside.length && changes.length ? [{ kind: "bookings", changes } as const] : []),
+    ...overlapQuestions(edit, parents),
   ];
 }
 
@@ -219,25 +225,19 @@ function attendanceQuestions({ base, next, regrouped, shared, labels, selfId }: 
   return bookings.length ? [{ kind: "attendance", bookings }] : [];
 }
 
-function parentQuestion({ base }: Edit, parentId: VisitId, changes: BookingChange[]): EditQuestion {
+function parentQuestion({ base }: Edit, inside: TimedVisit[], changes: BookingChange[]): EditQuestion {
+  const parents = new Set(inside.map(({ parentId }) => parentId));
+  const moving = [...inside, ...base.visits.filter(({ id }) => parents.has(id))];
   return {
     kind: "parent",
-    count: base.visits.filter((v) => v.parentId === parentId).length,
-    booked: base.visits.filter((v) => (v.parentId === parentId || v.id === parentId) && v.bookings.length)
-      .length,
+    parents: parents.size,
+    count: inside.length,
+    booked: moving.filter(({ bookings }) => bookings.length).length,
     changes,
   };
 }
 
-const carried = ({ base, moved }: Edit, separatePlans: SeparatePlans) =>
-  visitsInSeparatePlans(base, separatePlans).filter((visit) => moved.has(visit.id));
-
-const separatePlansQuestion = (edit: Edit, separatePlans: SeparatePlans): EditQuestion => ({
-  kind: "separatePlans",
-  count: carried(edit, separatePlans).length,
-});
-
-function overlapQuestions(edit: Edit, parentId?: VisitId): EditQuestion[] {
+function overlapQuestions(edit: Edit, parents: ReadonlySet<VisitId>): EditQuestion[] {
   const { before, planned, timed, moved, regrouped } = edit;
   const conflictsBefore = (id: string) => {
     const old = before.get(id);
@@ -260,7 +260,7 @@ function overlapQuestions(edit: Edit, parentId?: VisitId): EditQuestion[] {
       return true;
     });
     if (!conflictIds.length) continue;
-    if (parentId && visit.kind === "visit" && visit.parentId === parentId)
+    if (visit.kind === "visit" && visit.parentId && parents.has(visit.parentId))
       conflictIds.forEach((other) => askedForParent.add(other));
     questions.push({
       kind: "overlap",

@@ -35,7 +35,7 @@ export const routeLabel = ({ from, to }: Route) => from + " → " + to;
 
 export type TimedLeg = Extract<Leg, { time: TimeRange }>;
 
-export const isTimedLeg = (leg: Leg): leg is TimedLeg => !!leg.time;
+const isTimedLeg = (leg: Leg): leg is TimedLeg => !!leg.time;
 
 export const timedLegs = (t: Trip) => t.transport.flatMap((j) => j.legs.filter(isTimedLeg));
 

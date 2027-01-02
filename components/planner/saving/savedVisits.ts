@@ -1,7 +1,7 @@
 import { type ItemDraft, type AgendaItem, type Trip, type SavedMode, dayOf } from "@/lib/model";
-import { agendaItems } from "@/lib/model";
+import { agendaItem } from "@/lib/model";
 import { commitmentName } from "@/lib/editQuestions";
-import { applyItem, deleteItem, deleteMode, saveMode, shareOutside } from "@/lib/planning";
+import { applyItem, deleteItem, deleteMode, saveMode } from "@/lib/planning";
 import type { EditContext } from "./editContext";
 
 export function savedVisits({
@@ -20,10 +20,9 @@ export function savedVisits({
     base: Trip,
     { afterShown, reopen }: { afterShown?: () => void; reopen?: () => void } = {},
   ): Promise<void> => {
-    const next = applyItem(base, item, travelerId);
-    shareOutside(next, item.id);
-    const before = agendaItems(base).find((row) => row.id === item.id);
-    const after = agendaItems(next).find((row) => row.id === item.id);
+    const next = applyItem(base, item, travelerId, true);
+    const before = agendaItem(base, item.id);
+    const after = agendaItem(next, item.id);
     const moved =
       !!after &&
       (after.date !== before?.date || after.time !== before.time || after.endTime !== before.endTime);

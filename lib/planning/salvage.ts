@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   recordsOf,
-  applyTravelClock,
   checkRecords,
   clockFields,
   type RecordKind,
@@ -10,13 +9,15 @@ import {
   hoursLabel,
   isCalendarDate,
   RecordError,
+  range,
+  tripSchema,
   type TimeRange,
   type Trip,
   validateTrip,
 } from "../model";
-import { range, tripSchema } from "../model/schema";
 import { shareVisit } from "./attendance";
 import { dropQuickItems } from "./records";
+import { onTravelClock } from "./travelClock";
 
 export type DamagedPlan = {
   id: string;
@@ -114,13 +115,13 @@ const kindOf = (trip: Trip, record: object) =>
 
 function detach(trip: Trip) {
   const paths = new Set(trip.separatePlans.flatMap((s) => s.paths.map((p) => p.id)));
-  const visits = new Set(trip.visits.map((v) => v.id));
+  const parents = new Set(trip.visits.filter((v) => v.holds).map((v) => v.id));
   for (const visit of trip.visits) {
     if (visit.pathId && !paths.has(visit.pathId)) shareVisit(visit);
-    if (visit.parentId && !visits.has(visit.parentId)) delete visit.parentId;
+    if (visit.parentId && !parents.has(visit.parentId)) delete visit.parentId;
   }
   for (const idea of trip.dayIdeas)
-    if (idea.placement.kind === "parent" && !visits.has(idea.placement.parentId))
+    if (idea.placement.kind === "parent" && !parents.has(idea.placement.parentId))
       idea.placement = { kind: "day", date: trip.startDate };
 }
 
@@ -140,9 +141,7 @@ const document = z
 
 function onItsClock(trip: Trip): Trip {
   try {
-    const next = structuredClone(trip);
-    applyTravelClock(next);
-    return validateTrip(next);
+    return validateTrip(onTravelClock(trip));
   } catch {
     return trip;
   }

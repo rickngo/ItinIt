@@ -251,7 +251,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 
 ## 12a. The map
 
-Google is never asked in a test. A stand-in answers instead.
+Google is never asked in a test. A stand-in answers instead, and the browser tests cannot reach Google at all.
 
 | | What must always work | Proved by |
 |---|---|---|

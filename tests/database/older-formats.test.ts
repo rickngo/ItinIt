@@ -394,3 +394,23 @@ test("a trip with every detail, its friends, hearts and reports all stay linked 
   expect((await db.rpc(1, "load_trips"))[0]!.trip.title).toBe(next.title);
   await db.close();
 });
+
+test("a stay or Anytime item that names everyone becomes everyone’s, and others keep their people", async () => {
+  const trip = structuredClone(everyDetail());
+  const everyone = trip.travelers.map(({ id }) => id);
+  const [first, second] = trip.stays;
+  first!.travelerIds = everyone;
+  second!.travelerIds = [me];
+  const idea = trip.dayIdeas.find(({ placement }) => placement.kind === "day")!;
+  Object.assign(idea.placement, { travelerIds: everyone });
+  const db = await database("_everyone_by_name");
+  await createTrip(1, trip, db.rpc);
+  for (const step of db.steps) await step.apply();
+  const [opened] = await db.rpc(1, "load_trips");
+  const read = decodeTrip(opened!.trip);
+  expect(byId(read.stays).map((stay) => stay.travelerIds)).toEqual(
+    byId(trip.stays).map((stay) => (stay.id === second!.id ? [me] : undefined)),
+  );
+  expect(read.dayIdeas.find(({ id }) => id === idea.id)!.placement).not.toHaveProperty("travelerIds");
+  await db.close();
+});

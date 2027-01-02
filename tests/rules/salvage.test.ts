@@ -79,3 +79,14 @@ test("a trip whose own details are wrong isn’t opened without its plans", () =
   expect(broken((t) => put(t, { visits: undefined }))).toBeUndefined();
   expect(salvageTrip(null)).toBeUndefined();
 });
+
+test("what was inside a plan that no longer holds others goes back on its day", () => {
+  const trip = structuredClone(everyDetail());
+  delete of(trip, "visits", "v1").holds;
+  late(of(trip, "visits", "v3"));
+  const found = salvageTrip(trip)!;
+  expect(found.plans).toHaveLength(1);
+  expect(ids(found.trip, "visits")).toContain(idFor("v2"));
+  expect(ids(found.trip, "dayIdeas")).toContain(idFor("i2"));
+  expect(found.trip.visits.every((v) => !v.parentId)).toBe(true);
+});

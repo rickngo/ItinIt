@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { pathToFileURL } from "node:url";
 
+const noGoogle = pathToFileURL("tests/noGoogle.mjs");
 const localUrl = "http://127.0.0.1:3100";
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || localUrl;
 
@@ -15,7 +17,10 @@ export default defineConfig({
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,
-    launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH },
+    launchOptions: {
+      executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH,
+      args: ["--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND"],
+    },
     viewport: { width: 1440, height: 900 },
     timezoneId: "America/Edmonton",
     trace: "retain-on-failure",
@@ -29,6 +34,7 @@ export default defineConfig({
         url: localUrl,
         timeout: 180_000,
         env: {
+          NODE_OPTIONS: `--import ${noGoogle}`,
           VERCEL_ENV: "preview",
           NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:3165",
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture",

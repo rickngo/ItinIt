@@ -6,7 +6,6 @@ import type { Leg, TimedVisit, TimeRange, Trip } from "./schema";
 import {
   arrivesEarlier,
   clockFields,
-  crossesZones,
   differentTicketTime,
   instantAt,
   instantOf,
@@ -26,6 +25,21 @@ export type ZoneChange = {
 };
 
 export type TravelClock = { first: string; changes: ZoneChange[] };
+
+const sameChange = (a: ZoneChange, b?: ZoneChange) =>
+  a.leg === b?.leg &&
+  a.instant === b.instant &&
+  a.zone === b.zone &&
+  a.from === b.from &&
+  a.flight === b.flight &&
+  a.timed === b.timed &&
+  a.departs === b.departs &&
+  a.leaves === b.leaves;
+
+export const sameClock = (a: TravelClock, b: TravelClock) =>
+  a.first === b.first &&
+  a.changes.length === b.changes.length &&
+  a.changes.every((change, i) => sameChange(change, b.changes[i]));
 
 type Ride = Pick<ZoneChange, "leg" | "from" | "zone" | "flight"> & {
   counts: boolean;
@@ -149,9 +163,6 @@ export function zoneForClock(
   return first;
 }
 
-const chosenZone = (clock: TravelClock, { date, time }: { date: string; time: string }, zone: string) =>
-  zoneForClock(clock, date, time) === zone ? undefined : zone;
-
 export function zoneBefore(clock: TravelClock, change: ZoneChange) {
   return clock.changes[clock.changes.indexOf(change) - 1]?.zone ?? clock.first;
 }
@@ -207,31 +218,4 @@ export function calendarTime(clock: TravelClock, time: TimeRange): TimeRange {
   const start = { instant: time.start.instant, zone };
   const nightBefore = displayDay && displayDay === addDays(localEndpoint(start).date, -1);
   return { start, end, ...(nightBefore ? { displayDay } : {}) };
-}
-
-export function applyTravelClock(trip: Trip, clock = travelClock(trip), before = clock) {
-  for (const record of [...trip.visits, ...trip.separatePlans]) {
-    const previous = record.time;
-    const visit = "bookings" in record ? record : undefined;
-    if (!visit && crossesZones(previous)) continue;
-    if (visit && fixedByBooking(visit)) {
-      const zone = zoneAtInstant(clock, previous.start.instant);
-      record.time = {
-        ...previous,
-        start: { ...previous.start, zone },
-        end: { ...previous.end, zone },
-        displayDay: zone === previous.start.zone ? previous.displayDay : undefined,
-      };
-      continue;
-    }
-    const { date, time } = clockFields(previous);
-    const zone = zoneForClock(clock, date, time, chosenZone(before, { date, time }, previous.start.zone));
-    if (visit)
-      for (const booking of visit.bookings) {
-        if (!booking.ticketTime) continue;
-        if (bookingZoneKept(visit, booking)) booking.zoneChosen = true;
-        else booking.ticketTime = inZone(booking.ticketTime, zone);
-      }
-    record.time = inZone(previous, zone);
-  }
 }

@@ -54,7 +54,7 @@ export const withSettled = (changes: Partial<Values>, now: Values, saved: Values
   ...changes,
 });
 
-export const savedValues = (trip: Trip, activity: SavedActivity) => itemValues(libraryItem(trip, activity));
+export const savedValues = (activity: SavedActivity) => itemValues(libraryItem(activity));
 
 export function itemValues(item: ItemDraft): Values {
   return {
@@ -142,8 +142,8 @@ export function valuesToItem({
 }
 
 export function applyFields(trip: Trip, activity: SavedActivity, changes: Partial<Values>) {
-  const v = { ...savedValues(trip, activity), ...changes };
+  const v = { ...savedValues(activity), ...changes };
   const problem = problemWith(activity.kind, v, changes);
   if (problem) throw problem;
-  return applyItem(trip, { ...libraryItem(trip, activity), ...valuesToItem(v) });
+  return applyItem(trip, { ...libraryItem(activity), ...valuesToItem(v) });
 }

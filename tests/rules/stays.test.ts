@@ -106,7 +106,7 @@ test("reservations retain their dates and quotes while options move together", (
   const t = sampleTrip;
   const s = t.stays[0];
   const saved = t.activities.find((a) => a.id === s.primaryActivityId)!;
-  const second = { ...libraryItem(t, saved), id: newRow(t).id, title: "River Inn" };
+  const second = { ...libraryItem(saved), id: newRow(t).id, title: "River Inn" };
   const quote = {
     currency: "EUR",
     basis: "nightly",
@@ -217,7 +217,7 @@ test("saved places to stay keep nightly prices, pre-fill new stays, and sort by 
   });
   expect(quoteFromPlace(unpriced, dates)).toBeUndefined();
   const added = applyItem(trip, {
-    ...libraryItem(trip, place),
+    ...libraryItem(place),
     date: dates.checkIn,
     endDate: dates.checkOut,
     time: null,
@@ -238,4 +238,15 @@ test("saved places to stay keep nightly prices, pre-fill new stays, and sort by 
     "Budget Inn",
     "Mystery Lodge",
   ]);
+});
+
+test("nights without travelers or stays have no stay yet", () => {
+  const nights = everyonesNights({
+    ...sampleTrip,
+    travelers: [],
+    stays: [],
+    transport: [],
+    nightOverrides: [],
+  });
+  expect(new Set(nights.map(({ status }) => status))).toEqual(new Set(["No stay yet"]));
 });

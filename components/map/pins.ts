@@ -133,7 +133,7 @@ const savedPin = (
   when,
   look: activity.kind,
   subcategory: activity.subcategory,
-  ...lookupsFor(libraryItem(trip, activity)),
+  ...lookupsFor(libraryItem(activity)),
 });
 
 export function dayPins(

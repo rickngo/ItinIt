@@ -8,6 +8,7 @@ import {
   leadPlaceToStay,
   nameKey,
   sameName,
+  someOf,
 } from "@/lib/model";
 import { choosePlaceToStay } from "@/lib/planning";
 import { datesOf, defaultGuests, quoteFromPlace } from "@/lib/stays";
@@ -71,8 +72,7 @@ function guestsOf({ plan, guestsChosen }: NewStayDraft, { base, guests, traveler
 
 export function enteredStay(draft: NewStayDraft, editor: VisitEditor): StayPlan {
   const guests = guestsOf(draft, editor);
-  const some = guests && guests.length < editor.base.travelers.length;
-  return { ...draft.plan, stay: { ...draft.plan.stay, travelerIds: some ? guests : undefined } };
+  return { ...draft.plan, stay: { ...draft.plan.stay, travelerIds: someOf(editor.base, guests) } };
 }
 
 const mayPrefill = ({ plan, prefilled }: NewStayDraft) => {

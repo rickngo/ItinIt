@@ -12,10 +12,15 @@ export function timeZoneNames(): string[] {
   ];
 }
 
+// Outside: Building an Intl formatter costs far more than using one.
+const knownZones = new Set<string>();
+
 export function isTimeZone(value: string) {
+  if (knownZones.has(value)) return true;
   if (!/^[a-z][a-z0-9_+/-]*$/i.test(value)) return false;
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });
+    knownZones.add(value);
     return true;
   } catch {
     return false;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { currencyCode, priceAmount } from "../price";
+import { isTimeZone } from "../timeZones";
 import { type Spot, spot } from "./spot";
 import {
   tripId,
@@ -186,22 +187,9 @@ export type PlaceKind = "town" | "stop" | "airport";
 const yearOne = (s: string) => s >= "0001";
 const date = z.iso.date().refine(yearOne);
 
-// Outside: Building an Intl formatter costs far more than using one.
-const knownZones = new Set<string>();
-
 const unknownZone = "Unknown time zone";
 
-const zone = text.refine((s) => {
-  if (knownZones.has(s)) return true;
-  if (!/^[a-z]/i.test(s)) return false;
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: s });
-    knownZones.add(s);
-    return true;
-  } catch {
-    return false;
-  }
-}, unknownZone);
+const zone = text.refine(isTimeZone, unknownZone);
 
 const row = z.object({ tripId, revision: z.int32().positive() });
 
