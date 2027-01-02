@@ -150,7 +150,7 @@ export function TripHeader({
             data-keeps-open
             aria-label="Send feedback"
             data-hint="Send feedback"
-            onClick={() => show({ kind: "feedback" })}
+            onClick={() => dialogs.feedback.show(true)}
           >
             <MessageSquareWarning size={16} aria-hidden="true" />
           </button>

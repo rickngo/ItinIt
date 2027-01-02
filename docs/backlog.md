@@ -21,7 +21,6 @@ Only what is still open. Take an item out when it is built.
 - Speed up first page load (first paint) with CDN caching or a similar approach, while keeping the Content Security Policy protection that per-request nonces in `proxy.ts` provide.
 - Build benchmarks for usual use cases to test against.
 - An AI of the app’s own that reads emails, PDFs and screenshots, in place of the prompt for the traveler’s own AI. Review data handling and verification first.
-- Let people send feedback while a large dialog such as **Edit trip** is open, or on the phone while a window for adding is open. Both cover the way to **Send feedback**, so its picture can’t show a problem there. How it works is open.
 - Notifications outside the app, such as for cancellation deadlines.
 - Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, and sharing links for one traveler.
 - More filters for research details, once a map is designed.

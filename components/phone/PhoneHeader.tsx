@@ -25,13 +25,14 @@ export function PhoneHeader({
   agenda,
   group,
   openers,
+  dialogs,
   saving,
   drafts,
   status,
   recovery,
 }: Pick<
   Planner,
-  "app" | "view" | "page" | "agenda" | "group" | "openers" | "saving" | "drafts" | "status"
+  "app" | "view" | "page" | "agenda" | "group" | "openers" | "dialogs" | "saving" | "drafts" | "status"
 > & {
   recovery: RecoveryState;
 }) {
@@ -105,6 +106,7 @@ export function PhoneHeader({
           agenda={agenda}
           group={group}
           openers={openers}
+          dialogs={dialogs}
           saving={saving}
           recovery={recovery}
         />

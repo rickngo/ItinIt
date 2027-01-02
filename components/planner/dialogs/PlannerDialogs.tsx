@@ -5,6 +5,7 @@ import { GroupEdits } from "../../selection/GroupEdits";
 import { message } from "../../ui/message";
 import { ClashDialog } from "./ClashDialog";
 import { EditQuestionDialog } from "./EditQuestions";
+import { FeedbackDialog } from "./FeedbackDialog";
 import { OverlayDialog } from "./OverlayDialog";
 import type { Planner } from "../usePlanner";
 
@@ -67,6 +68,7 @@ export function PlannerDialogs({
           onError={(e) => setNotice(message(e))}
         />
       )}
+      <FeedbackDialog {...shared} />
     </>
   );
 }

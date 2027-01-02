@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import { ListFilter } from "lucide-react";
+import { LitFeedback } from "../../feedback/LitFeedback";
 import { ViewMenu } from "./ViewMenu";
 import { sure } from "@/lib/sure";
 
@@ -90,6 +91,7 @@ export function FilterMenu({ compact = false, ...props }: Filters & { compact?: 
       menuClass="filter-window"
     >
       <FilterPanes {...props} />
+      <LitFeedback covers="the phone’s header" />
     </ViewMenu>
   );
 }

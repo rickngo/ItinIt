@@ -1,4 +1,5 @@
 .dialog {
+  --dialog-room: 30px;
   padding: 0;
   color: var(--ink);
   background: var(--paper);
@@ -7,10 +8,16 @@
 @media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) {
   .dialog {
     width: min(510px, calc(100% - 30px));
-    max-height: calc(100dvh - 30px);
+    max-height: calc(100dvh - var(--dialog-room));
     border: 1px solid var(--line);
     border-radius: var(--radius-popup);
     box-shadow: var(--shadow-dialog);
+  }
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) and (max-width: 800px) {
+  .dialog {
+    --dialog-room: 67px;
+    inset-block: 52px 15px;
   }
 }
 .dialog::backdrop {

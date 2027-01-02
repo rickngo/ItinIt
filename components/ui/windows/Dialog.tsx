@@ -2,6 +2,7 @@
 
 import { type ReactNode, useId, useRef } from "react";
 import { X } from "lucide-react";
+import { LitFeedback } from "../../feedback/LitFeedback";
 import { PressArea } from "../PressArea";
 
 function openDialog(dialog: HTMLDialogElement | null) {
@@ -71,6 +72,7 @@ export function Dialog({
         </div>
       </header>
       {children}
+      <LitFeedback covers="every header" />
     </PressArea>
   );
 }
