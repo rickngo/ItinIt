@@ -14,6 +14,8 @@ const steps = new Map<string, Point>([
 function listenForMoves(button: HTMLElement, begin: () => Move) {
   const stop = new AbortController();
   const { signal } = stop;
+  for (const press of ["pointerdown", "mousedown", "touchstart"])
+    button.addEventListener(press, (event) => event.stopPropagation(), { signal, passive: true });
   google.maps.OverlayView.preventMapHitsFrom(button);
   button.addEventListener(
     "pointerdown",

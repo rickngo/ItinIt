@@ -19,6 +19,16 @@ function standIn() {
     constructor(private place: HTMLElement) {
       this.pane.style.cssText = "position:absolute;left:50%;top:50%";
       place.append(this.pane);
+      place.addEventListener("mousedown", () => this.slideWithMouse());
+    }
+    slideWithMouse() {
+      const stop = new AbortController();
+      const slide = ({ movementX, movementY }: MouseEvent) => {
+        this.center = this.from({ x: -movementX, y: -movementY }).toJSON();
+        this.draw();
+      };
+      document.addEventListener("mousemove", slide, { signal: stop.signal });
+      document.addEventListener("mouseup", () => stop.abort(), { signal: stop.signal });
     }
     getDiv = () => this.place;
     getZoom = () => this.zoom;

@@ -35,10 +35,7 @@ test("only what isn't planned at all is an idea", () => {
 
 test("pins at one spot move apart, and one line joins the stops of each day", () => {
   const stops = pins().filter(({ kind }) => kind === "stop");
-  const arranged = arrange(
-    stops.map((pin) => at(100, 100, pin)),
-    false,
-  );
+  const arranged = arrange(stops.map((pin) => at(100, 100, pin)));
   for (const [i, a] of arranged.entries())
     for (const b of arranged.slice(i + 1))
       expect(Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y)).toBeGreaterThan(14);
@@ -48,15 +45,23 @@ test("pins at one spot move apart, and one line joins the stops of each day", ()
 
 test("a name that would cover another is left out", () => {
   const [a, b] = pins();
-  const far = arrange([at(0, 0, a!), at(900, 0, b!)], false);
+  const far = arrange([at(0, 0, a!), at(900, 0, b!)]);
   expect(far.every(({ label }) => label)).toBe(true);
   const crowd = Array.from({ length: 30 }, (_, i) => at(i * 3, 0, { ...a!, id: (a!.id + i) as Pin["id"] }));
-  expect(arrange(crowd, false).some(({ label }) => !label)).toBe(true);
+  expect(arrange(crowd).some(({ label }) => !label)).toBe(true);
 });
 
-test("a stay is only an icon, without its name beside it", () => {
-  const stay = pins().find(({ kind }) => kind === "stay");
-  expect(arrange([at(0, 0, stay!)], true)[0]?.label).toBeUndefined();
+test("every kind of pin has its name beside it when there is room, and stops come first", () => {
+  const [stop, stay, idea] = ["stop", "stay", "idea"].map((kind) => pins().find((pin) => pin.kind === kind)!);
+  const named = (...placed: Parameters<typeof arrange>[0]) =>
+    arrange(placed).flatMap(({ pin, label }) => (label ? pin.kind : []));
+  expect(named(at(0, 0, stop!), at(900, 0, stay!), at(0, 900, idea!))).toEqual(["stop", "stay", "idea"]);
+  const ideas = Array.from({ length: 30 }, (_, i) =>
+    at(i * 3, 0, { ...idea!, id: (idea!.id + i) as Pin["id"] }),
+  );
+  const crowd = named(...ideas, at(45, 0, stop!));
+  expect(crowd).toContain("stop");
+  expect(crowd.length).toBeLessThan(31);
 });
 
 test("a chosen place fills in an area only where the traveler has none", () => {

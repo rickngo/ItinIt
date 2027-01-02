@@ -10,8 +10,6 @@ import type { Pin } from "./pins";
 import { useMapLayer } from "./useMapLayer";
 import type { Located } from "./usePositions";
 
-const ideasNamedFrom = 15;
-
 function areasOf(located: Located[], isChosen: (pin: Pin) => boolean) {
   const shown = located.filter(({ pin, spot }) => isArea(spot) && (pin.kind !== "idea" || isChosen(pin)));
   return [...new Map(shown.map((each) => [each.pin.color + Object.values(each.spot).join(), each])).values()];
@@ -28,12 +26,9 @@ export function Pins({
 }) {
   const layer = useMapLayer();
   if (!layer) return null;
-  const { container, place, zoom } = layer;
+  const { container, place } = layer;
   const isChosen = ({ id, activityId }: Pin) => !!chosen && (chosen === id || chosen === activityId);
-  const arranged = arrange(
-    located.map(({ pin, spot }) => ({ pin, at: place(centerOf(spot)) })),
-    zoom >= ideasNamedFrom,
-  );
+  const arranged = arrange(located.map(({ pin, spot }) => ({ pin, at: place(centerOf(spot)) })));
   return createPortal(
     <>
       <svg className="map-lines" aria-hidden="true">

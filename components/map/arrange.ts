@@ -4,8 +4,7 @@ import type { Pin } from "./pins";
 export type Point = { x: number; y: number };
 export type Arranged = { pin: Pin; at: Point; true: Point; label?: Point & { width: number } };
 
-const quiet = (pin: Pin) => pin.kind === "idea";
-const reach = (pin: Pin) => (quiet(pin) ? 13 : 15);
+const reach = ({ kind }: Pin) => (kind === "idea" ? 13 : 15);
 const rounds = 14;
 const labelHeight = 18;
 const widestLabel = 170;
@@ -38,12 +37,13 @@ function spread(points: { pin: Pin; at: Point }[]) {
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
-export function arrange(points: { pin: Pin; at: Point }[], ideasNamed: boolean): Arranged[] {
+const importance = ({ kind }: Pin) => (kind === "idea" ? 0 : kind === "stay" ? 1 : 2);
+
+export function arrange(points: { pin: Pin; at: Point }[]): Arranged[] {
   const placed = spread(points);
   const taken = placed.map(({ pin, at }) => around(at, reach(pin)));
   const labels = new Map<Pin["id"], Point & { width: number }>();
-  for (const { pin, at } of placed.toSorted((a, b) => Number(quiet(a.pin)) - Number(quiet(b.pin)))) {
-    if (pin.kind === "stay" || (quiet(pin) && !ideasNamed)) continue;
+  for (const { pin, at } of placed.toSorted((a, b) => importance(b.pin) - importance(a.pin))) {
     const width = labelWidth(pin.name);
     const gap = reach(pin) + 3;
     const spots = [

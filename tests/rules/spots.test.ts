@@ -24,7 +24,8 @@ test("a place is looked up by what somebody chose, then the address, then the su
   expect(lookupsFor({ title: "Walk", location: "", region: "Kyoto" }).wanted).toEqual([]);
 });
 
-test("a whole city is too vague, a neighborhood isn't", () => {
+test("a whole city or a large ward is too vague, a neighborhood isn't", () => {
+  expect(isVague({ south: 34.875, west: 135.702, north: 34.977, east: 135.879 })).toBe(true);
   expect(isVague(gion)).toBe(false);
   expect(isVague({ south: 34.87, west: 135.55, north: 35.32, east: 135.87 })).toBe(true);
 });
