@@ -13,6 +13,7 @@ import { useTask } from "../ui/hooks/useTask";
 import { later } from "../ui/later";
 import { DialogProblem } from "../ui/windows/Part";
 import type { TripsStore } from "./useTrips";
+import { goneMessage } from "./goneMessage";
 import { keepOfflineShell } from "./offlineShell";
 import { OtherAccount } from "./Welcome";
 import { Welcome } from "./WelcomePage";
@@ -104,7 +105,7 @@ function CreateTrip({ create, quiet }: { create: () => void; quiet?: boolean }) 
 
 export function NoTrips(props: StartProps) {
   const { account, store } = props;
-  const { incoming, apply } = store;
+  const { incoming, apply, lost } = store;
   return (
     <StartPage {...props}>
       {(create, creating) => {
@@ -114,6 +115,7 @@ export function NoTrips(props: StartProps) {
         return (
           <>
             <h1>No trips yet</h1>
+            {lost && <p>{goneMessage(lost)}.</p>}
             <p>
               Signed in as <strong>{account.email}</strong>.
             </p>

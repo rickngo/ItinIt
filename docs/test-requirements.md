@@ -208,6 +208,9 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 10.9 | A save sends only what changed, and gives the same trip as the whole edit. | Rule, database, page |
 | 10.10 | Many people saving different things in one trip at once all succeed. | Database |
 | 10.11 | A change is saved next to others’ changes to different things, and not when it depends on what they changed. | Database |
+| 10.12 | After a trip was deleted or is no longer shared, ItinIt names it, also when that happened without a connection. | Page |
+| 10.13 | Another trip’s address opened without a connection says so, and never shows the last trip as if it were that one. | Page |
+| 10.14 | The last view link opens without a connection, read-only. A link that has ended erases its copy. | Browser |
 
 ## 11. Finding and listing
 

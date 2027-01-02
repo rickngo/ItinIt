@@ -2,13 +2,6 @@
 
 Only what is still open. Take an item out when it is built.
 
-## To fix
-
-- When a friend deletes a trip while you are offline, coming back shows only **No trips yet**. It should say that the trip was deleted.
-- Opening another trip’s address while offline shows the last opened trip, the only one kept on the device, without saying so.
-- View links have no offline copy, so reloading one offline shows the browser’s own page.
-- In **Fit day** zoom, a short gap at the end of the day lets its hidden hover controls poke past the bottom of the calendar, adding a few pixels of scroll space that can clip the top of the opening hour.
-
 ## Waiting for a decision
 
 - Show who is editing an activity, without locking it.

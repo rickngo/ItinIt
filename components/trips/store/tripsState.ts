@@ -5,6 +5,7 @@ export type TripsState = {
   account: Account | null;
   trips?: ListedTrip[];
   closed: ClosedTrip[];
+  lost?: string;
   offline: OfflineCopy | null;
   error: string;
   loadedAt: number;

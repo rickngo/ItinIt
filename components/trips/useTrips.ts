@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cloudConfigured } from "@/lib/cloud";
-import { every } from "../ui/timers";
 import { useListener } from "../ui/hooks/useListener";
+import { useReconnect } from "../ui/hooks/useReconnect";
 import { createTripsStore } from "./store/tripsStore";
 import { usePhotos } from "./usePhotos";
 
@@ -29,13 +29,7 @@ export function useTrips() {
   useListener("window", ["focus", "online"], returned, { active: !!accountId });
   useListener("document", "visibilitychange", returned, { active: !!accountId });
 
-  // Outside: A browser doesn't notice that a server came back.
-  const waiting = !!offline;
-  useEffect(() => {
-    if (!waiting) return;
-    return every(30_000, store.retry);
-  }, [store, waiting]);
-  useListener("window", "online", store.retry, { active: waiting });
+  useReconnect(store.retry, !!offline);
 
   return { ...state, ...store.actions, photos };
 }

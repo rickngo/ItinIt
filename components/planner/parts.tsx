@@ -38,6 +38,11 @@ export const OfflineTrip = later(async () => (await import("../trips/OfflineTrip
   problem: ({ retry }) => <NotLoaded retry={retry} />,
 });
 
+export const OfflineViewLink = later(async () => (await import("../trips/OfflineViewLink")).OfflineViewLink, {
+  waiting: <Opening />,
+  problem: ({ retry }) => <NotLoaded retry={retry} />,
+});
+
 export async function loadParts() {
   const maps = mapConfigured ? [DayMap, ActivityMap, EditOnMap, ImportWindow] : [];
   const all = [

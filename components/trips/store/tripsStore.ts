@@ -80,6 +80,7 @@ export function createTripsStore() {
 
   function wrote(saved?: CloudTrip) {
     writes++;
+    set({ lost: undefined });
     if (saved) setTrips((trips) => trips.map((c) => (c.trip.id === saved.trip.id ? saved : c)));
     if (read().incoming) refreshing.want("all");
     hold(undefined);
@@ -133,9 +134,7 @@ export function createTripsStore() {
       };
     },
     returned: refreshing.returned,
-    retry: () => {
-      if (navigator.onLine) void opening.open();
-    },
+    retry: () => void opening.open(),
     actions: {
       setAccount: (account: Account) => set({ account }),
       keepSettings: (settings: AccountSettings) => {
@@ -157,10 +156,11 @@ export function createTripsStore() {
       wrote,
       begin: refreshing.begin,
       settle: refreshing.settle,
-      apply: (rows: ListedTrip[]) => {
-        set({ trips: adopt(shown(), rows), loadedAt: Date.now() });
+      apply: (rows: ListedTrip[], lost?: string) => {
+        set({ trips: adopt(shown(), rows), lost, loadedAt: Date.now() });
         if (!replaced.has(rows)) hold(undefined);
       },
+      forgetLost: () => set({ lost: undefined }),
       hold,
       reload,
       openTrip,

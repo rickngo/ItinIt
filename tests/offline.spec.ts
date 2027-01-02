@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
-import { account, open, test } from "./app";
-import { session } from "./cloudFixture";
+import { account, open, test, tripId } from "./app";
+import { rpc, session } from "./cloudFixture";
 
 test.use({ serviceWorkers: "allow" });
 
@@ -87,4 +87,50 @@ test("the letters look the same without a connection", async ({ page, context })
   await expect(copy(page)).toBeVisible();
   expect(online.length).toBeGreaterThan(0);
   expect(new Set(await loaded())).toEqual(new Set(online));
+});
+
+test("a view link opens without a connection, and not after the owner turns it off", async ({
+  page,
+  browser,
+}) => {
+  await open(page);
+  const change = (action: string) => rpc(account(page), "change_view_link", tripId(page), action);
+  const token = String(await change("create"));
+  const context = await browser.newContext({ serviceWorkers: "allow" });
+  const visitor = await context.newPage();
+  const kyoto = visitor.getByRole("heading", { level: 1, name: "Kyoto in Spring" });
+  const returned = () => visitor.waitForEvent("load");
+  await visitor.goto("/share/" + token);
+  await expect(kyoto).toBeVisible();
+  await expect(copy(visitor)).toHaveCount(0);
+  await expect.poll(() => visitor.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+  await context.setOffline(true);
+  await visitor.reload();
+  await expect(copy(visitor)).toBeVisible();
+  await expect(kyoto).toBeVisible();
+  await expect(visitor).toHaveURL("/share/" + token);
+  await visitor.goto("/share/" + "0".repeat(64));
+  await expect(visitor.getByRole("heading", { name: "The itinerary didn’t load" })).toBeVisible();
+  await visitor.goto("/share/" + token);
+  await expect(copy(visitor)).toBeVisible();
+
+  const online = returned();
+  await context.setOffline(false);
+  await online;
+  await expect(kyoto).toBeVisible();
+  await expect(copy(visitor)).toHaveCount(0);
+
+  await context.setOffline(true);
+  await visitor.reload();
+  await expect(copy(visitor)).toBeVisible();
+  await change("off");
+  const ended = returned();
+  await context.setOffline(false);
+  await ended;
+  await expect(visitor.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  await context.setOffline(true);
+  await visitor.reload();
+  await expect(visitor.getByRole("heading", { name: "The itinerary didn’t load" })).toBeVisible();
+  await context.close();
 });

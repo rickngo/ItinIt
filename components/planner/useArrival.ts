@@ -1,9 +1,10 @@
 import type { TripId } from "@/lib/model";
 import { type Place, setAddress } from "@/lib/address";
 import { isOpened, type ListedTrip } from "@/lib/cloud";
+import { goneMessage } from "../trips/goneMessage";
 import type { TripsStore } from "../trips/useTrips";
 import type { useNotices } from "./header/useNotices";
-import { goneMessage, type Page } from "./usePage";
+import type { Page } from "./usePage";
 import { useBackButton } from "./usePlace";
 
 export function useArrival({
@@ -42,7 +43,7 @@ export function useArrival({
     const listed = cloud.find((c) => c.trip.id === next.trip);
     if (next.trip === shownTrip) navigate(next.section);
     else if (!listed) {
-      notices.setResult(goneMessage);
+      notices.setResult(goneMessage());
       return false;
     } else if (isOpened(listed)) setActive(next.trip, false, next.section);
     else load(next);
