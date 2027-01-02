@@ -145,7 +145,7 @@
 .map-area {
   rx: var(--radius);
   fill: currentcolor;
-  fill-opacity: 0.16;
+  fill-opacity: 0.1;
   stroke: currentcolor;
   stroke-width: 1.5;
   stroke-opacity: 0.75;

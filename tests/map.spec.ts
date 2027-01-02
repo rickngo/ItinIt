@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import type { Wanted } from "../lib/map/schema";
 import { sampleTrip } from "../lib/sampleTrip";
 import { open, read, test } from "./app";
@@ -117,20 +117,65 @@ test("a pin can be moved by hand, become an area, and go back to the address", a
   );
 
   await edit();
+  const map = (await dialog.getByRole("region", { name: "Map" }).boundingBox())!;
+  await page.mouse.click(map.x + 300, map.y + 200);
+  const pressed = (await handle.boundingBox())!;
+  expect([Math.round(pressed.x + 14 - map.x), Math.round(pressed.y + 14 - map.y)]).toEqual([300, 200]);
   await dialog.getByRole("button", { name: "Area" }).click();
   const corner = dialog.getByRole("button", { name: "Resize from the bottom right" });
   const before = (await corner.boundingBox())!;
+  await page.mouse.move(before.x + 16, before.y + 16);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 26, before.y + 36, { steps: 4 });
+  await page.mouse.up();
+  const resized = (await corner.boundingBox())!;
+  expect([Math.round(resized.x - before.x), Math.round(resized.y - before.y)]).toEqual([10, 20]);
   await corner.focus();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowDown");
   const after = (await corner.boundingBox())!;
-  expect([Math.round(after.x - before.x), Math.round(after.y - before.y)]).toEqual([10, 10]);
+  expect([Math.round(after.x - resized.x), Math.round(after.y - resized.y)]).toEqual([10, 10]);
   await save.click();
   await expect.poll(async () => ((await spotOf())?.north ?? 0) > ((await spotOf())?.south ?? 0)).toBe(true);
 
   await edit();
   await dialog.getByRole("button", { name: "Use the address" }).click();
   await expect.poll(spotOf).toBeUndefined();
+});
+
+test("the map opens on all stops, also when one is known before the others or details are open", async ({
+  page,
+}) => {
+  await standInForGoogle(page, () => ({ latitude: 35, longitude: 135.77 }));
+  const late = Promise.withResolvers<void>();
+  await page.route("**/api/map/positions", async (route) => {
+    await late.promise;
+    await route.fallback();
+  });
+  const trip = structuredClone(sampleTrip);
+  for (const activity of trip.activities)
+    if (activity.name === "Kiyomizu-dera")
+      activity.spot = { south: 35.05, west: 135.77, north: 35.05, east: 135.77 };
+  await open(page, trip);
+  await page
+    .locator(".ag-scroll")
+    .getByRole("button", { name: /^Kiyomizu-dera,/ })
+    .click();
+  await button(page, "Map").click();
+  await expect(pin(page, "Kiyomizu-dera")).toBeVisible();
+  late.resolve();
+  await expect(pin(page, "Morning coffee")).toBeVisible();
+  const middle = async (at: Locator) => {
+    const { y, height } = (await at.boundingBox())!;
+    return y + height / 2;
+  };
+  const map = await middle(section(page));
+  const fromMiddle = (name: string) => async () =>
+    Math.sign(Math.round((await middle(pin(page, name))) - map));
+  await expect.poll(fromMiddle("Kiyomizu-dera")).toBe(-1);
+  await expect.poll(fromMiddle("Morning coffee")).toBe(1);
+  await expect(pin(page, "Kiyomizu-dera")).toBeInViewport();
+  await expect(pin(page, "Morning coffee")).toBeInViewport();
 });
 
 test("coordinates in the address become a pin without asking Google", async ({ page }) => {

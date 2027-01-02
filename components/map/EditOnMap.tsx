@@ -68,7 +68,7 @@ export function EditOnMap({
           controls={spot && <ShapeToggle spot={spot} change={setEdited} />}
           onMap={
             <>
-              <FitMap spots={start ? [start] : []} view="" />
+              <FitMap spots={start ? [start] : []} view="" finding={false} />
               {spot && <SpotHandles spot={spot} change={setEdited} mark={mark} />}
             </>
           }

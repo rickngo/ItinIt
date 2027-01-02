@@ -41,7 +41,7 @@ export function TripMap({
         finding={finding}
         onMap={
           <>
-            <FitMap spots={inView} view={view} held={held} />
+            <FitMap spots={inView} view={view} finding={finding} held={held} />
             <Pins located={located} chosen={chosen} open={open} />
           </>
         }

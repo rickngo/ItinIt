@@ -1,14 +1,19 @@
 import { useMap } from "@vis.gl/react-google-maps";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { Spot } from "@/lib/model";
 
 const closest = 16;
 const edge = { top: 44, right: 120, bottom: 44, left: 90 };
 
-function useFit(spots: Spot[], view: string, held: boolean) {
+type Fit = { spots: Spot[]; view: string; finding: boolean; held?: boolean };
+
+function useFit({ spots, view, finding, held }: Fit) {
   const map = useMap();
+  const fitted = useRef<string>(undefined);
   const fit = useEffectEvent(() => {
-    if (!map || held || !spots.length) return;
+    if (!map || finding || !spots.length || fitted.current === view) return;
+    if (held && fitted.current !== undefined) return;
+    fitted.current = view;
     const bounds = new google.maps.LatLngBounds();
     for (const { south, west, north, east } of spots) {
       bounds.extend({ lat: south, lng: west });
@@ -21,10 +26,10 @@ function useFit(spots: Spot[], view: string, held: boolean) {
   const any = spots.length > 0;
   useEffect(() => {
     fit();
-  }, [map, any, view, held]);
+  }, [map, any, view, finding, held]);
 }
 
-export function FitMap({ spots, view, held = false }: { spots: Spot[]; view: string; held?: boolean }) {
-  useFit(spots, view, held);
+export function FitMap(fit: Fit) {
+  useFit(fit);
   return null;
 }

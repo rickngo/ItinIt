@@ -21,6 +21,11 @@ function standIn() {
       place.append(this.pane);
       place.addEventListener("mousedown", () => this.slideWithMouse());
     }
+    press(at: MouseEvent, pressed: (event: object) => void) {
+      const { left, top, width, height } = this.place.getBoundingClientRect();
+      const spot = this.from({ x: at.clientX - left - width / 2, y: at.clientY - top - height / 2 });
+      pressed({ latLng: spot, stop() {} });
+    }
     slideWithMouse() {
       const stop = new AbortController();
       const slide = ({ movementX, movementY }: MouseEvent) => {
@@ -90,7 +95,12 @@ function standIn() {
   }
   const listener = { remove() {} };
   const event = {
-    addListener: () => listener,
+    addListener: (on: object, name: string, heard: (event: object) => void) => {
+      if (!(on instanceof StandInMap) || name !== "click") return listener;
+      const stop = new AbortController();
+      on.getDiv().addEventListener("click", (at) => on.press(at, heard), { signal: stop.signal });
+      return { remove: () => stop.abort() };
+    },
     addListenerOnce: (_: object, __: string, done: () => void) => (setTimeout(done), listener),
     clearInstanceListeners() {},
   };
