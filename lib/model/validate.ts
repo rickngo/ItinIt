@@ -125,7 +125,7 @@ export function checkRecords(t: Trip) {
 
 function checkVisits(t: Trip) {
   const dayOk = during(t);
-  const activities = idsOf(t.activities);
+  const activities = idsOf(t.activities.filter((a) => a.kind !== "stay"));
   const parents = idsOf(t.visits.filter((v) => v.holds));
   const people = idsOf(t.travelers);
   for (const i of t.dayIdeas) {
@@ -147,7 +147,8 @@ function checkVisits(t: Trip) {
       candidates.some((i) => !activities.has(i)) ||
       repeats(candidates) ||
       (p.kind === "choice" && p.primaryActivityId !== null && !candidates.includes(p.primaryActivityId)) ||
-      v.bookings.some((b) => !candidates.includes(b.activityId))
+      v.bookings.some((b) => !candidates.includes(b.activityId)) ||
+      repeats(v.bookings.map((b) => b.activityId))
     )
       throw new RecordError(v, "Check the activities and bookings for this visit.");
     if (v.holds && (v.parentId || p.kind !== "activity"))

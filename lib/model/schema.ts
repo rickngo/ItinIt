@@ -177,7 +177,7 @@ export type ItemDraft = Omit<Described, "region"> &
 export type ActivityDraft = ItemDraft & { id: ActivityId };
 
 // Outside: Postgres keeps neither half an emoji nor this one character.
-const text = z.string().refine((s) => s.isWellFormed() && !s.includes("\0"), "Unreadable character");
+export const text = z.string().refine((s) => s.isWellFormed() && !s.includes("\0"), "Unreadable character");
 
 export type Place = { name: string; area: string; zones: string[]; airport?: true };
 export type PlaceKind = "town" | "stop" | "airport";
@@ -247,8 +247,8 @@ const activity = row
     notes: text.optional(),
   })
   .refine(
-    (a) => a.kind === "stay" || (!a.nightlyPrice && !a.cancellationPolicy),
-    "Only places to stay have a nightly price or cancellation policy.",
+    (a) => a.kind === "stay" || !(a.policyIn || a.policyOut || a.nightlyPrice || a.cancellationPolicy),
+    "Only places to stay have check-in hours, a nightly price or cancellation policy.",
   );
 
 const idea = row.extend({

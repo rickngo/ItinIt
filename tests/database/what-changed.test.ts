@@ -273,7 +273,8 @@ test("an account can own 100 trips, and one that already arrived can still be se
   const trips = Array.from({ length: 100 }, (_, i) => lisbon("Trip " + i, 1));
   for (const trip of trips) await createTrip(collector, trip);
   await expect(createTrip(collector, lisbon("One more"))).rejects.toThrow("already have 100 trips");
-  await expect(createTrip(collector, trips[0])).rejects.toThrow("Trip changed");
+  await createTrip(collector, trips[0]);
+  await expect(createTrip(stranger, trips[0])).rejects.toThrow("Trip changed");
   await rpc(collector, "delete_trip", trips[0]!.id);
   await createTrip(collector, lisbon("One more"));
 });
@@ -303,10 +304,10 @@ test("a heart answers with that activity only, and the signal names it", async (
   await createTrip(1, trip, db.rpc);
   await db.rpc(1, "set_activity_interest", trip.id, a, true);
   await db.signals();
-  expect(await db.rpc(1, "set_activity_interest", trip.id, b, true, true)).toMatchObject([{ activityId: b }]);
+  expect(await db.rpc(1, "set_activity_interest", trip.id, b, true)).toMatchObject([{ activityId: b }]);
   expect(await db.signals()).toMatchObject([{ event: "interest", payload: { trip: trip.id, activity: b } }]);
   expect(await db.rpc(1, "activity_interests", trip.id, [a])).toMatchObject([{ activityId: a }]);
   expect(await db.rpc(1, "activity_interests", trip.id)).toHaveLength(2);
-  expect(await db.rpc(1, "set_activity_interest", trip.id, b, false)).toMatchObject([{ activityId: a }]);
+  expect(await db.rpc(1, "set_activity_interest", trip.id, b, false)).toEqual([]);
   await db.close();
 });

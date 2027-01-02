@@ -5,7 +5,7 @@ import { POST as findPositions } from "../../app/api/map/positions/route";
 import { POST as suggest } from "../../app/api/map/suggestions/route";
 import { newId, pinAt, type Trip } from "../../lib/model";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { database, rpc, uid } from "../cloudFixture";
+import { database, invite, rpc, uid } from "../cloudFixture";
 import { createTrip } from "../saving";
 import { copyTrip } from "../trips";
 
@@ -17,7 +17,7 @@ type Google = {
   fields: string | null;
 };
 let asked: Google[] = [];
-let counted: { p_kind: string; p_wanted: number }[] = [];
+let counted: { p_id: string; p_kind: string; p_wanted: number }[] = [];
 let google: (request: Google) => Response;
 const real = globalThis.fetch;
 const kyoto = { latitude: 35.01, longitude: 135.77 };
@@ -75,6 +75,30 @@ test("a position is asked from Google once, and then kept with the trip", async 
   expect(asked).toHaveLength(3);
 });
 
+test("a place is looked up once, however often and in whichever words it is asked for", async () => {
+  const trip = await start(111);
+  google = ({ url }) =>
+    Response.json(url.endsWith(":searchText") ? { places: [{ id: "one" }] } : { location: kyoto });
+  const lookups = () => asked.filter(({ url }) => !url.endsWith(":searchText")).length;
+  const typed = [{ words: "Hana House" }, { words: "Hana House, Kyoto" }];
+  expect((await positions(111, trip, [{ placeId: "one" }, ...typed])).positions).toEqual([pin, pin, pin]);
+  expect(lookups()).toBe(1);
+  expect((await positions(111, trip, [{ words: "Hana" }])).positions).toEqual([pin]);
+  expect(lookups()).toBe(1);
+  const listed = await ask(findPlaces, 111, { trip: trip.id, placeIds: ["two", "two"] });
+  expect((await listed.json()).places).toHaveLength(1);
+  expect(lookups()).toBe(2);
+});
+
+test("a sign-in that has ended is told apart from a map that can’t be reached", async () => {
+  const trip = await start(112);
+  const before = globalThis.fetch;
+  globalThis.fetch = () => Promise.resolve(Response.json({ message: "JWT expired" }, { status: 401 }));
+  const answer = await ask(findPositions, 112, { trip: trip.id, wanted: [{ placeId: "one" }] });
+  globalThis.fetch = before;
+  expect(answer.status).toBe(401);
+});
+
 test("words that fit several places or none have no position, and aren’t looked up again", async () => {
   const trip = await start(102);
   for (const places of [[{ id: "a" }, { id: "b" }], []]) {
@@ -96,8 +120,8 @@ test("searches are counted apart from place lookups, and ask only for the ID, wh
   const wanted = [{ placeId: "one" }, { words: "Hana House, Kyoto" }, { words: "Nowhere" }];
   expect((await positions(110, trip, wanted)).positions).toEqual([pin, pin, null]);
   expect(counted).toEqual([
-    { p_kind: "search", p_wanted: 2 },
-    { p_kind: "place", p_wanted: 2 },
+    { p_id: trip.id, p_kind: "search", p_wanted: 2 },
+    { p_id: trip.id, p_kind: "place", p_wanted: 2 },
   ]);
   const searches = asked.filter(({ url }) => url.endsWith(":searchText"));
   expect(searches.map(({ fields }) => fields)).toEqual(["places.id", "places.id"]);
@@ -219,8 +243,15 @@ test("Google’s own limit is told apart from a failure", async () => {
 test("only people on a trip read or keep its positions", async () => {
   const trip = await start(106);
   const noted = vi.spyOn(console, "error").mockImplementation(() => {});
-  const stranger = await ask(findPositions, 107, { trip: trip.id, wanted: [{ placeId: "one" }] });
-  expect(stranger.status).toBe(502);
+  const session = newId();
+  const about = { trip: trip.id, session, near: "", words: "nish", placeId: "one" };
+  for (const [route, more] of [
+    [findPositions, { wanted: [{ placeId: "one" }] }],
+    [findPlaces, { placeIds: ["one"] }],
+    [findPlace, {}],
+    [suggest, {}],
+  ] as const)
+    expect((await ask(route, 107, { ...about, ...more })).status).toBe(403);
   noted.mockRestore();
   expect(asked).toEqual([]);
   await expect(rpc(107, "map_positions", trip.id, ["one"])).rejects.toThrow("Trip access required");
@@ -229,7 +260,11 @@ test("only people on a trip read or keep its positions", async () => {
 
 test("a day’s requests stop at 750 for one person and 1,500 for everyone, each kind on its own", async () => {
   const db = await database();
-  const count = (n: number, kind: string, wanted: number) => db.rpc(n, "count_map_requests", kind, wanted);
+  const trip = copyTrip(sampleTrip);
+  await createTrip(1, trip, db.rpc);
+  for (const friend of [2, 3]) await invite(1, trip.id, friend, db.rpc);
+  const count = (n: number, kind: string, wanted: number) =>
+    db.rpc(n, "count_map_requests", trip.id, kind, wanted);
   expect(await count(1, "place", 500)).toBe(500);
   expect(await count(1, "place", 500)).toBe(250);
   expect(await count(1, "place", 1)).toBe(0);
@@ -248,7 +283,9 @@ test("a day’s requests stop at 750 for one person and 1,500 for everyone, each
 
 test("a month’s requests stop at 7,000, also after somebody deletes their account", async () => {
   const db = await database();
-  const count = (kind: string, wanted: number) => db.rpc(1, "count_map_requests", kind, wanted);
+  const trip = copyTrip(sampleTrip);
+  await createTrip(1, trip, db.rpc);
+  const count = (kind: string, wanted: number) => db.rpc(1, "count_map_requests", trip.id, kind, wanted);
   const today = "(now() at time zone 'America/Los_Angeles')::date";
   const month = "date_trunc('month'," + today + ")::date";
   const anotherDay = "case when " + today + "=" + month + " then " + month + "+1 else " + month + " end";
@@ -275,7 +312,7 @@ test("a position is gone after 30 days", async () => {
     1,
     "keep_map_positions",
     trip.id,
-    JSON.stringify([{ key: "one", spot: pin }, { key: "none" }]),
+    JSON.stringify([{ key: "one", spot: pin }, { key: "one", spot: pin }, { key: "none" }]),
   );
   expect(await db.rpc(1, "map_positions", trip.id, ["one", "none", "other"])).toEqual([
     { key: "none", spot: null },
@@ -283,5 +320,8 @@ test("a position is gone after 30 days", async () => {
   ]);
   await db.query("update itinit_private.map_positions set found_at=now()-interval '31 days'");
   expect(await db.rpc(1, "map_positions", trip.id, ["one"])).toEqual([]);
+  const [job] = (await db.query<{ command: string }>("select command from cron.job")).rows;
+  await db.change(job!.command);
+  expect((await db.query("select from itinit_private.map_positions")).rows).toEqual([]);
   await db.close();
 });

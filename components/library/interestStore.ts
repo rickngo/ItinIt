@@ -8,7 +8,7 @@ export type InterestState = {
   rows: ActivityInterest[];
   loaded: boolean;
   error?: string;
-  unsaved?: boolean;
+  unsaved?: ActivityId;
   writing: boolean;
 };
 
@@ -26,13 +26,18 @@ export function createInterestStore(tripId: TripId, viewer: AccountId) {
     const kept = activities === "all" ? [] : state.rows.filter((row) => !activities.has(row.activityId));
     const rows = [...kept, ...fresh];
     const same = JSON.stringify(rows) === JSON.stringify(state.rows);
-    set({ rows: same ? state.rows : rows, loaded: true, error: undefined, unsaved: undefined });
+    set({ rows: same ? state.rows : rows, loaded: true });
   }
+
+  const forgetError = () => set({ error: undefined, unsaved: undefined });
 
   const loading = createLoading<ActivityId, ActivityInterest[]>({
     load: (asked) => loadActivityInterests(tripId, asked),
     writes: () => writes,
-    loaded: show,
+    loaded: (fresh, asked) => {
+      show(fresh, asked);
+      if (!state.unsaved || asked === "all") forgetError();
+    },
     failed: (e) => set({ loaded: true, error: message(e, "Couldn’t load activity interest.") }),
   });
 
@@ -49,8 +54,9 @@ export function createInterestStore(tripId: TripId, viewer: AccountId) {
     });
     try {
       show(await setActivityInterest(tripId, activityId, interested), only(activityId));
+      if (!state.unsaved || state.unsaved === activityId) forgetError();
     } catch (e) {
-      set({ rows, error: message(e, "Couldn’t save activity interest."), unsaved: true });
+      set({ rows, error: message(e, "Couldn’t save activity interest."), unsaved: activityId });
     }
     set({ writing: false });
     loading.settle();

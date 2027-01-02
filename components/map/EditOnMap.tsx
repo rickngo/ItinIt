@@ -48,7 +48,7 @@ export function EditOnMap({
   reset?: { label: string; run: () => void };
   close: () => void;
 }) {
-  const opening = useMapOpening("editing");
+  const opening = useMapOpening("editing", trip.id);
   const allowed = opening.state === "allowed";
   const known = useSpots(trip, [place], allowed);
   const around = { near: true, wanted: near.map((words) => ({ words })) };

@@ -23,10 +23,10 @@ export class MapLimitError extends Error {
 }
 
 async function ask<T>(path: string, answer: z.ZodType<T>, body: object): Promise<T> {
-  const response = await askApp("/api/map/" + path, "POST", body);
-  if (response.status === 429) throw new MapLimitError();
-  if (!response.ok) throw new Error("The map can’t be reached right now.");
-  return answer.parse(await response.json());
+  const { ok, status, body: answered } = await askApp("/api/map/" + path, "POST", body);
+  if (status === 429) throw new MapLimitError();
+  if (!ok) throw new Error("The map can’t be reached right now.");
+  return answer.parse(answered);
 }
 
 export const suggestMapPlaces = (trip: Trip, words: string, session: string): Promise<MapSuggestion[]> =>
@@ -51,7 +51,7 @@ export async function findMapPlaces(
   }
 }
 
-export async function countMap(): Promise<void> {
-  const allowed = await rpc("itinit_count_map_requests", z.int(), { p_kind: "map", p_wanted: 1 });
+export async function countMap(trip: Trip["id"]): Promise<void> {
+  const allowed = await rpc("itinit_count_map_requests", z.int(), { p_id: trip, p_kind: "map", p_wanted: 1 });
   if (!allowed) throw new MapLimitError();
 }

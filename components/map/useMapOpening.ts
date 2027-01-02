@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { countMap, MapLimitError } from "@/lib/cloud";
+import type { TripId } from "@/lib/model";
 import { noteProblem } from "@/lib/problems";
 
 type State = "waiting" | "allowed" | "limited" | "failed";
@@ -17,11 +18,11 @@ function createOpening() {
     state = next;
     for (const listener of listeners) listener();
   }
-  async function open() {
+  async function open(trip: TripId) {
     if (state === "waiting" || state === "allowed") return;
     show("waiting");
     try {
-      await countMap();
+      await countMap(trip);
       show("allowed");
     } catch (error) {
       if (error instanceof MapLimitError) return show("limited");
@@ -34,11 +35,11 @@ function createOpening() {
 
 const openings = { plans: createOpening(), editing: createOpening() };
 
-export function useMapOpening(map: keyof typeof openings): MapOpening {
+export function useMapOpening(map: keyof typeof openings, trip: TripId): MapOpening {
   const { open, read } = openings[map];
   const state = useSyncExternalStore(listen, read, () => "waiting" as const);
   useEffect(() => {
-    void open();
-  }, [open]);
-  return { state, retry: () => void open() };
+    void open(trip);
+  }, [open, trip]);
+  return { state, retry: () => void open(trip) };
 }

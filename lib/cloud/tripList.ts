@@ -51,10 +51,9 @@ export const openingTrip = <T extends ListedTrip>(trips: T[]) =>
   trips.find((c) => c.access.prompt || c.automatic) ??
   firstOf(trips);
 
-function readAnswer(answer: unknown, known: (id: TripId) => CloudTrip | undefined): unknown {
-  const newer = changedTrip.safeParse(answer).data;
-  const older = newer && known(newer.id);
-  if (older) return withLatest(older, newer);
+async function readAnswer(answer: unknown, known: (id: TripId) => CloudTrip | undefined): Promise<unknown> {
+  const news = changedTrip.safeParse(answer).data;
+  if (news) return withLatest(known(news.id), news);
   const same = unchanged.safeParse(answer).data;
   const shown = same && known(same.id);
   return shown ? { ...same, trip: shown.trip } : answer;
@@ -78,7 +77,7 @@ async function ask({ trips, closed }: TripList, { only, open }: TripRequest): Pr
       list.trips.push(unopened);
       continue;
     }
-    const row = readAnswer(answer, known);
+    const row = await readAnswer(answer, known);
     try {
       list.trips.push(decodeCloudTrip(row));
     } catch (e) {
@@ -95,6 +94,12 @@ async function ask({ trips, closed }: TripList, { only, open }: TripRequest): Pr
   }
   return list;
 }
+
+const openedBehind = (known: ListedTrip[], rows: ListedTrip[]) =>
+  rows
+    .filter((row) => !isOpened(row))
+    .filter((row) => known.some((c) => isOpened(c) && c.trip.id === row.trip.id && c.revision < row.revision))
+    .map((row) => row.trip.id);
 
 export function laterOf(known: ListedTrip | undefined, row: ListedTrip) {
   if (!known) return row;
@@ -123,6 +128,9 @@ async function withOneOpen(list: TripList): Promise<TripList> {
 }
 
 export async function loadTripList(current: () => TripList, request: TripRequest = {}): Promise<TripList> {
-  const answer = await ask(current(), request);
+  let answer = await ask(current(), request);
+  const behind = openedBehind(current().trips, answer.trips);
+  if (behind.length)
+    answer = withAnswer(answer, await ask(current(), { only: behind, open: behind }), behind);
   return withOneOpen(request.only ? withAnswer(current(), answer, request.only) : answer);
 }

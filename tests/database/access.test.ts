@@ -3,7 +3,7 @@ import { PATCH, POST } from "../../app/api/trips/route";
 import { decodeSharedTrip, newRow, type Trip, TRIP_FORMAT } from "../../lib/model";
 import { addTravelers, applyItem, foreseeEdit, mergeEdit, moveItem, changeOf } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { database, email, invite, row, rpc, session, uid } from "../cloudFixture";
+import { damage, database, email, invite, row, rpc, session, uid } from "../cloudFixture";
 import { editableItems, copyTrip, plan } from "../trips";
 import { idFor, traveler } from "../ids";
 import { createTrip, saveTrip } from "../saving";
@@ -180,12 +180,12 @@ test("the server refuses a traveler change without access, a confirmed booking o
     ),
   );
   const { revision } = await row(owner, id);
-  const change = async (n: number, change: object, at = revision) => {
+  const change = async (n: number, change: object, at = revision, more = {}) => {
     const response = await PATCH(
       new Request("http://itinit.test/api/trips", {
         method: "PATCH",
         headers: n ? { Authorization: "Bearer " + session(n).access_token } : {},
-        body: JSON.stringify({ id, revision: at, change }),
+        body: JSON.stringify({ id, schemaVersion: TRIP_FORMAT, revision: at, change, ...more }),
       }),
     );
     return response.status;
@@ -199,8 +199,24 @@ test("the server refuses a traveler change without access, a confirmed booking o
   expect(await change(editor, { action: "claim", id: idFor("Sam") })).toBe(200);
   expect(await change(owner, { ...remove, confirmBookings: true })).toBe(409);
   const latest = await row(owner, id);
-  expect(await change(owner, { ...remove, confirmBookings: true }, latest.revision)).toBe(403);
+  expect(await change(owner, { ...remove, confirmBookings: true }, latest.revision)).toBe(400);
   expect((await row(owner, id)).trip.travelers).toHaveLength(latest.trip.travelers.length);
+  const old = { schemaVersion: TRIP_FORMAT - 1 };
+  expect(await change(editor, { action: "dismiss" }, latest.revision, old)).toBe(400);
+});
+
+test("links between people and travelers can change on a damaged trip", async () => {
+  const { id } = await shared();
+  await damage(id);
+  const { revision } = (await rpc(owner, "load_trip", id))!;
+  const response = await PATCH(
+    new Request("http://itinit.test/api/trips", {
+      method: "PATCH",
+      headers: { Authorization: "Bearer " + session(editor).access_token },
+      body: JSON.stringify({ id, schemaVersion: TRIP_FORMAT, revision, change: { action: "dismiss" } }),
+    }),
+  );
+  expect(response.status).toBe(200);
 });
 
 test("only a parent activity can hold others, and a view link shows what belongs together", async () => {

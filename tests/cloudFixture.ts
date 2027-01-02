@@ -128,12 +128,12 @@ const methods: {
   invitation: ["token"],
   join_trip: ["token"],
   send_feedback: ["report", "message", "trip", "section", "version", "browser", "screenshot"],
-  count_map_requests: ["kind", "wanted"],
+  count_map_requests: ["id", "kind", "wanted"],
   map_positions: ["id", "keys"],
   keep_map_positions: ["id", "found"],
   read_link: ["token"],
   activity_interests: ["id", "activities"],
-  set_activity_interest: ["id", "activity_id", "interested", "alone"],
+  set_activity_interest: ["id", "activity_id", "interested"],
   change_traveler: ["id", "revision", "action", "traveler", "from", "change", "confirm_bookings"],
 };
 
@@ -284,7 +284,7 @@ export async function database(before?: string) {
             group by proname having bool_and(provolatile<>'i'))
         select p.oid::regprocedure::text as name from pg_proc p
           where pronamespace='itinit_private'::regnamespace and provolatile='i' and (
-            prosrc ~ '::timestamptz|interval ''' or exists(
+            prosrc ~ '::timestamptz|interval ''|at time zone' or exists(
               select from changing where prosrc ~ ('\\m' || proname || '\\(')))`,
       )
     ).rows.map((row) => row.name);

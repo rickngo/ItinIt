@@ -47,4 +47,5 @@ def main(airports, zones, target):
     Path(target).write_text(json.dumps(dict(sorted(cities.items())), ensure_ascii=False, indent=2) + "\n")
 
 
-main(*sys.argv[1:])
+if __name__ == "__main__":
+    main(*sys.argv[1:])

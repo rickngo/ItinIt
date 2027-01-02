@@ -11,7 +11,9 @@ import sys
 import unicodedata
 from collections import defaultdict
 from datetime import datetime, timezone
+from functools import cache
 from pathlib import Path
+from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 import geonamescache
@@ -84,12 +86,11 @@ def searchable(text):
     return re.sub(r"\bst(?= )", "saint", re.sub(r"[^\w]+|_+", " ", plain).strip())
 
 
-def year_of(zone, known={}):
+@cache
+def year_of(zone):
     """The offsets of a zone through a year. Zones with the same ones never show different times."""
-    if zone not in known:
-        days = (datetime(2027, m, d, tzinfo=timezone.utc) for m in range(1, 13) for d in (1, 15))
-        known[zone] = tuple(day.astimezone(ZoneInfo(zone)).utcoffset() for day in days)
-    return known[zone]
+    days = (datetime(2027, m, d, tzinfo=timezone.utc) for m in range(1, 13) for d in (1, 15))
+    return tuple(day.astimezone(ZoneInfo(zone)).utcoffset() for day in days)
 
 
 def zones_of(people):
@@ -111,51 +112,66 @@ def read(folder, file):
             yield row, area if area.is_valid else area.buffer(0)
 
 
-def main(folder, target):
-    data = Path(geonamescache.__file__).parent / "data"
-    # A number or a slash names a district, such as Paris 15.
-    towns = [
-        town
-        for town in json.loads((data / "cities1000.json").read_text()).values()
-        if not re.search(r"[\d/]", town["name"])
-    ]
-    countries = json.loads((data / "countries.json").read_text())
-    name_of = {code: country["name"].removeprefix("The ") for code, country in countries.items()}
-    x = numpy.array([town["longitude"] for town in towns])
-    y = numpy.array([town["latitude"] for town in towns])
+class Place(NamedTuple):
+    importance: int
+    name: str
+    region: str
+    country: str
+    zones: list
 
-    def inside(area):
+    @property
+    def area(self):
+        return "" if self.country == self.name else fold(self.country)
+
+
+class Towns:
+    def __init__(self):
+        data = Path(geonamescache.__file__).parent / "data"
+        # A number or a slash names a district, such as Paris 15.
+        self.rows = [
+            town
+            for town in json.loads((data / "cities1000.json").read_text()).values()
+            if not re.search(r"[\d/]", town["name"])
+        ]
+        countries = json.loads((data / "countries.json").read_text())
+        self.countries = {code: country["name"].removeprefix("The ") for code, country in countries.items()}
+        self.x = numpy.array([town["longitude"] for town in self.rows])
+        self.y = numpy.array([town["latitude"] for town in self.rows])
+
+    def inside(self, area):
         west, south, east, north = area.bounds
-        near = numpy.flatnonzero((x >= west) & (x <= east) & (y >= south) & (y <= north))
-        return near[shapely.contains_xy(area, x[near], y[near])]
+        near = numpy.flatnonzero((self.x >= west) & (self.x <= east) & (self.y >= south) & (self.y <= north))
+        return near[shapely.contains_xy(area, self.x[near], self.y[near])]
 
-    # Each entry is (importance, name, region, country, zones).
-    places = []
+    def nearest(self, area):
+        point = area.representative_point()
+        wide = numpy.cos(numpy.radians(point.y))
+        return int(numpy.argmin(((self.x - point.x) * wide) ** 2 + (self.y - point.y) ** 2))
 
-    def add_area(name, members, area=None, least=0, most=10**8):
+    def area(self, name, members, area=None, least=0, most=10**8):
+        """An area as a list with one place, or none when it has no name or nothing to take a time zone from."""
         name = SUFFIX.sub("", ENGLISH.get(name, name)).strip()
         if not name or not (len(members) or area):
-            return
-        if not len(members):
-            # Nobody lives there, so take the nearest town.
-            point = area.representative_point()
-            wide = numpy.cos(numpy.radians(point.y))
-            members = [int(numpy.argmin(((x - point.x) * wide) ** 2 + (y - point.y) ** 2))]
+            return []
         people = defaultdict(int)
         homes = defaultdict(int)
-        for i in members:
-            count = towns[i]["population"] + 1
-            people[towns[i]["timezone"]] += count
-            homes[towns[i]["countrycode"]] += count
+        for i in members if len(members) else [self.nearest(area)]:
+            count = self.rows[i]["population"] + 1
+            people[self.rows[i]["timezone"]] += count
+            homes[self.rows[i]["countrycode"]] += count
         home = max(homes, key=homes.get)
-        country = name_of[home] if homes[home] / sum(homes.values()) > 0.9 else ""
+        country = self.countries[home] if homes[home] / sum(homes.values()) > 0.9 else ""
         importance = min(most, max(least, sum(people.values()) // 4))
-        places.append((importance, name, "", country, zones_of(people)))
+        return [Place(importance, name, "", country, zones_of(people))]
 
+
+def states(folder, towns):
+    """The states as places, and the region of each town."""
+    places = []
     region_of = {}
     grouped = defaultdict(list)
     for row, area in read(folder, AREAS["states"]):
-        members = inside(area)
+        members = towns.inside(area)
         name = SUFFIX.sub("", row["name_en"] or row["name"] or "").strip()
         region = row["region"] if row["iso_a2"] in GROUPED else ""
         for i in members:
@@ -164,67 +180,99 @@ def main(folder, target):
             grouped[row["iso_a2"], region].extend(members)
         else:
             # Most of its people can live in one city, which then comes first.
-            add_area(name, members, area)
+            places += towns.area(name, members, area)
     for (_, region), members in grouped.items():
-        add_area(region, members)
+        places += towns.area(region, members)
+    return places, region_of
+
+
+def other_areas(folder, towns):
+    places = []
     for row, area in read(folder, AREAS["subunits"]):
         if row["subunit"] != row["admin"] and row["type"] != "Overlay":
-            add_area(row["subunit"].replace(" Is.", " Islands"), inside(area), area)
+            places += towns.area(row["subunit"].replace(" Is.", " Islands"), towns.inside(area), area)
     for row, area in read(folder, AREAS["nature"]):
         if row["featurecla"] in ("Continent", "Dragons-be-here"):
             continue
         name = row["name_en"] or row["name"] or ""
         # Small islands can be better known than the towns with their name.
         least = max(0, 7 - (row["scalerank"] or 0)) * 100_000 + 50_000
-        add_area(name.title() if name.isupper() else name, inside(area), area, least, most=2_000_000)
+        places += towns.area(name.title() if name.isupper() else name, towns.inside(area), area, least, 2_000_000)
     for row, area in read(folder, AREAS["parks"]):
-        add_area(row["name"] + (" National Park" if row["unit_type"] == "National Park" else ""), inside(area), area, 200_000)
+        name = row["name"] + (" National Park" if row["unit_type"] == "National Park" else "")
+        places += towns.area(name, towns.inside(area), area, 200_000)
+    return places
 
-    for name, country, zone in BY_HAND:
-        places.append((500_000, name, "", country, [zone]))
+
+def towns_and_countries(towns, region_of):
+    places = []
     by_country = defaultdict(lambda: defaultdict(int))
-    for i, town in enumerate(towns):
-        country = name_of[town["countrycode"]]
+    for i, town in enumerate(towns.rows):
+        country = towns.countries[town["countrycode"]]
         by_country[town["countrycode"]][town["timezone"]] += town["population"] + 1
-        places.append(
-            (
-                town["population"] + (500_000 if (town["name"], country) in KNOWN else 0),
-                town["name"],
-                region_of.get(i, ""),
-                country,
-                [town["timezone"]],
-            )
-        )
+        importance = town["population"] + (500_000 if (town["name"], country) in KNOWN else 0)
+        places.append(Place(importance, town["name"], region_of.get(i, ""), country, [town["timezone"]]))
     for code, people in by_country.items():
         if code != "RU":
             for zone in OCCUPIED:
                 people.pop(zone, None)
-        places.append((10**8 + sum(people.values()), name_of[code], "", "", zones_of(people)))
+        places.append(Place(10**8 + sum(people.values()), towns.countries[code], "", "", zones_of(people)))
+    return places
 
-    places.sort(key=lambda place: (-place[0], place[1]))
-    seen = defaultdict(list)
-    rows = []
-    for place in places:
-        importance, name, region, country, zones = place
-        area = "" if country == name else fold(country)
+
+def without_repeats(places):
+    """The places, most important first, and those that share a name in one country."""
+    namesakes = defaultdict(list)
+    kept = []
+    for place in sorted(places, key=lambda place: (-place.importance, place.name)):
         # A state and its capital, or an island in two sources, are one suggestion.
-        same = seen[fold(name), area]
-        if any(set(zones) <= set(p[4]) and (not region or not p[2] or region == p[2]) for p in same):
+        same = namesakes[fold(place.name), place.area]
+        if any(
+            set(place.zones) <= set(p.zones) and (not place.region or not p.region or place.region == p.region)
+            for p in same
+        ):
             continue
         same.append(place)
-        rows.append(place)
-    names = sorted({zone for row in rows for zone in row[4]})
+        kept.append(place)
+    return kept, namesakes
+
+
+def where(place, same):
+    """Where one country has a name more than once, its region tells the places apart."""
+    repeated = len(same) > 1 and (
+        same[0].importance != place.importance or same[1].importance * 50 > place.importance
+    )
+    parts = (place.region if repeated else "", place.country if place.country != place.name else "")
+    return ", ".join(part for part in parts if part)
+
+
+def line(*cells):
+    for cell in cells:
+        if re.search(r"[\t\r\n]", cell):
+            raise ValueError("A tab or line break would break the list: " + repr(cell))
+    return "\t".join(cells)
+
+
+def write(target, places, namesakes):
+    names = sorted({zone for place in places for zone in place.zones})
     index = {zone: str(i) for i, zone in enumerate(names)}
     lines = [",".join(names)]
-    for importance, name, region, country, zones in rows:
-        # Where one country has a name more than once, its region tells the places apart.
-        same = seen[fold(name), "" if country == name else fold(country)]
-        repeated = len(same) > 1 and (same[0][0] != importance or same[1][0] * 50 > importance)
-        where = ", ".join(p for p in (region if repeated else "", country if country != name else "") if p)
-        numbers = ",".join(index[zone] for zone in zones)
-        lines.append("\t".join((name, where, numbers, searchable(name), searchable(where))))
+    for place in places:
+        area = where(place, namesakes[fold(place.name), place.area])
+        numbers = ",".join(index[zone] for zone in place.zones)
+        lines.append(line(place.name, area, numbers, searchable(place.name), searchable(area)))
     Path(target).write_text("\n".join(lines) + "\n")
-    print(len(rows), "places")
 
 
-main(*sys.argv[1:])
+def main(folder, target):
+    towns = Towns()
+    areas, region_of = states(folder, towns)
+    by_hand = [Place(500_000, name, "", country, [zone]) for name, country, zone in BY_HAND]
+    everything = areas + other_areas(folder, towns) + by_hand + towns_and_countries(towns, region_of)
+    places, namesakes = without_repeats(everything)
+    write(target, places, namesakes)
+    print(len(places), "places")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])
