@@ -14,8 +14,6 @@ export function decodeTrip(value: unknown): Trip {
 
 const sharedPlan = z.object({ time: range, groups: z.array(z.array(id)).min(2) });
 
-export type SharedPlan = z.infer<typeof sharedPlan>;
-
 const sharedLeg = z.object({
   id,
   counts: z.boolean(),

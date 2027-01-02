@@ -6,7 +6,7 @@ import { readBookings } from "@/lib/bookingFormat";
 import type { TravelerId, Trip } from "@/lib/model";
 import { useTyping } from "../../ui/windows/typing";
 import { useAddWindow } from "../useAddWindow";
-import { useProblem } from "../useProblem";
+import { useProblem } from "../../ui/fields/useProblem";
 import { StepsWindow } from "../StepsWindow";
 import { FixStay } from "./FixStay";
 import { FixTransport } from "./FixTransport";

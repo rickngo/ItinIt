@@ -2,12 +2,13 @@ import { dateRange } from "../stays";
 import {
   sameName,
   type TravelerId,
-  byId,
-  agendaItems,
   attendees,
   formatDate,
   formatTime,
+  ideaDate,
   ideaPeople,
+  planName,
+  someOf,
   type Stay,
   transportFor,
   localEndpoint,
@@ -18,23 +19,25 @@ import {
   type Trip,
 } from "../model";
 import { assignVisit, setAttendance, shareVisit } from "./attendance";
+import { changing } from "./changing";
+import { finishTravelEdit } from "./clocks";
 import { mergeRecords } from "./merging";
 import { dropQuickItems } from "./records";
 import { firstOf, sure } from "../sure";
 
-export function addTravelers(trip: Trip, people: Traveler[]) {
-  const t = structuredClone(trip);
+export function putTravelers(t: Trip, people: Traveler[]) {
   for (const person of people) {
     if (!person.name.trim() || t.travelers.some((row) => sameName(row.name, person.name)))
       throw Error("Give each traveler a distinct name.");
     t.travelers.push({ ...person, name: person.name.trim() });
     for (const separatePlans of t.separatePlans) firstOf(separatePlans.paths).travelerIds.push(person.id);
   }
-  return t;
 }
 
+export const addTravelers = (trip: Trip, people: Traveler[]) =>
+  changing(trip, (t) => putTravelers(t, people));
+
 export function travelerPlans(trip: Trip, id: TravelerId) {
-  const items = byId(agendaItems(trip));
   const names = new Map(trip.activities.map((a) => [a.id, a.name]));
   const rows: { id: string; label: string; zone?: string; exclusive: boolean; bookings: string[] }[] = [];
   const booked = (bookings: (TimedVisit | Stay)["bookings"]) =>
@@ -45,7 +48,7 @@ export function travelerPlans(trip: Trip, id: TravelerId) {
     const { date, time, zone } = localEndpoint(visit.time.start);
     rows.push({
       id: visit.id,
-      label: [sure(items.get(visit.id)).title, formatDate(date), formatTime(time)].join(" · "),
+      label: [planName(trip, visit.id), formatDate(date), formatTime(time)].join(" · "),
       exclusive: !!visit.pathId && people.length === 1,
       zone,
       bookings: booked(visit.bookings),
@@ -54,10 +57,9 @@ export function travelerPlans(trip: Trip, id: TravelerId) {
   for (const idea of trip.dayIdeas) {
     const people = ideaPeople(idea);
     if (!people?.includes(id)) continue;
-    const { title, date } = sure(items.get(idea.id));
     rows.push({
       id: idea.id,
-      label: [title, formatDate(sure(date)), "Anytime"].join(" · "),
+      label: [planName(trip, idea.id), formatDate(ideaDate(trip, idea)), "Anytime"].join(" · "),
       exclusive: people.length === 1,
       bookings: [],
     });
@@ -110,18 +112,19 @@ export function deleteTraveler(base: Trip, id: TravelerId, confirmed: boolean, l
   const without = (ids: TravelerId[]) => ids.filter((person) => person !== id);
   const next = structuredClone(base);
   next.travelers = next.travelers.filter((t) => t.id !== id);
+  const remaining = (ids: TravelerId[]) => someOf(next, without(ids));
   next.visits = next.visits.filter((v) => !remove.has(v.id));
   next.dayIdeas = next.dayIdeas.filter((i) => !remove.has(i.id));
   for (const { placement } of next.dayIdeas)
     if (placement.kind === "day" && placement.travelerIds)
-      placement.travelerIds = without(placement.travelerIds);
+      placement.travelerIds = remaining(placement.travelerIds);
   dropQuickItems(next);
   next.nightOverrides = next.nightOverrides.filter((n) => n.travelerId !== id);
   next.stays = next.stays.filter((s) => !remove.has(s.id));
-  for (const stay of next.stays) if (stay.travelerIds) stay.travelerIds = without(stay.travelerIds);
+  for (const stay of next.stays) if (stay.travelerIds) stay.travelerIds = remaining(stay.travelerIds);
   for (const transport of next.transport) {
     transport.legs = transport.legs.filter((l) => !remove.has(l.id));
-    for (const leg of transport.legs) if (leg.travelerIds) leg.travelerIds = without(leg.travelerIds);
+    for (const leg of transport.legs) if (leg.travelerIds) leg.travelerIds = remaining(leg.travelerIds);
   }
   next.transport = next.transport.filter((j) => j.legs.length);
 
@@ -133,10 +136,10 @@ export function deleteTraveler(base: Trip, id: TravelerId, confirmed: boolean, l
       path.travelerIds = without(path.travelerIds);
     }
     const visits = next.visits.filter((v) => paths.some((p) => p.id === v.pathId));
-    const remaining = (v: TimedVisit) => without(attendees(base, v));
+    const still = (v: TimedVisit) => without(attendees(base, v));
     const rebuilding = separatePlans.paths.length === 1;
     if (rebuilding) {
-      const subset = visits.map(remaining).find((ids) => ids.length && ids.length < next.travelers.length);
+      const subset = visits.map((v) => remaining(attendees(base, v))).find((ids) => !!ids);
       if (subset) {
         firstOf(separatePlans.paths).travelerIds = firstOf(separatePlans.paths).travelerIds.filter(
           (i) => !subset.includes(i),
@@ -156,12 +159,12 @@ export function deleteTraveler(base: Trip, id: TravelerId, confirmed: boolean, l
         }
         continue;
       }
-      const people = remaining(v);
+      const people = still(v);
       const host =
         separatePlans.paths.find((p) => p.id === v.pathId && p.travelerIds.some((i) => people.includes(i))) ??
         sure(pathFor(separatePlans, firstOf(people)));
       assignVisit(next, v, separatePlans, host, people, !!v.attendance?.crossing, v.attendance?.include);
     }
   }
-  return mergeRecords(base, next, base);
+  return mergeRecords(base, finishTravelEdit(base, next), base);
 }

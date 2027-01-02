@@ -12,7 +12,7 @@ import { useTouchOnly } from "../../ui/hooks/useMedia";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
 import { showDragged, separatePlansCard } from "./cardCopy";
-import { type Dragged, type DropTarget, isSeparatePlans } from "./landing";
+import { type Dragged, type DropTarget, isSeparatePlans, staysPut } from "./landing";
 import { useDropTarget } from "./useDropTarget";
 import { useLanding } from "./useLanding";
 
@@ -31,7 +31,7 @@ export function useAgendaDrag(plan: AgendaPlan, { preview, resizeRef }: AgendaRe
 
   function dragProps(item: Dragged, night?: string) {
     return {
-      draggable: canMove && !preview && !touchOnly,
+      draggable: canMove && !staysPut(item) && !preview && !touchOnly,
       onDragStart: (event: DragEvent<HTMLElement>) => {
         if (!canMove || resizeRef.current) {
           event.preventDefault();

@@ -1,5 +1,15 @@
 import { expect, test } from "vitest";
-import { type AgendaItem, agendaItems, itemTitle, planName, type Trip } from "../../lib/model";
+import {
+  type AgendaItem,
+  agendaItem,
+  agendaItems,
+  itemTitle,
+  newRow,
+  planName,
+  type Trip,
+} from "../../lib/model";
+import { saveStay } from "../../lib/planning";
+import { sampleTrip } from "../../lib/sampleTrip";
 import { everyDetail } from "../everyDetail";
 import { idFor, me } from "../ids";
 
@@ -159,4 +169,36 @@ test("every kind of plan has the name that travelers know it by", () => {
   expect(name("v3")).toBe("Eat");
   expect(name("i2")).toBe("Lunch");
   expect(name("gone")).toBeUndefined();
+});
+
+test("a stay that is still being compared shows nothing of its first option", () => {
+  const [first, second] = [idFor("a stay"), idFor("another stay")];
+  const place = {
+    kind: "stay",
+    region: "Higashiyama",
+    subRegion: "Gion",
+    policyIn: "15:00",
+    notes: "Ask",
+  } as const;
+  const activities = [first, second].map((id) => ({ ...newRow(sampleTrip, id), ...place, name: id }));
+  const { stays } = saveStay(
+    { ...sampleTrip, stays: [], activities: [...sampleTrip.activities, ...activities] },
+    {
+      ...newRow(sampleTrip, idFor("undecided")),
+      options: [{ activityId: first }, { activityId: second }],
+      primaryActivityId: null,
+      checkIn: "2027-04-05",
+      checkOut: "2027-04-06",
+      bookings: [],
+    },
+  );
+  const trip = { ...sampleTrip, stays, activities: [...sampleTrip.activities, ...activities] };
+  const shown = agendaItem(trip, idFor("undecided"));
+  expect(shown).toMatchObject({
+    title: "Comparing · 2 options",
+    comparing: true,
+    region: "",
+    activityNotes: "",
+  });
+  for (const field of ["subRegion", "policyIn", "subcategory"]) expect(shown).not.toHaveProperty(field);
 });

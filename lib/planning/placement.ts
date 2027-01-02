@@ -1,16 +1,14 @@
 import {
-  asId,
   type ItemId,
   type TravelerId,
   type ActivityId,
   type VisitId,
   type PathId,
   addDays,
-  agendaItems,
+  agendaItem,
   clockFields,
   daysBetween,
   type Stay,
-  isPlacedActivity,
   libraryItem,
   makeRange,
   type TimedLeg,
@@ -21,7 +19,9 @@ import {
   zoneForClock,
 } from "../model";
 import { setVisitPath, shareOutside, shareVisit } from "./attendance";
-import { finishTravelEdit, moveRange } from "./clocks";
+import { changing } from "./changing";
+import { changingTravel } from "./changingTravel";
+import { moveRange } from "./clocks";
 import { applyItem } from "./items";
 import { emptyParent, moveInside } from "./parents";
 import { dropQuickItems, rememberConfirmation, removePlacement } from "./records";
@@ -79,40 +79,29 @@ function endWithin(trip: Trip, { date, time, pathId, zone }: Placement) {
   const separatePlans = pathId && trip.separatePlans.find((s) => s.paths.some((p) => p.id === pathId));
   if (!separatePlans || !time) return null;
   const usual = makeRange(date, time, null, zoneForClock(travelClock(trip), date, time, zone));
-  return Date.parse(usual.end.instant) > Date.parse(separatePlans.time.end.instant)
-    ? clockFields(separatePlans.time).endTime
+  const { end } = separatePlans.time;
+  return Date.parse(usual.end.instant) > Date.parse(end.instant)
+    ? clockFields({ ...usual, end }).endTime
     : null;
 }
 
+const rowOf = <T extends { id: string }>(rows: T[], id: string) => sure(rows.find((row) => row.id === id));
+
 export function moveItem(trip: Trip, id: ItemId, to: Placement): Trip {
   const { date, time, parentId, pathId, travelerId } = to;
-  const t = structuredClone(trip);
-  const visit = t.visits.find((v) => v.id === id);
-  const leg = timedLegs(t).find((l) => l.id === id);
-  const stay = t.stays.find((s) => s.id === id);
-  const activity = t.activities.find((a) => a.id === id);
+  const visit = trip.visits.find((v) => v.id === id);
+  const leg = timedLegs(trip).find((l) => l.id === id);
+  const stay = trip.stays.find((s) => s.id === id);
+  const activity = trip.activities.find((a) => a.id === id);
   if (pathId && (!time || parentId || visit?.holds || leg || stay || activity?.kind === "stay"))
     throw Error("Only timed visits can be placed on a group path.");
-  if (visit && time) {
-    moveVisit(t, visit, date, time, to);
-    return t;
-  }
-  if (leg) {
-    moveLeg(leg, to);
-    finishTravelEdit(trip, t);
-    return t;
-  }
+  if (visit && time) return changing(trip, (t) => moveVisit(t, rowOf(t.visits, id), date, time, to));
+  if (leg) return changingTravel(trip, (t) => moveLeg(rowOf(timedLegs(t), id), to));
   if (visit?.holds) throw Error("Drop a parent activity onto a time on the agenda.");
-  if (stay) {
-    moveStay(stay, date);
-    return t;
-  }
-  const item = activity
-    ? libraryItem(t, activity)
-    : agendaItems(t)
-        .filter(isPlacedActivity)
-        .find((i) => i.id === id);
-  if (!item) throw Error("This activity is no longer available.");
+  if (stay) return changing(trip, (t) => moveStay(rowOf(t.stays, id), date));
+  const item = activity ? libraryItem(activity) : agendaItem(trip, id);
+  if (item?.kind !== "activity" && item?.kind !== "visit" && item?.kind !== "idea")
+    throw Error("This activity is no longer available.");
   if (visit && (visit.bookings.length || visit.plan.kind === "choice" || visit.notes))
     throw Error(
       "Use the visit editor to change the placement of a booked visit or a visit with notes or options.",
@@ -133,43 +122,41 @@ export function moveItem(trip: Trip, id: ItemId, to: Placement): Trip {
   );
 }
 
-export function startItem(trip: Trip, id: ItemId, time: string): Trip {
-  const item = agendaItems(trip).find((i) => i.id === id);
+export function startItem(trip: Trip, id: ItemId, time: string, share = false): Trip {
+  const item = agendaItem(trip, id);
   if (item?.kind === "leg") throw Error("Change the times of transport in its own details.");
   if (item?.kind !== "visit") throw Error("This plan is no longer available.");
-  if (!item.holds) return applyItem(trip, { ...item, time });
-  const t = structuredClone(trip);
-  const visit = sure(t.visits.find((v) => v.id === id));
-  rememberConfirmation(visit);
-  const zone = zoneForClock(travelClock(t), item.date, time, item.agendaZone);
-  visit.time = makeRange(item.date, time, item.endTime, zone);
-  return t;
+  if (!item.holds) return applyItem(trip, { ...item, time }, undefined, share);
+  return changing(trip, (t) => {
+    const visit = rowOf(t.visits, id);
+    rememberConfirmation(visit);
+    const zone = zoneForClock(travelClock(t), item.date, time, item.agendaZone);
+    visit.time = makeRange(item.date, time, item.endTime, zone);
+  });
 }
 
-export function keepQuickItem(trip: Trip, activityId: ActivityId): Trip {
-  const t = structuredClone(trip);
-  delete sure(t.activities.find((a) => a.id === activityId)).itineraryOnly;
-  return t;
-}
+export const keepQuickItem = (trip: Trip, activityId: ActivityId): Trip =>
+  changing(trip, (t) => {
+    delete rowOf(t.activities, activityId).itineraryOnly;
+  });
 
-export function deleteItem(trip: Trip, item: ItemId) {
-  const t = structuredClone(trip);
-  const id = asId(item);
-  const visit = t.visits.find((v) => v.id === id);
-  if (visit) emptyParent(t, id, visit.time);
-  if (t.activities.some((a) => a.id === id)) {
-    if (
-      t.dayIdeas.some((i) => i.activityId === id) ||
-      t.stays.some((s) => s.options.some((o) => o.activityId === id)) ||
-      t.visits.some((v) =>
-        v.plan.kind === "choice" ? v.plan.candidateActivityIds.includes(id) : v.plan.activityId === id,
-      )
-    )
-      throw Error("Remove its planned visits and suggestions before deleting this activity.");
-    t.activities = t.activities.filter((a) => a.id !== id);
-  } else {
-    removePlacement(t, id);
-    dropQuickItems(t);
-  }
-  return t;
-}
+const isPlanned = ({ dayIdeas, stays, visits }: Trip, id: string) =>
+  dayIdeas.some((idea) => idea.activityId === id) ||
+  stays.some((stay) => stay.options.some((option) => option.activityId === id)) ||
+  visits.some(({ plan }) =>
+    plan.kind === "choice" ? plan.candidateActivityIds.some((each) => each === id) : plan.activityId === id,
+  );
+
+export const deleteItem = (trip: Trip, id: ItemId): Trip =>
+  changing(trip, (t) => {
+    const visit = t.visits.find((v) => v.id === id);
+    if (visit) emptyParent(t, id, visit.time);
+    if (t.activities.some((a) => a.id === id)) {
+      if (isPlanned(t, id))
+        throw Error("Remove its planned visits and suggestions before deleting this activity.");
+      t.activities = t.activities.filter((a) => a.id !== id);
+    } else {
+      removePlacement(t, id);
+      dropQuickItems(t);
+    }
+  });

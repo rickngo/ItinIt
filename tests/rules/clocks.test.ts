@@ -18,6 +18,7 @@ import {
   type TravelerId,
 } from "../../lib/model";
 import { type LegPlan, mergeEdit, moveItem, saveTransport, updateTripDetails } from "../../lib/planning";
+import { onTravelClock } from "../../lib/planning/travelClock";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { plan } from "../trips";
 import { idFor, traveler } from "../ids";
@@ -303,4 +304,28 @@ test("a view link learns of missing transport from the transport that stays", ()
   expect(zoneForClock(clock({ id: idFor("later"), counts: true, pending }), "2027-06-14", "08:00")).toBe(
     bangkok,
   );
+});
+
+test("a booking keeps the time zone of its own day when the plan is on another day", () => {
+  const hanoi = "Asia/Ho_Chi_Minh";
+  const before = plan(trip(hanoi), "Dinner", "2027-06-11", "19:00", { booked: true });
+  const moved = moveItem(before, before.visits[0].id, { date: "2027-06-15", time: "19:00" });
+  const out = leg(moved, "Flight", ["2027-06-13", "10:00", hanoi], ["2027-06-13", "17:00", tokyo]);
+  const flown = ride(moved, out);
+  const ticket = makeRange("2027-06-11", "19:00", "20:00", hanoi);
+  expect(flown.visits[0].time.start.zone).toBe(tokyo);
+  expect(flown.visits[0].bookings[0]).toMatchObject({ ticketTime: ticket });
+  expect(find(flown, "Dinner").ticketTime).toEqual(ticket);
+  const stayed = saveTransport(flown, flown.transport[0], []);
+  expect(stayed.visits[0].time.start.zone).toBe(hanoi);
+  expect(stayed.visits[0].bookings[0].ticketTime).toEqual(ticket);
+  expect(stayed.visits[0].bookings[0].zoneChosen).toBeUndefined();
+});
+
+test("putting a trip on another clock leaves the trip itself as it was", () => {
+  const before = plan(trip(toronto), "Dinner", "2027-06-14", "19:00", { booked: true });
+  const copy = structuredClone(before);
+  const moved = onTravelClock(before, travelClock({ ...before, timeZone: tokyo }));
+  expect(moved.visits[0].time.start.zone).toBe(tokyo);
+  expect(before).toEqual(copy);
 });

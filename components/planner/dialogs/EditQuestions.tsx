@@ -115,13 +115,13 @@ function CarryQuestion({
   onError: (e: unknown) => void;
 }) {
   const { count } = question;
-  const { booked, changes } = question.kind === "parent" ? question : { booked: 0, changes: [] };
+  const { booked, changes, parents } =
+    question.kind === "parent" ? question : { booked: 0, changes: [], parents: 0 };
   const [skipNext, setSkipNext] = useState(false);
   return (
     <div className="form">
       <p>
-        Moves {count} {count === 1 ? "visit" : "visits"} with{" "}
-        {question.kind === "separatePlans" ? "them" : "it"}
+        Moves {count} {count === 1 ? "visit" : "visits"} with {parents === 1 ? "it" : "them"}
         {booked > 0 && ". " + booked + " booked: check the time with the venue"}.
       </p>
       {changes.map((change, i) => (
@@ -215,7 +215,7 @@ function questionTitle(question: EditQuestion) {
     case "bookings":
       return "Move a booked visit?";
     case "parent":
-      return "Move parent activity?";
+      return question.parents === 1 ? "Move parent activity?" : "Move parent activities?";
     case "separatePlans":
       return "Move separate plans?";
     case "share":

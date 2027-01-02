@@ -15,7 +15,7 @@ import {
   asId,
 } from "../../lib/model";
 import { moveItem, mergeEdit, applyItem, deleteItem, updateTripDetails } from "../../lib/planning";
-import { sampleTrip } from "../../lib/sampleTrip";
+import { newSampleTrip, sampleTrip } from "../../lib/sampleTrip";
 import { idFor, traveler } from "../ids";
 
 const notes = "Meet by the entrance";
@@ -90,7 +90,13 @@ test("a visit stays in its separate plan through edits", () => {
     ["tea", "art"],
     ["museum", "walk"],
   ])
-    trip.visits.find((v) => v.id === idFor(id!))!.pathId = idFor(pathId!);
+    Object.assign(
+      trip.visits.find((v) => v.id === idFor(id!))!,
+      {
+        pathId: idFor(pathId!),
+        time: makeRange(startDate, "12:30", "13:30", timeZone),
+      },
+    );
   const inPlan = (t: Trip, id: PathId) => t.visits.filter((v) => v.pathId === id);
   let next = moveItem(trip, idFor("tea"), { date: startDate, time: "14:00" });
   next = moveItem(next, idFor("museum"), { date: startDate, time: "14:00" });
@@ -203,4 +209,12 @@ test("shorter or later dates never drop a plan", () => {
   expect(() => change("2027-04-06", "2027-04-10")).toThrow(/outside|day suggestion|check-in/);
   const longer = change("2027-04-01", "2027-04-20");
   expect(longer).toEqual({ ...sampleTrip, startDate: "2027-04-01", endDate: "2027-04-20" });
+});
+
+test("every new sample trip has its own records", () => {
+  const ids = (trip: Trip) => JSON.stringify(trip).match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g)!;
+  const [one, two] = ["Alex", "Alex"].map((name) => newSampleTrip(name).trip);
+  expect(new Set(ids(one)).isDisjointFrom(new Set(ids(two)))).toBe(true);
+  const names = (trip: Trip) => trip.activities.map(({ name }) => name);
+  expect(names(one)).toEqual(expect.arrayContaining(names(sampleTrip)));
 });

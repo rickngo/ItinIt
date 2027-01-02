@@ -29,7 +29,7 @@ export function TripMap({
   findPlace: (pin: Pin) => void;
   children?: ReactNode;
 }) {
-  const opening = useMapOpening("plans");
+  const opening = useMapOpening("plans", trip.id);
   const allowed = opening.state === "allowed";
   const { located, without, finding, limited, failed, retry } = usePositions(trip, pins, allowed);
   const main = located.filter(({ pin }) => pin.kind !== "idea");

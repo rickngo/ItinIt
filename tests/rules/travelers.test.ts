@@ -3,6 +3,7 @@ import {
   agendaItems,
   attendees,
   itineraryNames,
+  localEndpoint,
   makeRange,
   newRow,
   validateTrip,
@@ -252,4 +253,38 @@ test("people with one name are told apart by an initial, then a number", () => {
       ],
     ),
   ).toEqual(["Alex M.", "Alex M. 2", "Alex"]);
+});
+
+test("what everyone left is going to becomes everyone’s, with its time zone", () => {
+  const people = ["You", "Amy", "Kai"].map((name) => traveler(sampleTrip, name));
+  const [you, amy, kai] = people.map(({ id }) => id);
+  const base = addTravelers(sampleTrip, people);
+  const zones = { departureZone: base.timeZone, arrivalZone: "Europe/Paris" };
+  const date = "2027-04-06";
+  const flown = saveTransport(base, undefined, [
+    {
+      ...zones,
+      id: idFor("flight"),
+      mode: { name: "Flight", type: "Flight" },
+      route: { from: "Kyoto", to: "Paris" },
+      booked: false,
+      date,
+      arrivalDate: date,
+      travelerIds: [you, amy],
+    },
+  ]);
+  flown.stays[0].travelerIds = [you, amy];
+  flown.dayIdeas.push({
+    ...newRow(flown),
+    activityId: flown.dayIdeas[0].activityId,
+    order: 9,
+    placement: { kind: "day", date, travelerIds: [you, amy] },
+  });
+  const left = deleteTraveler(flown, kai, true, []);
+  expect(left.stays[0].travelerIds).toBeUndefined();
+  expect(left.dayIdeas.at(-1)!.placement).not.toHaveProperty("travelerIds", expect.anything());
+  expect(left.transport.at(-1)!.legs[0].travelerIds).toBeUndefined();
+  const later = left.visits.filter((v) => localEndpoint(v.time.start).date > date);
+  expect(later.length).toBeGreaterThan(0);
+  expect(later.every((v) => v.time.start.zone === "Europe/Paris")).toBe(true);
 });

@@ -41,7 +41,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
 
   function change(a: SavedActivity, changes: Partial<Values>, complete = false) {
     const area = keysOf(changes).every((field) => field === "region" || field === "subRegion");
-    const saved = savedValues(trip, a);
+    const saved = savedValues(a);
     const due = complete ? Date.now() : area ? Infinity : Date.now() + 480;
     replace(a.id, (previous) => ({
       id: a.id,
@@ -60,7 +60,7 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     const keep = async () => {
       const a = find(id);
       if (!a || a.revision !== sent.revision) throw new EditConflict();
-      const before = savedValues(trip, a);
+      const before = savedValues(a);
       const edited = applyFields(trip, a, changes);
       const changed = keysOf(changes).filter((f) => changes[f] !== before[f]);
       const saved = changed.length ? await save(edited) : trip;
@@ -100,8 +100,8 @@ export function useActivityEdits(trip: Trip, busy: boolean, save: (next: Trip) =
     draft,
     drafts,
     change,
-    savedValues: (a: SavedActivity) => savedValues(trip, a),
-    values: (a: SavedActivity) => ({ ...savedValues(trip, a), ...draft(a.id)?.changes }),
+    savedValues,
+    values: (a: SavedActivity) => ({ ...savedValues(a), ...draft(a.id)?.changes }),
     discard: (id: ActivityId) => replace(id, () => undefined),
     forget: (tripId: TripId) =>
       setPending((all) =>

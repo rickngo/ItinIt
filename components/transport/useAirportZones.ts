@@ -18,9 +18,11 @@ export function withZones(l: LegDraft): LegDraft {
   return { ...l, start: { ...l.start, zone: start }, end: { ...l.end, zone: end } };
 }
 
+export const lacksZones = (l: LegDraft) =>
+  l.mode.type === "Flight" && !airportZones.now() && !(l.start.zone && l.end.zone);
+
 export async function findZones(l: LegDraft) {
-  if (l.mode.type === "Flight" && !airportZones.now() && !(l.start.zone && l.end.zone))
-    await airportZones.load();
+  if (lacksZones(l)) await airportZones.load();
   return withZones(l);
 }
 

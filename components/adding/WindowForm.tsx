@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { LitFeedback } from "../feedback/LitFeedback";
 import { connectMenu } from "../ui/windows/menu";
 import { type AddWindowState, firstField } from "./useAddWindow";
 import { sure } from "@/lib/sure";
@@ -95,6 +96,7 @@ export function WindowForm({
         )}
         {footer && <div className="add-footer">{footer}</div>}
       </form>
+      <LitFeedback covers="the phone’s header" />
     </>
   );
 }

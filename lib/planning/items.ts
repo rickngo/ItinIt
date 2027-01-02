@@ -7,7 +7,7 @@ import {
   type ActivityId,
   activityVisit,
   addDays,
-  agendaItems,
+  agendaItem,
   calendarDays,
   clockFields,
   fitsSeparatePlans,
@@ -18,6 +18,7 @@ import {
   newRow,
   pathFor,
   type SavedActivity,
+  someOf,
   type TimedVisit,
   type TimeRange,
   travelClock,
@@ -28,11 +29,12 @@ import {
   zoneForClock,
   zoneToKeep,
 } from "../model";
-import { setVisitPath } from "./attendance";
+import { setVisitPath, shareOutside } from "./attendance";
+import { changing } from "./changing";
 import { moveRange } from "./clocks";
 import { emptyParent, moveInside } from "./parents";
 import { activityFields, removePlacement, savedKind } from "./records";
-import { saveStay } from "./stays";
+import { putStay } from "./stays";
 import { sure } from "../sure";
 
 type Timed = ItemDraft & { date: string; time: string };
@@ -66,7 +68,7 @@ function addStay(
 ) {
   const checkOut = draft.endDate || addDays(draft.date, 1);
   const quote = quoteFromPlace(placeToStay, { checkIn: draft.date, checkOut });
-  return saveStay(t, {
+  putStay(t, {
     ...newRow(t),
     travelerIds: defaultGuests(t, travelerId, draft.date, placeToStay.policyIn),
     options: [{ activityId: placeToStay.id, ...(quote && { quote }) }],
@@ -77,9 +79,6 @@ function addStay(
     bookings: draft.booked ? [{ activityId: placeToStay.id, reference: draft.bookingReference }] : [],
   });
 }
-
-const onlySome = (t: Trip, ids: TravelerId[] = []) =>
-  ids.length && ids.length < t.travelers.length ? ids : undefined;
 
 function addIdea(t: Trip, id: IdeaId, draft: ItemDraft & { date: string }, activityId: ActivityId) {
   t.dayIdeas.push({
@@ -93,7 +92,7 @@ function addIdea(t: Trip, id: IdeaId, draft: ItemDraft & { date: string }, activ
           kind: "day",
           date: draft.date,
           zone: zoneToKeep(calendarDays(travelClock(t), t), draft.date, draft.agendaZone),
-          travelerIds: draft.pathId === null ? undefined : onlySome(t, draft.attendeeIds),
+          travelerIds: draft.pathId === null ? undefined : someOf(t, draft.attendeeIds),
         },
   });
 }
@@ -172,7 +171,7 @@ function visitBookings(
     });
   }
   if (choice)
-    for (const booking of draft.optionBookings ?? item?.optionBookings?.slice(1) ?? [])
+    for (const booking of draft.optionBookings ?? item?.optionBookings ?? [])
       if (plan.candidateActivityIds.includes(booking.activityId) && booking.activityId !== edited)
         bookings.push({ ...booking });
   return bookings.map((booking) => {
@@ -216,22 +215,25 @@ function addVisit(
   if (separatePlans && activityVisit(visit)) setVisitPath(t, visit, pathFor(separatePlans, travelerId)?.id);
 }
 
-export function applyItem(trip: Trip, draft: ItemDraft, travelerId?: TravelerId): Trip {
+function putItem(t: Trip, draft: ItemDraft, travelerId?: TravelerId) {
   checkDraft(draft);
-  const t = structuredClone(trip);
-  const original = agendaItems(trip).find((i) => i.id === draft.id);
+  const original = agendaItem(t, draft.id);
   if (original?.kind === "stay") throw Error("Open the stay to edit its dates and reservations.");
   const item = original?.kind === "visit" ? original : undefined;
-  const before: Before = { item, visit: item && trip.visits.find((v) => v.id === item.id) };
+  const before: Before = { item, visit: item && t.visits.find((v) => v.id === item.id) };
   if (item?.booked && !isTimedDraft(draft) && draft.date)
     throw Error("Keep a time for this booking or remove the booking first.");
   const source = activityOf(t, draft);
   const id = asId(original?.id ?? newId());
   if (before.visit?.holds && !draft.holds) emptyParent(t, id, before.visit.time, draft.inside);
   if (original) removePlacement(t, id);
-  if (draft.date && draft.category === "stay")
-    return addStay(t, { ...draft, date: draft.date }, source, travelerId);
-  if (isTimedDraft(draft)) addVisit(t, id, draft, source, before, travelerId);
+  if (draft.date && draft.category === "stay") addStay(t, { ...draft, date: draft.date }, source, travelerId);
+  else if (isTimedDraft(draft)) addVisit(t, id, draft, source, before, travelerId);
   else if (draft.date) addIdea(t, id, { ...draft, date: draft.date }, source.id);
-  return t;
 }
+
+export const applyItem = (trip: Trip, draft: ItemDraft, travelerId?: TravelerId, share = false): Trip =>
+  changing(trip, (t) => {
+    putItem(t, draft, travelerId);
+    if (share) shareOutside(t, draft.id);
+  });

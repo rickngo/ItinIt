@@ -62,10 +62,10 @@ Use **Staying** to select guests independently of separate plans. **Compare plac
 
 ## Transport
 
-Open **Transport** and press the plus to save a route on the working day. **More details** opens every other field. Leave both times blank for an undecided schedule. Reopen it or drag it from the sidebar to set a time. Use **Add connection** to continue from the last stop. The panel then lists the legs with the time between them, and each leg opens to its own details.
+Open **Transport** and press the plus to save a route on the working day. **More details** opens every other field. Leave both times blank for an undecided schedule. Reopen it or drag it from the sidebar to set a time. Use **Add connection**, there or later in the panel, to continue from the last stop. Each leg then has its own row that opens and closes in place. The plus above a leg adds one there, **Add leg before** does so while there is only one, and a red line says where the route has a gap.
 
 With **Everyone** chosen, circles show who is on which transport. On a computer, the two buttons beside it switch between the list and a table.
 
-On group trips, use **Traveling** for all legs or on one of them to change who goes. Switch travelers to see their transport, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.
+On group trips, use **Traveling** for all legs, or **More details** on one of them, to change who goes. Switch travelers to see their transport, landing clocks and nights. A single leg must cover midnight through 5 am in its departure zone to count as **In transit**.
 
 When a flight lands before it leaves, such as from Tokyo to Vancouver, that date shows twice. The second one is in the time zone where you land. Put plans on the one you mean, or choose it under **Day** in the plan’s details.

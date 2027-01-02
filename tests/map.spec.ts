@@ -263,6 +263,89 @@ test("what has no pin is listed, and its address can be filled in from there", a
   expect(soba).toMatchObject({ placeId: "soba", address: "3 River Street", region: "Kyoto" });
 });
 
+test("an address keeps the area somebody entered, and a switch offers Google's without moving anything", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route("**/api/map/suggestions", (route) =>
+    route.fulfill({ json: [{ placeId: "castle", name: "Osaka Castle", area: "Osaka, Japan" }] }),
+  );
+  const answer = Promise.withResolvers<void>();
+  await page.route("**/api/map/place", async (route) => {
+    await answer.promise;
+    await route.fulfill({ json: { address: "1 Osakajo, Osaka", region: "Osaka", subRegion: "" } });
+  });
+  await open(page, sampleTrip);
+  await page
+    .locator(".ag-scroll")
+    .getByRole("button", { name: /^Riverside soba,/ })
+    .click();
+  await page.getByRole("button", { name: /^Address/ }).click();
+  const region = page.getByRole("combobox", { name: "Region", exact: true });
+  const subRegion = page.getByRole("combobox", { name: "Subregion" });
+  await page.getByRole("combobox", { name: "Address" }).fill("osaka");
+  await page.getByRole("option", { name: /Osaka Castle/ }).click();
+  const places = () =>
+    Promise.all(
+      [region, button(page, "Done"), button(page, "Edit on map")].map(
+        async (at) => (await at.boundingBox())!.y,
+      ),
+    );
+  const before = await places();
+  answer.resolve();
+  await expect(button(page, "Yours")).toHaveAttribute("aria-pressed", "true");
+  expect(await places()).toEqual(before);
+  await expect(region).toHaveValue("Kyoto");
+  await expect(subRegion).toHaveValue("Arashiyama");
+  await button(page, "Google’s").click();
+  await expect(region).toHaveValue("Osaka");
+  await expect(subRegion).toHaveValue("");
+  await button(page, "Yours").click();
+  await expect(subRegion).toHaveValue("Arashiyama");
+  await button(page, "Done").click();
+  const soba = (await read(page)).activities.find(({ name }) => name === "Riverside soba");
+  expect(soba).toMatchObject({ address: "1 Osakajo, Osaka", region: "Kyoto", subRegion: "Arashiyama" });
+});
+
+test("the Address line says when the map found nothing, and not when Google couldn't answer", async ({
+  page,
+}) => {
+  await standInForGoogle(page, kyoto);
+  let trouble: { limited: boolean; failed?: true } | undefined = { limited: false, failed: true };
+  await page.route("**/api/map/positions", (route) => {
+    const { wanted } = route.request().postDataJSON() as { wanted: Wanted[] };
+    return trouble
+      ? route.fulfill({ json: { positions: wanted.map(() => null), ...trouble } })
+      : route.fallback();
+  });
+  await open(page, withAddresses);
+  const details = async (name: string) => {
+    await page
+      .locator(".ag-scroll")
+      .getByRole("button", { name: RegExp("^" + name + ",") })
+      .click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  };
+  const address = page.getByRole("button", { name: /^Address/ });
+  await details("Riverside soba");
+  await expect(address).not.toContainText("Not on the map");
+  await button(page, "Map").click();
+  await expect(page.getByText("Some places couldn’t be loaded.")).toBeVisible();
+  await expect(address).not.toContainText("Not on the map");
+  trouble = { limited: true };
+  await button(page, "Retry").click();
+  await expect(page.getByText("Some places are missing for now.")).toBeVisible();
+  await expect(address).not.toContainText("Not on the map");
+  trouble = undefined;
+  await page.reload();
+  await button(page, "Map").click();
+  await expect(pin(page, "Kiyomizu-dera")).toBeVisible();
+  await details("Riverside soba");
+  await expect(address).toContainText("Not on the map");
+  await details("Kiyomizu-dera");
+  await expect(address).not.toContainText("Not on the map");
+});
+
 test("a name suggests places, and the chosen one is saved with its address and area", async ({ page }) => {
   await page.route("**/api/map/suggestions", (route) =>
     route.fulfill({ json: [{ placeId: "market", name: "Nishiki Market", area: "Nakagyo, Kyoto" }] }),

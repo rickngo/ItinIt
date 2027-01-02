@@ -64,6 +64,26 @@ const refused: [string, (row: ReturnType<typeof rows>, trip: Trip) => void, RegE
     (r) => (r("activities", "a1").cancellationPolicy = "Free"),
     /activities/,
   ],
+  ["check-in hours on an activity", (r) => (r("activities", "a1").policyIn = "15:00"), /activities/],
+  [
+    "a visit to a place to stay",
+    (r, t) =>
+      (r("visits", "v1").plan = {
+        kind: "activity",
+        activityId: t.activities.find((a) => a.kind === "stay")!.id,
+      }),
+    /activities and bookings/,
+  ],
+  [
+    "two bookings of one activity",
+    (r) => (r("visits", "v1").bookings = [{ activityId: idFor("a1") }, { activityId: idFor("a1") }]),
+    /activities and bookings/,
+  ],
+  [
+    "an Anytime item at a place to stay",
+    (r, t) => (r("dayIdeas", "i1").activityId = t.activities.find((a) => a.kind === "stay")!.id),
+    /Invalid day suggestion/,
+  ],
   [
     "an Anytime item for a stranger",
     (r) => ((r("dayIdeas", "i1").placement as Row).travelerIds = [idFor("ann"), nobody]),

@@ -15,7 +15,7 @@ export type DatabaseFunctions = {
     p_confirm_bookings?: boolean | null;
   };
   itinit_change_view_link: { p_id: string; p_change: string };
-  itinit_count_map_requests: { p_kind: string; p_wanted: number };
+  itinit_count_map_requests: { p_id: string; p_kind: string; p_wanted: number };
   itinit_create_trip: { p_trip: unknown; p_self?: string | null };
   itinit_delete_account: { p_heirs: unknown };
   itinit_delete_trip: { p_id: string };
@@ -43,11 +43,6 @@ export type DatabaseFunctions = {
     p_browser: string;
     p_screenshot?: string | null;
   };
-  itinit_set_activity_interest: {
-    p_id: string;
-    p_activity_id: string;
-    p_interested: boolean;
-    p_alone?: boolean | null;
-  };
+  itinit_set_activity_interest: { p_id: string; p_activity_id: string; p_interested: boolean };
   itinit_view_link: { p_id: string };
 };

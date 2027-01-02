@@ -45,3 +45,65 @@
 .form .feedback-note > p {
   font-size: 0.75rem;
 }
+
+.topbar .send-feedback {
+  anchor-name: --feedback;
+}
+.phone-bar .phone-more {
+  anchor-name: var(--menu-anchor), --feedback;
+}
+
+.lit-feedback {
+  position-anchor: --feedback;
+  position: fixed;
+  inset: 18px 54px auto auto;
+  top: anchor(top);
+  left: anchor(left);
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--frame);
+  color: var(--frame-ink);
+}
+.lit-feedback:popover-open {
+  display: grid;
+  place-items: center;
+}
+.lit-feedback:hover {
+  background: linear-gradient(var(--frame-selected), var(--frame-selected)), var(--frame);
+  color: var(--frame-action);
+}
+.lit-feedback:focus-visible {
+  outline-color: var(--frame-action);
+}
+@media (min-width: 601px) and ((hover: hover) or (min-height: 501px)) and (max-width: 800px) {
+  .lit-feedback {
+    inset: 10px 12px auto auto;
+  }
+}
+@media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .lit-feedback {
+    inset: 5px 6px auto auto;
+    top: anchor(top);
+    left: anchor(left);
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (hover: none) and (max-height: 500px) and (orientation: landscape) {
+  .lit-feedback {
+    inset: 5px calc(min(380px, 100%) + 8px) auto auto;
+  }
+}
+
+.lit-feedback + [role="status"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

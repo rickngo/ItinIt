@@ -4,6 +4,10 @@ import {
   byId,
   type Category,
   type ItemDraft,
+  recordKinds,
+  recordsOf,
+  type RecordKind,
+  type RecordRow,
   type SavedActivity,
   type TimedLeg,
   type TimedVisit,
@@ -28,6 +32,18 @@ export function removePlacement(t: Trip, id: ItemId) {
 
 export const isQuickItem = (t: Trip, { plan }: TimedVisit) =>
   plan.kind === "activity" && !!t.activities.find((a) => a.id === plan.activityId)?.itineraryOnly;
+
+type Unplannable = { booked: boolean; itineraryOnly?: boolean; options?: unknown };
+
+export const canUnplan = ({ booked, itineraryOnly, options }: Unplannable) =>
+  !booked && !itineraryOnly && !options;
+
+export const canUnplanVisit = (t: Trip, visit: TimedVisit) =>
+  canUnplan({
+    booked: visit.bookings.length > 0,
+    itineraryOnly: isQuickItem(t, visit),
+    options: visit.plan.kind === "choice",
+  });
 
 export function dropQuickItems(t: Trip) {
   const placed = new Set([
@@ -93,6 +109,19 @@ export function changedRecords<T extends { id: string }>(before: T[], after: T[]
   }
   for (const { id } of prior.values()) ids.add(id);
   return ids;
+}
+
+export function raiseRevisions(before: Trip, after: Trip, kinds: readonly RecordKind[] = recordKinds): Trip {
+  const raised = kinds.map((kind) => {
+    const old = byId<RecordRow>(before[kind]);
+    const rows = recordsOf(after, kind).map((row) => {
+      const was = old.get(row.id);
+      const unnoticed = was && was.revision === row.revision && !sameRecord(was, row);
+      return unnoticed ? { ...row, revision: row.revision + 1 } : row;
+    });
+    return [kind, rows] as const;
+  });
+  return { ...after, ...Object.fromEntries(raised) };
 }
 
 export function savedKind(category: Category): SavedActivity["kind"] {

@@ -5,6 +5,7 @@ import {
   changeOf,
   deleteItem,
   moveItem,
+  raiseRevisions,
   tripChange,
   updateTripDetails,
   withChange,
@@ -59,4 +60,13 @@ test("a change names what is gone, and nothing else", () => {
   const change = changeOf({ base: sampleTrip, next });
   expect(change.records).toEqual({ visits: { saved: [], removed: [coffee.id] } });
   expect(withChange(sampleTrip, change)).toEqual(next);
+});
+
+test("records that changed get a new revision, and the rest keep theirs", () => {
+  const [first, second] = sampleTrip.visits;
+  const next = { ...sampleTrip, visits: [{ ...first!, notes: "Changed" }, ...sampleTrip.visits.slice(1)] };
+  const raised = raiseRevisions(sampleTrip, next);
+  expect(raised.visits[0]!.revision).toBe(first!.revision + 1);
+  expect(raised.visits[1]).toEqual(second);
+  expect(raiseRevisions(sampleTrip, raised)).toEqual(raised);
 });

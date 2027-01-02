@@ -36,7 +36,7 @@ export function useNewVisit(trip: Trip, draft: ItemDraft, revise: Revise) {
 
   const visitTo = (item: ItemDraft, activity: SavedActivity): ItemDraft => ({
     ...item,
-    ...valuesToItem(itemValues(libraryItem(trip, activity))),
+    ...valuesToItem(itemValues(libraryItem(activity))),
     activityId: activity.id,
   });
   const settle = (item: ItemDraft) =>

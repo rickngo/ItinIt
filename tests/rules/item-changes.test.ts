@@ -1,5 +1,13 @@
 import { expect, test } from "vitest";
-import { agendaItems, clockFields, type ItemDraft, makeRange, type Trip } from "../../lib/model";
+import {
+  agendaItem,
+  agendaItems,
+  clockFields,
+  type ItemDraft,
+  makeRange,
+  type Trip,
+  type VisitItem,
+} from "../../lib/model";
 import { applyItem } from "../../lib/planning";
 import { blankItem } from "../../components/ui/items";
 import { everyDetail } from "../everyDetail";
@@ -140,4 +148,14 @@ test("a new visit during separate plans joins the plan of the traveler it is add
   expect(add({ pathId: null })).toBeUndefined();
   expect(add({ holds: true })).toBeUndefined();
   expect(() => add({ pathId: idFor("gone") })).toThrow("This path is no longer available.");
+});
+
+test("a visit with options keeps every booking that an edit doesn’t mention", () => {
+  const trip = everyDetail();
+  const bookings = [{ activityId: idFor("a1"), reference: "ONE" }, { activityId: idFor("a2") }];
+  visit(trip, "v4").bookings = bookings;
+  const { optionBookings: _, bookedActivityId: __, ...rest } = agendaItem(trip, idFor("v4")) as VisitItem;
+  const next = applyItem(trip, { ...rest, notes: "Changed" });
+  const ids = (t: Trip) => t.visits.find((v) => v.id === idFor("v4"))!.bookings.map((b) => b.activityId);
+  expect(ids(next).toSorted()).toEqual(ids(trip).toSorted());
 });

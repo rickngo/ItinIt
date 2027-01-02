@@ -16,8 +16,8 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 
 | Where | What |
 | --- | --- |
-| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `ids` with a type for each kind of ID, `access` for accounts and who may do what, `validate`, `decode` for checking a trip that arrives from outside, `items` for what the agenda shows, `time`, `clock` for the time zone of each day, `days` for the days of the calendar, `dates`, `people` and `transport` |
-| [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, `history` is behind Undo, and `salvage` finds the plans that are damaged |
+| [lib/model](../lib/model/index.ts) | The shape of a trip and everything read from it: `schema`, `ids` with a type for each kind of ID, `access` for accounts and who may do what, `validate`, `decode` for checking a trip that arrives from outside, `agenda` for what the agenda shows, a file for each kind of item, `time`, `clock` for the time zone of each day, `days` for the days of the calendar, `dates`, `people` and `transport` |
+| [lib/planning](../lib/planning/index.ts) | Every change to a trip. Each function takes a trip and returns the changed one, through `changing`, which copies and checks the trip, or `changingTravel`, which also moves the clock and separate plans along. `merging` combines edits by several people, `mergeConflicts` decides which of them need a review, `history` is behind Undo, and `salvage` finds the plans that are damaged |
 | [lib/problems.ts](../lib/problems.ts) | The one place that every unexpected error goes through |
 | [lib/editQuestions.ts](../lib/editQuestions.ts) | What to ask before an edit is saved, such as moving a booked visit |
 | [lib/address.ts](../lib/address.ts) | The address of each trip and section, and where to return after signing in |
@@ -25,9 +25,9 @@ Pages use components, and components use `lib`. Nothing in `lib` may import a co
 | [lib/storage.ts](../lib/storage.ts) | Reading and keeping things on the device |
 | [lib/map](../lib/map/google.ts) | Asking Google for places and positions, for `/api/map`. Only the server uses it, apart from `schema` and `key` |
 | [lib/mapLists](../lib/mapLists/readLists.ts) | Reading the lists in a Google Takeout file, and which type a place on Google’s map becomes |
-| [lib/places.ts](../lib/places.ts) | Finding a place and its time zone by name, for `/api/places`. Only the server loads the list |
+| [lib/suggestedPlaces.ts](../lib/suggestedPlaces.ts) | What `/api/places` suggests: towns from `places`, airports from `findAirports`, or both. Only the server loads these lists |
 
-Import from `@/lib/model` and `@/lib/planning`, not from the files inside them. Only `lib/address.ts` takes `asId` from its own file, because the sign-in page needs it and would otherwise load the whole model.
+Import from `@/lib/model` and `@/lib/planning`, not from the files inside them. A lint checks it. Only `lib/address.ts` takes `asId` from its own file, because the sign-in page needs it and would otherwise load the whole model.
 
 A new saved field touches more than the model. Also check `lib/cloud`, the API routes and the migrations, and decide whether a view link may show it. What only one person sees, such as view settings, never goes into the trip.
 

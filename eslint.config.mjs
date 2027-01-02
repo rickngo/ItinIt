@@ -60,6 +60,11 @@ const order = {
   message: "Use sortById. A language has its own order, and the database goes by the characters.",
 };
 
+const wholeFolders = {
+  regex: "/(model|planning)/(?!asId$)",
+  message: "Import from the folder itself: @/lib/model or @/lib/planning.",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
@@ -231,14 +236,22 @@ export default defineConfig([
     },
   },
   {
+    files: ["app/api/**"],
+    rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns: [wholeFolders] }] },
+  },
+  {
     files: ["app/**", "components/**", "lib/**"],
     ignores: ["app/api/**"],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",
         {
-          paths: [{ name: "@/lib/places", message: "The list of places is large. Ask /api/places." }],
+          paths: ["places", "findAirports", "suggestedPlaces"].map((file) => ({
+            name: "@/lib/" + file,
+            message: "The lists of places are large. Ask /api/places.",
+          })),
           patterns: [
+            wholeFolders,
             {
               regex: "^(?!\\./globals\\.css$).*\\.css$",
               message:

@@ -16,6 +16,7 @@ export {
   type SelectedId,
   idKinds,
   isId,
+  id,
 } from "./ids";
 export { asId, newId } from "./asId";
 export {
@@ -65,6 +66,7 @@ export {
   isSuggestedDuration,
   suggestedDurations,
   type Place,
+  type PlaceKind,
   type Transport,
   type Mode,
   type SavedMode,
@@ -86,6 +88,8 @@ export {
   recordKinds,
   TRIP_FORMAT,
   hasUnknownZone,
+  tripSchema,
+  range,
   type RecordKind,
   type ActivityDraft,
 } from "./schema";
@@ -101,6 +105,7 @@ export {
   samePeople,
   travelerNames,
   guests,
+  someOf,
 } from "./people";
 export {
   differentTicketTime,
@@ -119,9 +124,12 @@ export {
   timeOverlaps,
   fitsSeparatePlans,
   staysInSeparatePlans,
+  crossesZones,
 } from "./time";
 export {
-  applyTravelClock,
+  bookingZoneKept,
+  fixedByBooking,
+  sameClock,
   travelClock,
   type TravelClock,
   zoneAtInstant,
@@ -134,6 +142,7 @@ export {
 } from "./clock";
 export { type CalendarDay, calendarDays, dateOf, dayAt, dayIn, duringTrip, zoneOf, zoneToKeep } from "./days";
 export {
+  hasSeat,
   transportFor,
   modeOf,
   pendingArrival,
@@ -147,22 +156,11 @@ export {
   leavesDuring,
   usualModes,
 } from "./transport";
-export {
-  activityVisit,
-  areaLabel,
-  regionNames,
-  subRegionNames,
-  subcategoryNames,
-  leavesSubRegion,
-  libraryItem,
-  agendaItems,
-  isPlacedActivity,
-  parentOf,
-  planName,
-  isTimed,
-  itemTitle,
-  dayOf,
-} from "./items";
+export { areaLabel, regionNames, subRegionNames, subcategoryNames, leavesSubRegion } from "./areas";
+export { libraryItem } from "./agenda/library";
+export { agendaItem, agendaItems, planName } from "./agenda/agendaItems";
+export { ideaDate } from "./agenda/ideaItem";
+export { activityVisit, dayOf, isPlacedActivity, isTimed, itemTitle, parentOf } from "./agenda/kinds";
 export { nameKey, sameName } from "./names";
 export {
   checkRecords,
@@ -172,7 +170,7 @@ export {
   SeparatePlansWindowError,
   validateTrip,
 } from "./validate";
-export { decodeTrip, type SharedPlan, decodeSharedTrip } from "./decode";
+export { decodeTrip, decodeSharedTrip } from "./decode";
 export {
   addDays,
   daysBetween,

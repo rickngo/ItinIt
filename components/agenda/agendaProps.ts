@@ -13,6 +13,7 @@ import type { Palette } from "../ui/marks/CategoryColors";
 import type { CardSettings } from "./cards/AgendaCard";
 import type { AgendaSettings } from "./controls/AgendaSettings";
 import type { DraftKind } from "./agendaDrag";
+import type { placementPreview } from "./agendaPreview";
 import type { WayThereOrBack } from "./days/suggestedTransport";
 import type { OwnEdit } from "./motion/changedPlans";
 
@@ -64,6 +65,7 @@ export type AgendaProps = AgendaView & {
   onRemove?: (id: ItemId) => void;
   onOpenDay?: (day: string) => void;
   onResizeSeparatePlans?: (id: SeparatePlansId, time: string, edge: "start" | "end") => void;
+  previewPlacement?: typeof placementPreview;
   onMoveSeparatePlans?: (id: SeparatePlansId, day: string, time: string) => void;
 };
 

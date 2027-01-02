@@ -23,3 +23,8 @@ insert into auth.users select ('00000000-0000-4000-8000-'||lpad(i::text,12,'0'))
   'user'||i||'@example.test',now(),jsonb_build_object('full_name',case i
     when 1 then 'Kai' when 2 then 'John Park' else 'Alex Morgan' end)
   from generate_series(1,5) i;
+-- The part of Supabase Cron that the migrations use.
+create schema cron;
+create table cron.job(jobname text, schedule text, command text);
+create function cron.schedule(job_name text,schedule text,command text) returns bigint
+language sql as $$ insert into cron.job values(job_name,schedule,command); select 1::bigint $$;

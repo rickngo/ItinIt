@@ -1,28 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { asId, type SharedPlan, type TravelClock, type Trip } from "@/lib/model";
+import { type ReactNode, useMemo, useState } from "react";
+import { asId, decodeSharedTrip } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
 import { designColors } from "../ui/marks/CategoryColors";
 import { usePhone } from "../ui/hooks/useMedia";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
-export default function SharedAgenda({
-  trip,
-  plans,
-  clock,
-}: {
-  trip: Trip;
-  plans: SharedPlan[];
-  clock: TravelClock;
-}) {
+export default function SharedAgenda({ itinerary, notice }: { itinerary: unknown; notice?: ReactNode }) {
+  const { trip, plans, clock } = useMemo(() => decodeSharedTrip(itinerary), [itinerary]);
   const [selection, select] = useState<Record<string, number>>({});
   const hidden = new Set<string>();
   const separatePlans = plans.map(({ time, groups }, i) => {
     const id = asId("period-" + i);
     const visible = new Set(groups[selection[id] ?? 0]);
-    for (const group of groups) for (const visit of group) if (!visible.has(visit)) hidden.add(visit);
+    for (const group of groups) for (const plan of group) if (!visible.has(plan)) hidden.add(plan);
     return {
       id,
       time,
@@ -36,7 +29,9 @@ export default function SharedAgenda({
       })),
     };
   });
-  const shown = { ...trip, separatePlans, visits: trip.visits.filter((v) => !hidden.has(v.id)) };
+  const isShown = ({ id }: { id: string }) => !hidden.has(id);
+  const transport = trip.transport.map((row) => ({ ...row, legs: row.legs.filter(isShown) }));
+  const shown = { ...trip, separatePlans, visits: trip.visits.filter(isShown), transport };
   const settings = useAgendaSettings(trip, "share", { ownClock: clock, phone: usePhone() });
   return (
     <ReadOnlyTrip
@@ -50,6 +45,7 @@ export default function SharedAgenda({
           </a>
         </>
       }
+      notice={notice}
     >
       <Agenda
         readOnly

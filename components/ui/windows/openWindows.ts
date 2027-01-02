@@ -1,4 +1,4 @@
-export const windowInFront = () => !!document.querySelector("dialog[open], :popover-open");
+export const windowInFront = () => !!document.querySelector("dialog[open], :popover-open:not(.lit-feedback)");
 export const dialogInFront = () => !!document.querySelector("dialog[open]");
 
 export function staysOpenBehind(target: Element, window: Element | null = null) {

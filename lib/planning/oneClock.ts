@@ -1,24 +1,19 @@
-import { byId, applyTravelClock, travelClock, type TravelClock, type Trip, type RecordRow } from "../model";
-import { sameRecord, stable, timedLists } from "./records";
+import { byId, sameClock, travelClock, type Trip, type RecordRow } from "../model";
+import { raiseRevisions, sameRecord, timedLists } from "./records";
+import { onTravelClock } from "./travelClock";
 import { sure } from "../sure";
 
 export type Edits = { base: Trip; next: Trip; latest: Trip };
 
-const sameClock = (a: Trip, b: Trip) => stable(travelClock(a)) === stable(travelClock(b));
-
-function onClock(trip: Trip, clock: TravelClock) {
-  const moved = structuredClone(trip);
-  applyTravelClock(moved, clock);
-  return moved;
-}
+const onSameClock = (a: Trip, b: Trip) => sameClock(travelClock(a), travelClock(b));
 
 export function onLatestClock(edits: Edits): Edits {
   const { base, next, latest } = edits;
-  if (sameClock(base, next) && sameClock(base, latest)) return edits;
+  if (onSameClock(base, next) && onSameClock(base, latest)) return edits;
   const clock = travelClock(latest);
-  const before = onClock(base, clock);
-  const after = onClock(next, clock);
-  const onlyMoved = onClock(base, travelClock(next));
+  const before = structuredClone(onTravelClock(base, clock));
+  const after = structuredClone(onTravelClock(next, clock));
+  const onlyMoved = onTravelClock(base, travelClock(next));
   for (const key of timedLists) {
     const current = byId<RecordRow>(latest[key]);
     for (const row of before[key]) row.revision = current.get(row.id)?.revision ?? row.revision;
@@ -38,14 +33,6 @@ export function onLatestClock(edits: Edits): Edits {
   return { base: before, next: after, latest };
 }
 
-export function settleClock(result: Trip, latest: Trip) {
-  if (sameClock(result, latest)) return;
-  applyTravelClock(result);
-  for (const key of timedLists) {
-    const saved = byId<RecordRow>(latest[key]);
-    for (const row of result[key]) {
-      const old = saved.get(row.id);
-      if (old && old.revision === row.revision && !sameRecord(old, row)) row.revision++;
-    }
-  }
+export function settleClock(result: Trip, latest: Trip): Trip {
+  return onSameClock(result, latest) ? result : raiseRevisions(latest, onTravelClock(result), timedLists);
 }

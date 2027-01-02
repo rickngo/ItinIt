@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { accountId, travelerId } from "./ids";
+import { text } from "./schema";
 
 export const accountName = z.object({
   first: z.string().min(1),
@@ -43,7 +44,7 @@ export const travelerAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("claim"), id: travelerId }),
   z.object({ action: z.literal("switch"), id: travelerId, from: travelerId }),
   z.object({ action: z.literal("unlink"), id: travelerId }),
-  z.object({ action: z.literal("create"), name: z.string().trim().min(1) }),
+  z.object({ action: z.literal("create"), name: text.trim().min(1) }),
   z.object({ action: z.literal("delete"), id: travelerId, confirmBookings: z.boolean() }),
 ]);
 

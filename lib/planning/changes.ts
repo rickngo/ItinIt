@@ -1,7 +1,5 @@
 import { z } from "zod";
-import { recordsOf, byId, recordKinds, type RecordRow, type Trip } from "../model";
-import { id } from "../model/ids";
-import { tripSchema } from "../model/schema";
+import { recordsOf, byId, id, recordKinds, type RecordRow, type Trip, tripSchema } from "../model";
 import { tripDetailKeys } from "./clocks";
 import { changedRecords, sortById } from "./records";
 import type { Edit } from "./ownEdits";

@@ -30,7 +30,7 @@ import {
 } from "../../lib/planning";
 import { blankItem } from "../../components/ui/items";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { idFor, traveler } from "../ids";
+import { idFor, me, traveler } from "../ids";
 
 const names = ["Alex", "Amy", "Sam", "Lee"];
 const ids = names.map(idFor);
@@ -301,4 +301,23 @@ test("one person can go with others in each period, and what the rest planned st
   ]);
   expect(going.visits).toEqual(both.visits);
   expect(joinPlans(both, idFor("Sam"), { [morning!.id]: morning!.paths[0]!.id })).toBe(both);
+});
+
+test("a plan dropped after midnight ends with the separate plans", () => {
+  const { id: activityId } = sampleTrip.activities.find((a) => a.kind === "food" && !a.suggestedDuration)!;
+  const late = planSeparately(
+    addTravelers(sampleTrip, [traveler(sampleTrip, "You", me), traveler(sampleTrip, "Maya")]),
+    {
+      time: makeRange("2027-04-06", "22:00", "25:30", sampleTrip.timeZone),
+      forId: idFor("Maya"),
+      joining: [idFor("Maya")],
+      guests: [],
+      action: "fresh",
+      choices: {},
+      keepBookings: true,
+    },
+  );
+  const pathId = late.separatePlans[0]!.paths[1]!.id;
+  const placed = moveItem(late, activityId, { date: "2027-04-07", time: "01:00", pathId }).visits.at(-1)!;
+  expect(clockFields(placed.time)).toEqual({ date: "2027-04-07", time: "01:00", endTime: "01:30" });
 });

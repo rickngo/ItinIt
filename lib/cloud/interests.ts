@@ -19,5 +19,4 @@ export const setActivityInterest = (tripId: TripId, activityId: ActivityId, inte
     p_id: tripId,
     p_activity_id: activityId,
     p_interested: interested,
-    p_alone: true,
   });

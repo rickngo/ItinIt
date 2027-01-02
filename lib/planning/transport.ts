@@ -16,33 +16,35 @@ import {
   type TimeRange,
   type Trip,
   usualModes,
-  validateTrip,
 } from "../model";
-import { finishTravelEdit } from "./clocks";
+import { changing } from "./changing";
+import { changingTravel } from "./changingTravel";
 import { clean } from "./records";
+import { separateOwn } from "./separateTransport";
 
 export function saveMode(trip: Trip, mode: SavedMode) {
-  const t = structuredClone(trip);
   const name = mode.name.trim();
   if (!name) throw Error("Enter a name for this mode.");
-  if ([...usualModes, ...t.modes].some((m) => m.id !== mode.id && sameName(m.name, name)))
+  if ([...usualModes, ...trip.modes].some((m) => m.id !== mode.id && sameName(m.name, name)))
     throw Error("Choose a different mode name.");
-  const old = t.modes.find((m) => m.id === mode.id);
-  if (old) {
-    if (old.type !== mode.type) throw Error("Create a new mode to change its type.");
-    Object.assign(old, { name, notes: mode.notes, website: mode.website });
-  } else t.modes.push({ ...mode, name });
-  validateTrip(t);
-  return t;
+  return changing(trip, (t) => {
+    const old = t.modes.find((m) => m.id === mode.id);
+    if (!old) t.modes.push({ ...mode, name });
+    else if (old.type !== mode.type) throw Error("Create a new mode to change its type.");
+    else Object.assign(old, { name, notes: mode.notes, website: mode.website });
+  });
 }
 
 export function deleteMode(trip: Trip, id: ModeId) {
   if (trip.transport.some((j) => j.legs.some((l) => l.modeId === id)))
     throw Error("Choose another mode for its transport before deleting this one.");
-  return { ...trip, modes: trip.modes.filter((m) => m.id !== id) };
+  return changing(trip, (t) => {
+    t.modes = t.modes.filter((m) => m.id !== id);
+  });
 }
 
 export type LegPlan = {
+  addedFor?: TravelerId;
   travelerIds?: TravelerId[];
   id: LegId;
   mode: Mode;
@@ -103,20 +105,34 @@ function legOf(plan: LegPlan, previous?: Leg): Leg {
   };
 }
 
-export function saveTransport(trip: Trip, original: Transport | undefined, plans: LegPlan[]) {
+const addedFor = (plans: LegPlan[]) => plans.find((plan) => plan.addedFor)?.addedFor;
+
+export function withOwnTravelers(trip: Trip, plans: LegPlan[]): LegPlan[] {
+  const person = addedFor(plans);
+  if (!person) return plans;
   const t = structuredClone(trip);
-  const old = byId(structuredClone(original?.legs ?? []));
-  t.transport = t.transport.filter((j) => j.id !== original?.id);
-  const legs = plans.map((plan) => legOf(plan, old.get(plan.id)));
-  for (const { mode } of plans) {
-    const { id } = mode;
-    if (id && !t.modes.some((m) => m.id === id)) t.modes.push({ ...newRow(t), ...mode, id });
-  }
-  if (legs.length) {
-    const row = trip.transport.find((j) => j.id === original?.id) ?? newRow(t);
-    t.transport.push({ ...row, legs });
-  }
-  finishTravelEdit(trip, t);
-  validateTrip(t);
-  return t;
+  const transport = { ...newRow(t), legs: plans.map((plan) => legOf(plan)) };
+  t.transport.push(transport);
+  separateOwn(t, transport, person);
+  return plans.map((plan, i) => ({ ...plan, travelerIds: transport.legs[i]?.travelerIds }));
+}
+
+export function saveTransport(trip: Trip, original: Transport | undefined, plans: LegPlan[]) {
+  return changingTravel(trip, (t) => {
+    const old = byId(structuredClone(original?.legs ?? []));
+    const legs = plans.map((plan) => legOf(plan, old.get(plan.id)));
+    for (const { mode } of plans) {
+      const { id } = mode;
+      if (id && !t.modes.some((m) => m.id === id)) t.modes.push({ ...newRow(t), ...mode, id });
+    }
+    const saved = t.transport.find((j) => j.id === original?.id);
+    if (!legs.length) t.transport = t.transport.filter((j) => j !== saved);
+    else if (saved) saved.legs = legs;
+    else {
+      const transport = { ...newRow(t), legs };
+      t.transport.push(transport);
+      const person = original ? undefined : addedFor(plans);
+      if (person) separateOwn(t, transport, person);
+    }
+  });
 }

@@ -1,6 +1,6 @@
 export { updateTripDetails } from "./clocks";
 export { changedRecords } from "./records";
-export { visitsInSeparatePlans, affectedVisits, changeAttendance, shareOutside } from "./attendance";
+export { visitsInSeparatePlans, affectedVisits, changeAttendance } from "./attendance";
 export { addTravelers, travelerPlans, deleteTraveler } from "./travelers";
 export {
   type VisitAction,
@@ -12,14 +12,13 @@ export {
   moveSeparatePlans,
   resizeSeparatePlans,
 } from "./separatePlans";
-export { isQuickItem, savedKind } from "./records";
+export { canUnplan, isQuickItem, savedKind } from "./records";
 export { applyItem } from "./items";
-export { canUnplan } from "./parents";
 export { moveItem, startItem, keepQuickItem, deleteItem } from "./placement";
 export { saveStay, changeNight, changeNights } from "./stays";
 export { changePlaceToStay, choosePlaceToStay, compareWith, dropPlaceToStay, optionOf } from "./stayOptions";
 export { addOption, bookingFor, chooseOption, dropOption, optionBookings } from "./visitOptions";
-export { saveMode, deleteMode, type LegPlan, saveTransport } from "./transport";
+export { saveMode, deleteMode, type LegPlan, saveTransport, withOwnTravelers } from "./transport";
 export {
   type ActivityChanges,
   editActivities,
@@ -31,4 +30,5 @@ export { EditConflict, keepMine, foreseeEdit, sameTrip, mergeEdit } from "./merg
 export { type PersonalEdit, personalEdit, reverseEdit } from "./history";
 export { afterOwnEdits, type Edit, editName, sentVersions } from "./ownEdits";
 export { changeOf, type TripChange, tripChange, withChange } from "./changes";
+export { raiseRevisions } from "./records";
 export { type DamagedPlan, salvageTrip } from "./salvage";

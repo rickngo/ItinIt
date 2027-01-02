@@ -2,6 +2,7 @@ import {
   addDays,
   type AgendaItem,
   asId,
+  crossesZones,
   dateOf,
   daysBetween,
   duringTrip,
@@ -24,6 +25,7 @@ export type DropTarget = {
 
 export type Dragged = AgendaItem | SeparatePlans;
 export const isSeparatePlans = (dragged: Dragged): dragged is SeparatePlans => "paths" in dragged;
+export const staysPut = (dragged: Dragged) => isSeparatePlans(dragged) && crossesZones(dragged.time);
 
 type Calendar = Pick<AgendaPlan, "canMove" | "dates" | "items" | "readOnly" | "selecting" | "trip">;
 

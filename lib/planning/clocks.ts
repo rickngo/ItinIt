@@ -1,12 +1,12 @@
 import {
   addDays,
-  applyTravelClock,
   clockFields,
   daysBetween,
   inZone,
   localEndpoint,
   makeRange,
   shiftRange,
+  sameClock,
   type TimeRange,
   travelClock,
   type TravelClock,
@@ -15,21 +15,18 @@ import {
   zoneAtInstant,
   zoneForClock,
 } from "../model";
-import { stable } from "./records";
+import { onTravelClock } from "./travelClock";
 
 export const tripDetailKeys = ["title", "destination", "startDate", "endDate", "timeZone"] as const;
 
 type TripDetails = Pick<Trip, (typeof tripDetailKeys)[number]>;
 
 export function updateTripDetails(trip: Trip, details: TripDetails): Trip {
-  const next = structuredClone(trip);
+  const next = { ...trip };
   for (const key of tripDetailKeys) next[key] = details[key];
-  if (trip.timeZone !== next.timeZone) {
-    settleAssumedZones(next);
-    applyTravelClock(next);
-  }
-  validateTrip(next);
-  return next;
+  const settled = trip.timeZone === next.timeZone ? next : finishTravelEdit(trip, next);
+  validateTrip(settled);
+  return settled;
 }
 
 function settleAssumedZones(trip: Trip) {
@@ -56,10 +53,11 @@ function settleAssumedZones(trip: Trip) {
     }
 }
 
-export function finishTravelEdit(before: Trip, next: Trip) {
+export function finishTravelEdit(before: Trip, edited: Trip): Trip {
+  const next = structuredClone(edited);
   settleAssumedZones(next);
   const [old, clock] = [travelClock(before), travelClock(next)];
-  if (stable(old) !== stable(clock)) applyTravelClock(next, clock, old);
+  return sameClock(old, clock) ? next : onTravelClock(next, clock, old);
 }
 
 export function moveAlong(

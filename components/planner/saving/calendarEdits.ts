@@ -3,13 +3,13 @@ import {
   type SeparatePlansId,
   type ItemId,
   type VisitId,
+  agendaItem,
   agendaItems,
   dateOf,
   formatDate,
   formatTime,
   hoursLabel,
   type Trip,
-  validateTrip,
   zoneOf,
 } from "@/lib/model";
 import {
@@ -18,7 +18,6 @@ import {
   moveSeparatePlans,
   personalEdit,
   resizeSeparatePlans,
-  shareOutside,
   startItem,
 } from "@/lib/planning";
 import type { Retry } from "../header/useNotices";
@@ -56,7 +55,6 @@ export function calendarEdits({
           share: true,
         }),
       });
-      validateTrip(next);
       if (!personalEdit(trip, next)) return;
       retry = () => move(id, day, time, parentId, origin);
       const placed = agendaItems(next).find(
@@ -89,15 +87,15 @@ export function calendarEdits({
     let retry: Retry | undefined;
     try {
       const next =
-        "start" in edge ? startItem(trip, id, edge.start) : applyItem(trip, { ...item, endTime: edge.end });
-      shareOutside(next, id);
-      validateTrip(next);
+        "start" in edge
+          ? startItem(trip, id, edge.start, true)
+          : applyItem(trip, { ...item, endTime: edge.end }, undefined, true);
       retry = () => resize(id, edge);
       const saved = await commitEdit(next, trip, {
         adjust: (visit) => (visit.kind === "leg" ? edit(visit.id) : adjust(visit)),
         background: true,
       });
-      const placed = agendaItems(next).find((i) => i.id === id);
+      const placed = agendaItem(next, id);
       const notice = attendanceNotice(item);
       if (saved && compact && placed?.time && "endTime" in placed)
         setResult(placed.title + " · " + hoursLabel(placed.time, sure(placed.endTime)) + notice, true);
@@ -114,7 +112,6 @@ export function calendarEdits({
     let retry: Retry | undefined;
     try {
       const next = change(trip);
-      validateTrip(next);
       if (!personalEdit(trip, next)) return;
       retry = () => changePlans(change, failed, saved);
       if (await commitEdit(next, trip, { background: true })) saved?.();

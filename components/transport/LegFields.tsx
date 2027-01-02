@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { elapsedTime, endpointLabel, formatTime, happensTwice, localEndpoint } from "@/lib/model";
+import {
+  addDays,
+  elapsedTime,
+  endpointLabel,
+  formatTime,
+  happensTwice,
+  isCalendarDate,
+  localEndpoint,
+} from "@/lib/model";
 import { isTimeZone } from "@/lib/timeZones";
 import { PlaceField } from "../ui/fields/PlaceField";
-import { RequiredLabel } from "../ui/fields/RequiredLabel";
 import { TimeZoneField } from "../ui/fields/TimeZoneField";
+import { needsArrivalDay } from "./arrivalDay";
 import { zoneFrom } from "./changeMode";
 import { airportCode, changeDay, type Clock, type LegDraft } from "./transportDraft";
 import { airportZone, useAirportZones } from "./useAirportZones";
@@ -60,11 +68,6 @@ export function ZoneFields({ draft }: { draft: LegEditing }) {
     </div>
   );
 }
-
-const arrivesLater = ({ start, end }: LegDraft) =>
-  start.date !== end.date || !!(start.time && end.time && end.time <= start.time && start.zone === end.zone);
-
-export const needsArrivalDay = (l: LegDraft) => l.mode.type !== "Walking" && arrivesLater(l);
 
 const updating =
   ({ change }: LegEditing) =>
@@ -140,60 +143,85 @@ export function ArrivalDay({ draft }: { draft: LegEditing }) {
   );
 }
 
-export function TimeFields({ draft }: { draft: LegEditing }) {
+export function RepeatedHours({ draft }: { draft: LegEditing }) {
   const { leg: l } = draft;
-  const { time, connection } = draft.check;
-  const walk = l.mode.type === "Walking";
-  const [open, setOpen] = useState(l.start.date !== l.end.date);
-  const another = !walk && (open || arrivesLater(l));
   const update = updating(draft);
+  return (
+    <>
+      <Repeated value={l.start} label="Departure" onChange={(start) => update({ start })} />
+      {l.mode.type !== "Walking" && (
+        <Repeated value={l.end} label="Arrival" onChange={(end) => update({ end })} />
+      )}
+    </>
+  );
+}
+
+export function AnotherDay({ draft }: { draft: LegEditing }) {
+  const { start, end, mode } = draft.leg;
+  if (mode.type === "Walking" || !isCalendarDate(start.date)) return null;
+  return (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={needsArrivalDay(draft.leg)}
+        onChange={(e) => {
+          const date = e.target.checked ? addDays(start.date, 1) : start.date;
+          updating(draft)({ end: { ...end, date } });
+        }}
+      />
+      Arrives on another day
+    </label>
+  );
+}
+
+export function ClearTimes({ draft }: { draft: LegEditing }) {
+  const { start, end } = draft.leg;
+  if (!start.time && !end.time) return null;
+  return (
+    <button
+      type="button"
+      className="activity-link leg-clear"
+      onClick={() =>
+        updating(draft)({
+          start: { ...start, time: "", later: false },
+          end: { ...end, time: "", later: false },
+        })
+      }
+    >
+      Clear times
+    </button>
+  );
+}
+
+function Elapsed({ draft: { leg: l, check } }: { draft: LegEditing }) {
+  const { time } = check;
   const end = time && localEndpoint(time.end);
+  const walk = l.mode.type === "Walking";
+  return (
+    <small className="leg-elapsed" role="status">
+      {time &&
+        end &&
+        [
+          elapsedTime(time.start, time.end),
+          walk && "Arrive " + (end.date === l.start.date ? formatTime(end.time) : endpointLabel(time.end)),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+    </small>
+  );
+}
+
+export function TimeFields({ draft }: { draft: LegEditing }) {
   return (
     <>
       <DepartureDay draft={draft} />
       <LegClocks draft={draft} />
-      {!walk && (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={another}
-            onChange={(e) => {
-              setOpen(e.target.checked);
-              if (!e.target.checked) update({ end: { ...l.end, date: l.start.date } });
-            }}
-          />
-          Arrives on another day
-        </label>
-      )}
-      {another && <ArrivalDay draft={draft} />}
-      <Repeated value={l.start} label="Departure" onChange={(start) => update({ start })} />
-      {!walk && <Repeated value={l.end} label="Arrival" onChange={(end) => update({ end })} />}
+      <AnotherDay draft={draft} />
+      {needsArrivalDay(draft.leg) && <ArrivalDay draft={draft} />}
+      <RepeatedHours draft={draft} />
       <ZoneFields draft={draft} />
-      <small className="leg-elapsed" role="status">
-        {time &&
-          end &&
-          [
-            elapsedTime(time.start, time.end),
-            walk && "Arrive " + (end.date === l.start.date ? formatTime(end.time) : endpointLabel(time.end)),
-            connection && connection + " after the previous leg",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-      </small>
-      {(l.start.time || l.end.time) && (
-        <button
-          type="button"
-          className="activity-link leg-clear"
-          onClick={() =>
-            update({
-              start: { ...l.start, time: "", later: false },
-              end: { ...l.end, time: "", later: false },
-            })
-          }
-        >
-          Clear times
-        </button>
-      )}
+      <Elapsed draft={draft} />
+      <ClearTimes draft={draft} />
     </>
   );
 }
@@ -207,48 +235,60 @@ const locations: Record<string, [string, string]> = {
   Walking: ["Start walking at", "Walk to"],
 };
 
+type RouteEnd = { draft: LegEditing; field: "from" | "to"; label: string };
+const clockOf = { from: "start", to: "end" } as const;
+
+function StopField({ draft: { leg, change, recognize }, field, label }: RouteEnd) {
+  return (
+    <PlaceField
+      label={label}
+      field={field}
+      kind="stop"
+      value={leg[field]}
+      placeholder={locations[leg.mode.type ?? ""]?.[field === "to" ? 1 : 0]}
+      onType={(value) => change((now) => ({ ...now, [field]: value }))}
+      onPick={(place) => change((now) => zoneFrom({ ...now, [field]: place.name }, field, place))}
+      onRecognize={(place) =>
+        recognize((now) => (now[`${clockOf[field]}Chosen`] ? now : zoneFrom(now, field, place)))
+      }
+    />
+  );
+}
+
+function AirportField({ draft, field, label, ready }: RouteEnd & { ready: boolean }) {
+  const { leg, change } = draft;
+  const value = leg[field];
+  const end = clockOf[field];
+  const [entered, setEntered] = useState(value);
+  const enter = (text: string) => {
+    const place = text.toUpperCase();
+    const zone = airportZone(place) || (place.length >= 3 ? "" : leg[end].zone);
+    change((now) => ({ ...now, [field]: place, [end]: { ...now[end], zone } }));
+  };
+  const unknown = ready && entered === value && airportCode(value);
+  return (
+    <div className="leg-airport">
+      <PlaceField
+        label={label + " airport"}
+        field={field}
+        kind="airport"
+        value={value}
+        done={airportCode(value)}
+        placeholder="City or code"
+        onType={enter}
+        onPick={(place) => enter(place.name)}
+        onDone={() => setEntered(value)}
+      />
+      {unknown && !(airportZone(value) && isTimeZone(leg[end].zone)) && <ZoneField draft={draft} end={end} />}
+    </div>
+  );
+}
+
 export function RouteFields({ draft }: { draft: LegEditing }) {
-  const { leg: l, change, recognize } = draft;
-  const type = l.mode.type ?? "";
-  const ready = useAirportZones(l, (known) => recognize(() => known));
-  return (["from", "to"] as const).map((field, i) => {
-    const key = i ? "end" : "start";
-    const words = i ? "To" : "From";
-    if (type !== "Flight")
-      return (
-        <PlaceField
-          key={field}
-          label={words}
-          field={field}
-          value={l[field]}
-          placeholder={locations[type]?.[i]}
-          onType={(value) => change((now) => ({ ...now, [field]: value }))}
-          onPick={(place) => change((now) => zoneFrom({ ...now, [field]: place.name }, field, place))}
-          onRecognize={(place) =>
-            recognize((now) => (now[`${key}Chosen`] ? now : zoneFrom(now, field, place)))
-          }
-        />
-      );
-    return (
-      <div key={field} className="leg-airport">
-        <label>
-          <RequiredLabel>{words + " airport"}</RequiredLabel>
-          <input
-            required
-            data-field={field}
-            value={l[field]}
-            placeholder={i ? "HND" : "YEG"}
-            onChange={(e) => {
-              const value = e.target.value.toUpperCase();
-              const zone = airportZone(value) || (value.length >= 3 ? "" : l[key].zone);
-              change((now) => ({ ...now, [field]: value, [key]: { ...now[key], zone } }));
-            }}
-          />
-        </label>
-        {ready && airportCode(l[field]) && !(airportZone(l[field]) && isTimeZone(l[key].zone)) && (
-          <ZoneField draft={draft} end={key} />
-        )}
-      </div>
-    );
+  const ready = useAirportZones(draft.leg, (known) => draft.recognize(() => known));
+  const flight = draft.leg.mode.type === "Flight";
+  return (["from", "to"] as const).map((field) => {
+    const end = { draft, field, label: field === "from" ? "From" : "To" };
+    return flight ? <AirportField key={field} {...end} ready={ready} /> : <StopField key={field} {...end} />;
   });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { zoneName } from "@/lib/timeZones";
 import { Check, Plus } from "lucide-react";
 import { sameName, type TravelerId, addDays, type Traveler } from "@/lib/model";
 import { Dialog } from "../ui/windows/Dialog";
@@ -147,6 +148,7 @@ export function PlanDialog({
 export function PeriodFields({ form }: { form: SeparatePlansFormState }) {
   const { change, time, trip } = form;
   const { end, start } = form.draft;
+  const zoned = start.zone !== end.zone;
   const setStart = (start: Clock) => change({ type: "start", start });
   const setEnd = (end: Clock) => change({ type: "end", end });
   return (
@@ -161,7 +163,7 @@ export function PeriodFields({ form }: { form: SeparatePlansFormState }) {
         />
       </label>
       <label>
-        Start time
+        {zoned ? `Start · ${zoneName(start.zone)}` : "Start time"}
         <input
           type="time"
           value={start.time}
@@ -178,7 +180,7 @@ export function PeriodFields({ form }: { form: SeparatePlansFormState }) {
         />
       </label>
       <label>
-        End time
+        {zoned ? `End · ${zoneName(end.zone)}` : "End time"}
         <input type="time" value={end.time} onChange={(e) => setEnd({ ...end, time: e.target.value })} />
       </label>
       {!time && <small role="alert">Choose valid local times with the end after the start.</small>}

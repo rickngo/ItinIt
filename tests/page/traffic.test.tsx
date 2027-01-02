@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { agendaItems, newRow } from "../../lib/model";
 import { addTravelers, changeOf } from "../../lib/planning";
@@ -236,6 +236,30 @@ test("a friend’s change asks about that trip only", async () => {
   seen.stop();
   expect(seen.map(({ got }) => (JSON.parse(got) as unknown[]).length)).toEqual([1, 1]);
   expect(seen.some(({ got }) => got.includes("Morning coffee"))).toBe(false);
+});
+
+test("a heart that couldn’t be saved keeps its message when a friend adds another", async () => {
+  await open();
+  const { activities } = await read();
+  const museum = activities.find((a) => a.name === "Kyoto Railway Museum")!;
+  await click("Activities");
+  await hear();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  intercept((path) =>
+    path.endsWith("set_activity_interest")
+      ? Promise.resolve(Response.json({ message: "Full" }, { status: 500 }))
+      : undefined,
+  );
+  const other = activities.find((a) => a.kind !== "stay" && !a.itineraryOnly && a.id !== museum.id)!;
+  await click("Interested in " + other.name);
+  const alert = () => within(screen.getByRole("main")).queryByRole("alert");
+  await says(alert, /Something went wrong. Please try again./);
+  intercept();
+  await act(() => rpc(person.n, "set_activity_interest", person.id, museum.id, true));
+  await waitFor(async () =>
+    expect((await button("Interested in Kyoto Railway Museum")).getAttribute("aria-pressed")).toBe("true"),
+  );
+  await says(alert, /Something went wrong. Please try again./);
 });
 
 test("a friend’s heart brings only that activity’s hearts", async () => {

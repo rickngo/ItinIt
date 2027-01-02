@@ -14,7 +14,6 @@ import {
   timeMinutes,
   timeOverlaps,
   type Trip,
-  validateTrip,
   travelClock,
   zoneForClock,
   zoneOf,
@@ -84,7 +83,6 @@ export function placementPreview(trip: Trip, items: AgendaItem[], change: Change
       });
       if (!source) target = next.visits.at(-1)?.id;
     }
-    if (next !== trip) validateTrip(next);
     const separatePlans = next.separatePlans.find((row) => row.id === target);
     const plans = timedPlans(next);
     const plan = plans.find((row) => row.id === target);

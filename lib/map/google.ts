@@ -9,6 +9,7 @@ const ask = limitedFetch(8_000);
 const nearby = 50_000;
 
 export class GoogleLimit extends Error {}
+export class GoneFromGoogle extends Error {}
 
 const text = z.object({ text: z.string() });
 const predictions = z.object({
@@ -51,6 +52,7 @@ async function request<T>(path: string, answer: z.ZodType<T>, fields: string, bo
     cache: "no-store",
   });
   if (response.status === 429) throw new GoogleLimit("Google's limit is reached.");
+  if (response.status === 404) throw new GoneFromGoogle("Google doesn’t know " + path);
   if (!response.ok) throw new Error("Google answered " + response.status + ": " + (await response.text()));
   return answer.parse(await response.json());
 }

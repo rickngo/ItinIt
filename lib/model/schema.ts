@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { currencyCode, priceAmount } from "../price";
+import { isTimeZone } from "../timeZones";
 import { type Spot, spot } from "./spot";
 import {
   tripId,
@@ -177,30 +178,18 @@ export type ItemDraft = Omit<Described, "region"> &
 export type ActivityDraft = ItemDraft & { id: ActivityId };
 
 // Outside: Postgres keeps neither half an emoji nor this one character.
-const text = z.string().refine((s) => s.isWellFormed() && !s.includes("\0"), "Unreadable character");
+export const text = z.string().refine((s) => s.isWellFormed() && !s.includes("\0"), "Unreadable character");
 
-export type Place = { name: string; area: string; zones: string[] };
+export type Place = { name: string; area: string; zones: string[]; airport?: true };
+export type PlaceKind = "town" | "stop" | "airport";
 
 // Outside: Postgres has no year 0.
 const yearOne = (s: string) => s >= "0001";
 const date = z.iso.date().refine(yearOne);
 
-// Outside: Building an Intl formatter costs far more than using one.
-const knownZones = new Set<string>();
-
 const unknownZone = "Unknown time zone";
 
-const zone = text.refine((s) => {
-  if (knownZones.has(s)) return true;
-  if (!/^[a-z]/i.test(s)) return false;
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: s });
-    knownZones.add(s);
-    return true;
-  } catch {
-    return false;
-  }
-}, unknownZone);
+const zone = text.refine(isTimeZone, unknownZone);
 
 const row = z.object({ tripId, revision: z.int32().positive() });
 
@@ -246,8 +235,8 @@ const activity = row
     notes: text.optional(),
   })
   .refine(
-    (a) => a.kind === "stay" || (!a.nightlyPrice && !a.cancellationPolicy),
-    "Only places to stay have a nightly price or cancellation policy.",
+    (a) => a.kind === "stay" || !(a.policyIn || a.policyOut || a.nightlyPrice || a.cancellationPolicy),
+    "Only places to stay have check-in hours, a nightly price or cancellation policy.",
   );
 
 const idea = row.extend({

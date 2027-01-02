@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { ConnectionError, type ClosedTrip, isFinal } from "@/lib/cloud";
+import { goneMessage } from "../../trips/goneMessage";
 import { message } from "../../ui/message";
 import { useTimer } from "../../ui/hooks/useTimer";
 
@@ -23,9 +24,12 @@ const whyClosed = {
   app: "needs a newer ItinIt. Reload the page.",
 };
 
-export function useNotices(closed: ClosedTrip[]) {
+export function useNotices({ closed, lost }: { closed: ClosedTrip[]; lost?: string }) {
   const [notice, setNotice] = useState(() =>
-    closed.map((t) => "“" + t.title + "” " + whyClosed[t.reason]).join(" "),
+    [
+      ...(lost ? [goneMessage(lost) + "."] : []),
+      ...closed.map((t) => "“" + t.title + "” " + whyClosed[t.reason]),
+    ].join(" "),
   );
   const [failures, showFailures] = useState<Failure[]>([]);
   const waiting = useRef<Failure[]>([]);

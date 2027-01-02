@@ -21,4 +21,5 @@ def main(zones, airports):
     write(airports, {code: row["tz"] for code, row in sorted(airportsdata.load("IATA").items())})
 
 
-main(*sys.argv[1:])
+if __name__ == "__main__":
+    main(*sys.argv[1:])

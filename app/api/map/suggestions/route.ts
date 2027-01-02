@@ -3,11 +3,11 @@ import { allowed } from "@/lib/map/askGoogle";
 import { findPositions } from "@/lib/map/positions";
 import { suggestionsAsked } from "@/lib/map/schema";
 import { centerOf } from "@/lib/model";
-import { answering } from "../answer";
+import { answeringMap } from "../answer";
 
-export const POST = answering(suggestionsAsked, async (db, { trip, near, words, session }) => {
+export const POST = answeringMap(suggestionsAsked, async (db, { trip, near, words, session }) => {
+  if (!(await allowed(db, trip, "suggestions"))) throw new GoogleLimit();
   const around = near.trim() ? await findPositions(db, trip, [{ words: near.trim() }]) : undefined;
   const center = around?.positions[0];
-  if (!(await allowed(db, "suggestions"))) throw new GoogleLimit();
   return suggestPlaces(words, session, center && centerOf(center));
 });

@@ -2,13 +2,6 @@
 
 Only what is still open. Take an item out when it is built.
 
-## To fix
-
-- When a friend deletes a trip while you are offline, coming back shows only **No trips yet**. It should say that the trip was deleted.
-- Opening another trip’s address while offline shows the last opened trip, the only one kept on the device, without saying so.
-- View links have no offline copy, so reloading one offline shows the browser’s own page.
-- In **Fit day** zoom, a short gap at the end of the day lets its hidden hover controls poke past the bottom of the calendar, adding a few pixels of scroll space that can clip the top of the opening hour.
-
 ## Waiting for a decision
 
 - Show who is editing an activity, without locking it.
@@ -21,14 +14,11 @@ Only what is still open. Take an item out when it is built.
 ## Later
 
 - Check that the way data is stored is good for travelers’ own subcategories.
-- Find airports by their code, such as YVR, when adding transport.
 - On the **Transport** page, write out the city or airport name, not only the code.
-- When somebody adds transport with details that differ from the others’, put them on a separate plan automatically. What counts as different is open.
 - A review of security and privacy, and alerts about packages with known security problems.
 - Speed up first page load (first paint) with CDN caching or a similar approach, while keeping the Content Security Policy protection that per-request nonces in `proxy.ts` provide.
 - Build benchmarks for usual use cases to test against.
 - An AI of the app’s own that reads emails, PDFs and screenshots, in place of the prompt for the traveler’s own AI. Review data handling and verification first.
-- Let people send feedback while a large dialog such as **Edit trip** is open, or on the phone while a window for adding is open. Both cover the way to **Send feedback**, so its picture can’t show a problem there. How it works is open.
 - Notifications outside the app, such as for cancellation deadlines.
 - Rooms within a stay, merging visits planned separately, reusing earlier groups for separate plans, and sharing links for one traveler.
 - More filters for research details, once a map is designed.

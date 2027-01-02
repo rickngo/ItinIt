@@ -1,4 +1,4 @@
-import { type ItemId, transportFor, transportLeg, type Trip, agendaItems, dayOf } from "@/lib/model";
+import { type ItemId, transportFor, transportLeg, type Trip, agendaItem, dayOf } from "@/lib/model";
 import { addFound } from "../../adding/paste/addFound";
 import type { Found } from "../../adding/paste/found";
 import type { AfterSaving } from "./afterSaving";
@@ -32,7 +32,7 @@ export function newBookings({
     if (tab !== "agenda") return;
     if (leg && (!stay || leg.date <= stay.checkIn)) {
       if (leg.departure) panelFocus.focusNext({ added: leg.id });
-      const placed = agendaItems(next, travelerId).find((row) => row.id === leg.id);
+      const placed = agendaItem(next, leg.id, travelerId);
       jump(placed ? dayOf(placed) : leg.date, placed?.id);
     } else if (stay) {
       panelFocus.focusNext({ added: stay.id, night: stay.checkIn });

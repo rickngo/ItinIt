@@ -10,19 +10,21 @@ import {
   validTravelerAccess,
   workspaceIdentity,
   idKinds,
+  tripSchema,
 } from "../model";
-import { tripSchema } from "../model/schema";
 import {
   changeOf,
   type DamagedPlan,
   type Edit,
   EditConflict,
   mergeEdit,
+  sameTrip,
   tripChange,
+  updateTripDetails,
   withChange,
 } from "../planning";
 import { askApp, rpc } from "./client";
-import { CloudConflictError, ConnectionError, DamagedTripError, TripAccessError } from "./errors";
+import { CloudConflictError, DamagedTripError, TripAccessError } from "./errors";
 
 export type Closed = "damaged" | "browser" | "app";
 
@@ -61,17 +63,25 @@ export function decodeCloudTrip(value: unknown): CloudTrip {
   return found;
 }
 
-export function withLatest(
-  known: CloudTrip,
-  { id: _, since: __, change, ...member }: z.infer<typeof changedTrip>,
-) {
+type News = z.infer<typeof changedTrip>;
+
+async function wholeTrip(id: TripId): Promise<unknown> {
+  const answer = await rpc("itinit_load_trip", z.unknown(), { p_id: id });
+  if (!answer) throw new TripAccessError();
+  return answer;
+}
+
+export async function withLatest(known: CloudTrip | undefined, news: News): Promise<unknown> {
+  const { id, since, change, ...member } = news;
+  if (known?.revision !== since) return wholeTrip(id);
   return { ...member, trip: withChange(known.trip, change) };
 }
 
-function updated(known: CloudTrip, answer: unknown) {
-  const newer = changedTrip.safeParse(answer).data;
+async function updated(known: CloudTrip, answer: unknown) {
+  const news = changedTrip.safeParse(answer).data;
+  const latest = news ? await withLatest(known, news) : answer;
   try {
-    return decodeCloudTrip(newer ? withLatest(known, newer) : answer);
+    return decodeCloudTrip(latest);
   } catch (cause) {
     throw new DamagedTripError({ cause });
   }
@@ -79,7 +89,11 @@ function updated(known: CloudTrip, answer: unknown) {
 
 export type NewTrip = { trip: Trip; self?: TravelerId };
 
-export const createCloudTrip = async (created: NewTrip) => decodeCloudTrip(await writeCloud("POST", created));
+export async function createCloudTrip(created: NewTrip): Promise<CloudTrip> {
+  const made = decodeCloudTrip(await writeCloud("POST", created));
+  const next = updateTripDetails(made.trip, created.trip);
+  return sameTrip(made.trip, next) ? made : saveCloudTrip({ base: made.trip, next }, made);
+}
 
 function onto({ trip }: CloudTrip, { base, next }: Edit, reviewed?: string[]) {
   try {
@@ -89,6 +103,8 @@ function onto({ trip }: CloudTrip, { base, next }: Edit, reviewed?: string[]) {
   }
 }
 
+const aboutTrip = ({ trip, revision }: CloudTrip) => ({ id: trip.id, schemaVersion: TRIP_FORMAT, revision });
+
 const saveAnswer = z.object({ saved: z.boolean() });
 const mostTries = 12;
 
@@ -96,47 +112,31 @@ export async function saveCloudTrip(edit: Edit, known: CloudTrip, reviewed?: str
   let latest = known;
   for (let tries = 0; tries < mostTries; tries++) {
     const answer = await writeCloud("POST", {
-      id: latest.trip.id,
-      schemaVersion: TRIP_FORMAT,
-      revision: latest.revision,
+      ...aboutTrip(latest),
       change: onto(latest, edit, reviewed),
       exact: !!reviewed?.length,
     });
-    latest = updated(latest, answer);
+    latest = await updated(latest, answer);
     if (saveAnswer.parse(answer).saved) return latest;
   }
   throw new Error("Too many people are changing this trip right now. Try again in a moment.");
 }
 
 export async function changeCloudTraveler(cloudTrip: CloudTrip, change: TravelerAction) {
-  const request = { id: cloudTrip.trip.id, revision: cloudTrip.revision, change };
-  return updated(cloudTrip, await writeCloud("PATCH", request));
+  return updated(cloudTrip, await writeCloud("PATCH", { ...aboutTrip(cloudTrip), change }));
 }
 
 export async function removeDamagedPlans(cloudTrip: CloudTrip, plans: DamagedPlan[]) {
-  const removal = {
-    id: cloudTrip.trip.id,
-    revision: cloudTrip.revision,
-    plans: plans.map((plan) => plan.id),
-  };
+  const removal = { ...aboutTrip(cloudTrip), plans: plans.map((plan) => plan.id) };
   return updated(cloudTrip, await writeCloud("DELETE", removal));
 }
 
-const refusal = z.object({ error: z.string() });
-
 async function writeCloud(method: "POST" | "PATCH" | "DELETE", body: unknown): Promise<unknown> {
-  const response = await askApp("/api/trips", method, body);
-  // Outside: A host that is down answers with a page instead.
-  const result: unknown = await response.json().catch((cause: unknown) => {
-    if (cause instanceof SyntaxError) return {};
-    throw new ConnectionError({ cause });
-  });
-  const problem = refusal.safeParse(result).data?.error;
-  if (response.status === 403 && method === "POST") throw new TripAccessError();
-  if (response.status === 409) throw new CloudConflictError(method !== "POST" ? problem : undefined);
-  if (response.status === 422) throw new DamagedTripError();
-  if (!response.ok) throw new Error(problem || "The trip could not be saved.");
-  return result;
+  const answer = await askApp("/api/trips", method, body);
+  if (answer.status === 409) throw new CloudConflictError(method !== "POST" ? answer.problem : undefined);
+  if (answer.status === 422) throw new DamagedTripError();
+  if (!answer.ok) throw new Error(answer.problem || "The trip could not be saved.");
+  return answer.body;
 }
 
 export async function deleteTrip(tripId: TripId): Promise<void> {

@@ -115,6 +115,15 @@ export function nextLeg(last: LegDraft): LegDraft {
   };
 }
 
+export function previousLeg(first: LegDraft): LegDraft {
+  return {
+    ...blankLeg(first.mode, first.start.date, first.start.zone, { from: "", to: first.from }),
+    startChosen: first.startChosen,
+    endChosen: first.startChosen,
+    passengers: first.passengers,
+  };
+}
+
 export const airportCode = (code: string) => /^[a-z]{3}$/i.test(code.trim());
 
 export function routeName(l: LegDraft) {
@@ -132,5 +141,3 @@ export function changeDay(l: LegDraft, date: string) {
     end: { ...l.end, date: isCalendarDate(date) ? addDays(date, offset) : l.end.date },
   };
 }
-
-export const hasSeat = (type?: string) => ["Train", "Bus", "Flight", "Ferry"].includes(type ?? "");

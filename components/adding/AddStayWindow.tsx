@@ -27,7 +27,7 @@ import { PasteRow } from "./PasteRow";
 import { choiceGroups, plannedPlacesToStay, regionsNear } from "./savedChoices";
 import { SamePlaceToStay } from "./SamePlaceToStay";
 import { useAddWindow } from "./useAddWindow";
-import { useProblem } from "./useProblem";
+import { useProblem } from "../ui/fields/useProblem";
 import { WindowActions, WindowForm } from "./WindowForm";
 import { sure } from "@/lib/sure";
 

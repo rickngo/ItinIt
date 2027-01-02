@@ -7,7 +7,7 @@ export type ChosenPlace = {
   region?: string;
   subRegion?: string;
 };
-type Area = { region?: string; subRegion?: string };
+export type Area = { region?: string; subRegion?: string };
 
 export function areaOf(place: Area, chosen: Area): Area {
   if (!chosen.region?.trim()) return { region: place.region, subRegion: place.subRegion };

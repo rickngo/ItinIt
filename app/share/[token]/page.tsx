@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
-import SharedAgenda from "@/components/trips/SharedAgenda";
+import { ViewLink } from "@/components/trips/ViewLink";
 import { call } from "@/lib/cloud/call";
 import { cloudConfigured } from "@/lib/cloud/config";
 import { requestDatabase } from "@/lib/cloud/server";
-import { decodeSharedTrip } from "@/lib/model";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -20,5 +19,5 @@ export default async function SharedTrip({ params }: { params: Promise<{ token: 
   });
   if (error) throw new Error("The shared itinerary could not be loaded.");
   if (!data) notFound();
-  return <SharedAgenda {...decodeSharedTrip(data)} />;
+  return <ViewLink token={token} itinerary={data} />;
 }

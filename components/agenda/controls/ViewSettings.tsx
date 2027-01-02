@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, Settings, X } from "lucide-react";
+import { LitFeedback } from "../../feedback/LitFeedback";
 import { HelpMark } from "../../ui/marks/HelpMark";
 import { asId, formatTime, timeMinutes } from "@/lib/model";
 import { useItineraryNames } from "../../travelers/ItineraryNames";
@@ -67,6 +68,7 @@ export function ViewSettingsWindow({ settings, colors }: Props) {
           </button>
         </header>
         {page ? page.content : <Rows settings={settings} />}
+        <LitFeedback covers="the phone’s header" />
       </section>
     </>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { askedInvite } from "@/lib/address";
+import { askedInvite, askedViewLink } from "@/lib/address";
 import { cloudConfigured } from "@/lib/cloud/config";
 import { mayBeSignedIn } from "@/lib/cloud/signedIn";
 import { keepOfflineShell } from "../trips/offlineShell";
@@ -40,7 +40,9 @@ function SignedOut() {
 }
 
 function Start() {
-  const [account] = useState(() => cloudConfigured && (mayBeSignedIn() || !!askedInvite()));
+  const [account] = useState(
+    () => cloudConfigured && (mayBeSignedIn() || !!askedInvite() || !!askedViewLink()),
+  );
   return account ? <SignedInPlanner /> : <SignedOut />;
 }
 

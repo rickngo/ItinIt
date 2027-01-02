@@ -79,7 +79,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 3.18 | A quick item is in no list, and leaves nothing behind when it is deleted. Undo brings all of it back. Copies are separate, and Save as activity puts it in the lists. Dropped from the sidebar, it asks for a name, and a usual one brings its length. | Rule, page |
 | 3.19 | A view link marks quick items. | Database |
 | 3.20 | A pasted reply is read with chat text around it, other markup or a part cut off, and only values that can’t be right are left out. | Rule |
-| 3.21 | Pasted bookings are added together, only after the review, and one Undo takes them back. Missing details, unknown time zones and what is already in the trip are marked. Connecting legs become one transport item. | Page |
+| 3.21 | Pasted bookings are added together, only after the review, and one Undo takes them back. Missing details, unknown time zones and what is already in the trip are marked. Connecting legs are shown together and become one transport item. | Page |
 | 3.22 | Closing, going back or a failed save keeps what was pasted and the form behind it. | Page |
 | 3.23 | The paste window’s main button stays in place, and closing it returns the focus to what opened it. | Browser |
 | 3.24 | The right-click menu offers what the panel does, for one plan or all that are selected. Removing asks first. It never opens by touch or on a view link. | Page |
@@ -127,7 +127,8 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 6.5 | Transport without times keeps its day and can’t count as a night. Connections that can’t work are refused. | Rule |
 | 6.6 | Editing one leg leaves the other legs, their confirmations and passengers alone. | Rule |
 | 6.7 | Overnight transport is drawn on the right days. When it lands before it leaves, that date shows twice, plans keep the one they were put on, and the landing’s card ends at the landing. | Rule, browser |
-| 6.8 | Transport shows the fields of its mode, suggests the next connection, and opens the leg and field that is wrong. | Page |
+| 6.8 | Transport shows the fields of its mode, suggests the next connection, and opens the leg and field that is wrong. Legs open and close in a list, one can go before the first or between two others, a gap in the route is marked, and each leg is saved when it is left. What can’t be saved stays with its message. | Page |
+| 6.8a | An airport is found by its code, city or name, the large ones first, and gives its time zone. Other transport suggests it for its whole code. An arrival before the departure moves to the day it fits. | Rule, page |
 | 6.9 | A time zone filled in late never replaces what somebody is typing. | Page |
 | 6.10 | Giving times to a saved route schedules that same route once, without a second copy. | Rule |
 | 6.11 | A line with the new time zone stands right below the transport that changes it, and only for its passengers. | Rule, page, browser |
@@ -164,6 +165,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 8.7a | A stay for some of the group shows how many, and opens their names by hover, keyboard or tap. The view link shows neither. | Page |
 | 8.8 | Joining offers only free travelers. Decide later is remembered, and later visits don’t ask again. | Page |
 | 8.8a | A new traveler is asked once who they go with in separate plans, however they joined. A failed save keeps the choice. | Rule, page |
+| 8.8b | Adding transport that differs from the others’ makes separate plans from the first departure to the last landing, with connections kept together. They show the others’ transport, follow changes, and go with one Undo. The view link shows each group its own. | Rule, page |
 | 8.9 | A trip with fewer than two travelers offers nobody to switch to. | Page |
 
 ## 9. Accounts and access
@@ -189,7 +191,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 9.17 | A refused sign-in is renewed once. One that has ended says so and keeps what was typed. | Page |
 | 9.18 | One account can own at most 100 trips. | Database |
 | 9.19 | Feedback says who sent it and when, whatever the page claims, names only a trip of that person, is kept once, and can’t be read through the app. | Database |
-| 9.20 | Feedback takes a true picture of the page behind the form, which can be opened and removed. On a computer, a window or menu that was open stays open behind the form and is in the picture. What was typed survives closing the form and a failed send. | Browser |
+| 9.20 | Feedback takes a true picture of the page behind the form, which can be opened and removed. A window that was open stays open behind the form, with what was typed in it, and is in the picture. The icon for feedback stays within reach while a window is open, and never covers the window. What was typed survives closing the form and a failed send. | Browser |
 
 ## 10. Friends’ changes and offline
 
@@ -206,6 +208,9 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 | 10.9 | A save sends only what changed, and gives the same trip as the whole edit. | Rule, database, page |
 | 10.10 | Many people saving different things in one trip at once all succeed. | Database |
 | 10.11 | A change is saved next to others’ changes to different things, and not when it depends on what they changed. | Database |
+| 10.12 | After a trip was deleted or is no longer shared, ItinIt names it, also when that happened without a connection. | Page |
+| 10.13 | Another trip’s address opened without a connection says so, and never shows the last trip as if it were that one. | Page |
+| 10.14 | The last view link opens without a connection, read-only. A link that has ended erases its copy. | Browser |
 
 ## 11. Finding and listing
 
@@ -246,7 +251,7 @@ Choose the first kind in this table that can prove the requirement. A simulated 
 
 ## 12a. The map
 
-Google is never asked in a test. A stand-in answers instead.
+Google is never asked in a test. A stand-in answers instead, and the browser tests cannot reach Google at all.
 
 | | What must always work | Proved by |
 |---|---|---|
@@ -254,6 +259,8 @@ Google is never asked in a test. A stand-in answers instead.
 | 12a.2 | All, 1 day and 2 days show the right stops, numbered by time, each day in its own color. Saved ideas and the stay show too. | Rule, browser |
 | 12a.3 | A pin opens the usual details, and the map doesn’t move. | Browser |
 | 12a.4 | What has no pin is listed. Choosing a place there fills in and saves its address, and gives it a pin. Typing another address lets go of the place. | Rule, browser |
+| 12a.4a | An address chosen in the details keeps the region and subregion somebody entered and fills in empty ones. When Google names others, a switch goes between both, and nothing moves when it appears. | Rule, browser |
+| 12a.4b | The Address line says **Not on the map** when the map found nothing for it, and not before the map has looked, at a limit or after an error at Google. An error can be tried again. | Database, browser |
 | 12a.5 | The Activities page shows on the map what search and filters leave. | Browser |
 | 12a.6 | On a phone, One day shows that day’s stops and goes back to the calendar. | Browser |
 | 12a.7 | Each request is counted before Google is asked, for everyone a month and a day and for each person a day, and searches apart from place lookups. A search asks only for the place’s ID, which keeps it free. At a limit the map says so and the plans keep working. | Database, browser |

@@ -1,5 +1,5 @@
 import { createClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
-import type { z } from "zod";
+import { z } from "zod";
 import { noteProblem } from "../problems";
 import { call, type FunctionName, type Takes } from "./call";
 import { cloudConfigured, supabaseKey, supabaseUrl } from "./config";
@@ -47,7 +47,7 @@ async function send(path: string, method: "POST" | "PATCH" | "DELETE", body: unk
     error,
   } = await browserClient().auth.getSession();
   if (error) throw failure(error, error.status);
-  if (!session) throw new Error("Sign in to save this trip.");
+  if (!session) throw new SignInError();
   return fetch(path, {
     method,
     headers: {
@@ -61,7 +61,18 @@ async function send(path: string, method: "POST" | "PATCH" | "DELETE", body: unk
   });
 }
 
-export const askApp = (...request: Parameters<typeof send>) => signedInCall(() => send(...request));
+const refusal = z.object({ error: z.string() });
+
+export async function askApp(...request: Parameters<typeof send>) {
+  const response = await signedInCall(() => send(...request));
+  // Outside: A host that is down answers with a page instead.
+  const body: unknown = await response.json().catch((cause: unknown) => {
+    if (cause instanceof SyntaxError) return {};
+    throw new ConnectionError({ cause });
+  });
+  if (response.status === 403) throw new TripAccessError();
+  return { ok: response.ok, status: response.status, body, problem: refusal.safeParse(body).data?.error };
+}
 
 export const askDatabase = <Name extends FunctionName>(name: Name, ...args: Takes<Name>) =>
   signedInCall(() => call(browserClient(), name, ...args));

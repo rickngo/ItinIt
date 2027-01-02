@@ -28,6 +28,9 @@ test("the database refuses a trip whose records don't fit together", async () =>
   const visit = (change: object) => ({
     visits: trip.visits.map((v) => (v.id === first.id ? { ...v, ...change } : v)),
   });
+  const booking = { activityId: first.plan.kind === "activity" && first.plan.activityId };
+  const hotel = trip.activities.find((a) => a.kind === "stay")!.id;
+  const sight = { ...newRow(trip), name: "Sight", kind: "activity" };
   const inStay = (change: object) => ({ stays: [{ ...stay, ...change }] });
   const onLeg = (change: object) => ({
     transport: [{ ...transport, legs: [{ ...transport.legs[0], ...change }] }],
@@ -44,6 +47,26 @@ test("the database refuses a trip whose records don't fit together", async () =>
     [
       "an endless place on the map",
       { activities: trip.activities.map((a) => ({ ...a, placeId: "x".repeat(501) })) },
+    ],
+    ["two bookings of one activity", visit({ bookings: [booking, booking] })],
+    ["a visit to a place to stay", visit({ plan: { kind: "activity", activityId: hotel }, bookings: [] })],
+    ["check-in hours on an activity", { activities: [...trip.activities, { ...sight, policyIn: "15:00" }] }],
+    [
+      "an Anytime item at a place to stay",
+      {
+        dayIdeas: [
+          {
+            ...newRow(trip),
+            activityId: hotel,
+            order: 0,
+            placement: { kind: "day", date: trip.startDate },
+          },
+        ],
+      },
+    ],
+    [
+      "a reservation day without a time",
+      visit({ bookings: [{ ...booking, ticketTime: { displayDay: trip.startDate } }] }),
     ],
     ["no activity", visit({ plan: { kind: "activity" } })],
     ["a visit that ends first", visit({ time: { start: first.time.end, end: first.time.start } })],

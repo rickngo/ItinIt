@@ -2,6 +2,7 @@ import { dateRange } from "@/lib/stays";
 import {
   type TransportId,
   type StayId,
+  agendaItem,
   agendaItems,
   formatDate,
   type Transport,
@@ -71,12 +72,12 @@ export function savedStays({
       afterShown,
       reveal: () => {
         if (!moved || tab !== "agenda") return;
-        const placed = agendaItems(next, travelerId).find((row) => row.id === moved.id);
+        const placed = agendaItem(next, moved.id, travelerId);
         jump(placed ? dayOf(placed) : moved.date, placed?.id);
       },
       reopen,
       saved: () => {
-        const placed = moved && agendaItems(next).find((row) => row.id === moved.id);
+        const placed = moved && agendaItem(next, moved.id);
         if (moved) setResult(placed ? placement(placed) : moved.label + " · " + formatDate(moved.date), true);
       },
     });

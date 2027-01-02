@@ -59,7 +59,7 @@ export function activityActions({
         base: trip,
         travelerId,
         initial: {
-          ...libraryItem(trip, a),
+          ...libraryItem(a),
           id: newId(),
           date: dateOf(workingDay),
           agendaZone: zoneOf(workingDay),

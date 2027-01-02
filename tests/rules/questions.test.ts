@@ -17,7 +17,6 @@ import {
   moveSeparatePlans,
   planSeparately,
   resizeSeparatePlans,
-  shareOutside,
 } from "../../lib/planning";
 import { sampleTrip } from "../../lib/sampleTrip";
 import { editableItems, apart, exploreGion } from "../trips";
@@ -148,8 +147,8 @@ test("a visit that a traveler joins can overlap without moving", () => {
 test("a visit outside its separate plans has its own error", () => {
   const base = separateTrip();
   const own = editableItems(base).find((item) => item.kind === "visit" && item.pathId)!;
-  const next = applyItem(base, { ...own, time: "18:00", endTime: "19:00" }, idFor("Alex"));
-  expect(() => validateTrip(next)).toThrow(SeparatePlansWindowError);
+  const evening = { ...own, time: "18:00", endTime: "19:00" };
+  expect(() => applyItem(base, evening, idFor("Alex"))).toThrow(SeparatePlansWindowError);
 });
 
 test("an activity dragged out of separate plans asks before everyone gets it", () => {
@@ -169,14 +168,9 @@ test("an activity dragged out of separate plans asks before everyone gets it", (
   expect(kinds(apart, drag({ date: wednesday }))).toEqual([]);
   expect(kinds(apart, drag({ date, time }))).toEqual([]);
 
-  const longer = applyItem(apart, {
-    ...editableItems(apart).find((i) => i.id === inside.id)!,
-    endTime: "12:30",
-  });
-  expect(() => validateTrip(longer)).toThrow(SeparatePlansWindowError);
-  shareOutside(longer, inside.id);
-  validateTrip(longer);
-  expect(kinds(apart, longer)).toContain("share");
+  const longer = { ...editableItems(apart).find((i) => i.id === inside.id)!, endTime: "12:30" };
+  expect(() => applyItem(apart, longer)).toThrow(SeparatePlansWindowError);
+  expect(kinds(apart, applyItem(apart, longer, undefined, true))).toContain("share");
 
   const booked = structuredClone(apart);
   const visit = booked.visits.find((v) => v.id === inside.id)!;
@@ -185,4 +179,24 @@ test("an activity dragged out of separate plans asks before everyone gets it", (
   ];
   const moved = moveItem(booked, inside.id, { date: wednesday, time: "18:00", share: true });
   expect(kinds(booked, moved)).toEqual(["share", "bookings"]);
+});
+
+test("moving several parent activities counts what is inside each of them", () => {
+  const walk = sampleTrip.visits.find((v) => v.parentId)!;
+  const parentId = idFor("second parent");
+  const base: Trip = {
+    ...sampleTrip,
+    visits: [
+      ...sampleTrip.visits,
+      { ...exploreGion, id: parentId },
+      { ...walk, id: idFor("second walk"), parentId },
+      { ...walk, id: idFor("third walk"), parentId },
+    ],
+  };
+  const next = [exploreGion.id, parentId].reduce(
+    (trip, id) => moveItem(trip, id, { date: monday, time: "17:00" }),
+    base,
+  );
+  const [question] = editQuestions(base, next);
+  expect(question).toMatchObject({ kind: "parent", parents: 2, count: 3 });
 });

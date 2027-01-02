@@ -236,7 +236,6 @@ type Line =
   | "Day and time"
   | "Address"
   | "Part of"
-  | "Leg of"
   | "Booking"
   | "Notes"
   | "Website"

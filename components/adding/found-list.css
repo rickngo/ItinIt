@@ -9,6 +9,9 @@
 .found-list > li + li {
   border-top: 1px solid var(--line);
 }
+.found-list > li[data-joined="true"] {
+  border-top: 0;
+}
 .found-list label {
   display: grid;
   align-items: center;
@@ -53,6 +56,9 @@
   font-size: 0.75rem;
 }
 @media (max-width: 600px), (hover: none) and (max-height: 500px) {
+  .found-list > li[data-joined="true"] {
+    border-top: 0;
+  }
   .found-list label {
     padding-inline: 12px 8px;
   }

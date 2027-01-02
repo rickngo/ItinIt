@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { arrange, dayLines } from "../../components/map/arrange";
+import { choiceOfArea } from "../../components/library/areaChoice";
 import { areaOf, withName } from "../../components/map/chosenPlace";
 import { colorsOfDays, dayPins, type Pin } from "../../components/map/pins";
 import { agendaItems } from "../../lib/model";
@@ -70,6 +71,22 @@ test("a chosen place fills in an area only where the traveler has none", () => {
   expect(areaOf(place, { region: "kyoto" })).toEqual({ subRegion: "Gion" });
   expect(areaOf(place, { region: "Kyoto", subRegion: "Sakyo" })).toEqual({});
   expect(areaOf(place, { region: "Osaka" })).toEqual({});
+});
+
+test("a chosen address offers Google's area only when it differs, also after choosing again", () => {
+  const entered = { region: "Kyoto", subRegion: "Arashiyama" };
+  const ukyo = { region: "Kyoto", subRegion: "Ukyo Ward" };
+  const osaka = { region: "Osaka", subRegion: "" };
+  const first = choiceOfArea(ukyo, entered);
+  expect(first).toMatchObject({ yours: entered, googles: ukyo, offered: true });
+  expect(choiceOfArea(osaka, ukyo, first)).toMatchObject({ yours: entered, googles: osaka, offered: true });
+  expect(choiceOfArea(ukyo, osaka, first)).toMatchObject({ yours: osaka, googles: ukyo });
+  for (const found of [{}, { region: "Kyoto", subRegion: "" }, { region: "kyoto", subRegion: "arashiyama" }])
+    expect(choiceOfArea(found, entered)).toMatchObject({ yours: entered, offered: false });
+  const empty = { region: "", subRegion: "" };
+  const filled = choiceOfArea(ukyo, empty);
+  expect(filled).toMatchObject({ yours: ukyo, offered: false });
+  expect(choiceOfArea(osaka, ukyo, filled)).toMatchObject({ yours: osaka, offered: false });
 });
 
 test("clearing the name of a chosen place lets go of the place", () => {

@@ -35,6 +35,7 @@ export function DetailWindow({
   error,
   errorId,
   action = "Done",
+  leading,
   done,
   close,
   children,
@@ -44,6 +45,7 @@ export function DetailWindow({
   error?: ReactNode;
   errorId?: string;
   action?: string | null;
+  leading?: ReactNode;
   done: (form: HTMLFormElement, leaving: boolean) => void | Promise<void>;
   close: () => void;
   children: ReactNode;
@@ -91,6 +93,7 @@ export function DetailWindow({
       )}
       {action && (
         <footer>
+          {leading}
           <button className="primary">{action}</button>
         </footer>
       )}

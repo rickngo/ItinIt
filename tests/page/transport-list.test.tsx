@@ -69,8 +69,7 @@ async function route(from: string, to: string, departure?: string, arrival?: str
   if (!departure) return;
   await change("Day and time", { Depart: departure, ...(arrival && { Arrive: arrival }) });
 }
-const openPart = async (name: RegExp) =>
-  user.click(await button(name, await within(await panel()).findByRole("list", { name: "Legs" })));
+const legs = async () => within(await panel()).findByRole("list", { name: "Legs" });
 test("a walk takes a duration instead of an arrival, and a new mode can be made", async () => {
   await start();
   await add();
@@ -165,9 +164,10 @@ test("a connection waiting for its time is found in the Library, and keeps its l
   const row = () => transport(/Tokyo → Hakone/);
   await says(row, /Times pending/);
   await user.click(await row());
-  await openPart(/Odawara → Hakone.*Times pending/);
-  await change("Day and time", { Depart: "10:00", Arrive: "10:30" });
-  await noWindow();
+  await click(/Odawara → Hakone.*Times pending/, await legs());
+  await fill("Depart", "10:00", await panel());
+  await fill("Arrive", "10:30", await panel());
+  await user.click((await panel()).querySelector("h2")!);
   const saved = await read();
   expect(saved.transport.map((j) => j.id)).toEqual([plan.transport[0].id]);
   expect(timedLegs(saved).map((l) => l.id)).toEqual([idFor("first"), idFor("second")]);

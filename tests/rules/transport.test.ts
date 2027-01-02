@@ -17,6 +17,7 @@ import { coverage } from "../../lib/stays";
 import { blankLeg, type Clock, type LegDraft } from "../../components/transport/transportDraft";
 import { inspectLegs } from "../../components/transport/inspectLegs";
 import { sampleTrip } from "../../lib/sampleTrip";
+import { sleepingApart } from "../trips";
 import { idFor, me, traveler } from "../ids";
 
 const date = "2027-04-05";
@@ -202,4 +203,26 @@ test("editing one leg leaves the others, their confirmations and passengers alon
     notes: "Quiet car",
     booking: { reference: "SEAT-9" },
   });
+});
+
+test("edited transport keeps its place among the rest", () => {
+  const trip = sleepingApart();
+  const [first] = trip.transport;
+  const [leg] = first.legs;
+  if (!leg.time) throw Error();
+  const day = "2027-04-06";
+  const plan = {
+    ...leg,
+    time: leg.time,
+    mode: { name: "Train", type: "Train" },
+    date: day,
+    arrivalDate: day,
+    departureZone: trip.timeZone,
+    arrivalZone: trip.timeZone,
+    booked: false,
+    notes: "Window seat",
+  };
+  const next = saveTransport(trip, first, [plan]);
+  expect(next.transport.map(({ id }) => id)).toEqual(trip.transport.map(({ id }) => id));
+  expect(next.transport[0].legs[0].notes).toBe("Window seat");
 });

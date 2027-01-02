@@ -4,12 +4,13 @@ This page covers setup and database rules. [How sign-in and sharing work](sharin
 
 Planning needs this setup, because trips live only in the cloud. Use a Supabase project and credentials for a Google OAuth web client.
 
-1. Apply every SQL file in `supabase/migrations` to the selected project, in filename order, before using this client. The [list below](#migrations) says what each one does.
-2. In Supabase Authentication, enable Google. Register the provider callback URL displayed by Supabase as an authorized redirect URI in the Google client. Enter the Google client ID and secret in Supabase. [Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
-3. Under Supabase Authentication URL Configuration, set the deployed site origin and allow the development URL used for sign-in, such as `http://localhost:3000/`.
-4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the project's ignored `.env.local`. See [.env.example](../.env.example). Restart the development server or rebuild the deployment.
-5. Sign in with Google and create a trip. The owner can copy an invite link for friends. Joining opens the shared trip.
-6. A read-only link shows scheduled plans and excludes private booking details, candidate lists and library-only activities. Resetting the link replaces it. Turning it off takes effect on future reads.
+1. In Supabase, turn on `pg_cron` under Database, Extensions. It deletes old map positions every day.
+2. Apply every SQL file in `supabase/migrations` to the selected project, in filename order, before using this client. The [list below](#migrations) says what each one does.
+3. In Supabase Authentication, enable Google. Register the provider callback URL displayed by Supabase as an authorized redirect URI in the Google client. Enter the Google client ID and secret in Supabase. [Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+4. Under Supabase Authentication URL Configuration, set the deployed site origin and allow the development URL used for sign-in, such as `http://localhost:3000/`.
+5. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the project's ignored `.env.local`. See [.env.example](../.env.example). Restart the development server or rebuild the deployment.
+6. Sign in with Google and create a trip. The owner can copy an invite link for friends. Joining opens the shared trip.
+7. A read-only link shows scheduled plans and excludes private booking details, candidate lists and library-only activities. Resetting the link replaces it. Turning it off takes effect on future reads.
 
 ## Migrations
 
@@ -65,6 +66,11 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 48 | `202701020002_spots` | Keeps the pin or area that people set for an activity, and lets looked-up positions be areas. Apply it right before the app that uses it |
 | 49 | `202701020003_count_searches` | Counts searches at Google apart from place lookups. Apply it before the app that uses it |
 | 50 | `202701020004_limit_requests_by_month` | Stops requests to Google at 7,000 a month, raises the daily limits, and keeps the count when an account is deleted |
+| 51 | `202701020005_flights_apart_on_view_links` | Says on the view link which transport belongs to which separate plan. The app works before and after it |
+| 52 | `202701020006_map_for_members` | Counts requests to Google only for people on the trip, and deletes old positions in a daily job. Turn on `pg_cron` first, and apply it right before the app that uses it |
+| 53 | `202701020007_clear_answers` | Lets a trip whose answer got lost be created again, and keeps error 42501 for missing access |
+| 54 | `202701020008_same_rules` | Refuses what the app refuses too: two bookings of one activity, check-in hours on other activities, and visits to places to stay |
+| 55 | `202701020009_everyone_by_name` | Makes stays and Anytime items that name every traveler for everyone |
 
 A migration that adds a rule converts the trips already saved and runs `check_trip` on each of them. A trip that fails then cancels the whole migration.
 

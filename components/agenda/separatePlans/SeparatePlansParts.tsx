@@ -1,20 +1,13 @@
 "use client";
 
 import { X } from "lucide-react";
-import {
-  clockFields,
-  formatDate,
-  formatTime,
-  localEndpoint,
-  type Path,
-  travelerNames,
-  rangeLabel,
-} from "@/lib/model";
+import { formatDate, formatTime, type Path, travelerNames, rangeLabel } from "@/lib/model";
 import { Avatar } from "../../ui/marks/Avatar";
 import { SeparatePlansIcon } from "../../ui/marks/toolIcons";
 import type { SeparatePlansSpan } from "../agendaLayout";
 import { PeopleMarks } from "../../travelers/PeopleMarks";
 import type { AgendaState } from "../useAgenda";
+import { sure } from "@/lib/sure";
 
 export function planNames({ labels, selfId, trip }: AgendaState, path: Path) {
   return travelerNames(trip, path.travelerIds, selfId, labels) || path.name;
@@ -29,10 +22,11 @@ export function shownHours(
 }
 
 export function periodLabel(agenda: AgendaState, span: SeparatePlansSpan) {
-  const { separatePlans, last } = span;
+  const { ends, last } = span;
   const { start, end } = shownHours(agenda, span);
   if (last) return rangeLabel(start, end);
-  return `until ${formatDate(localEndpoint(separatePlans.time.end).date)} · ${formatTime(clockFields(separatePlans.time).endTime)}`;
+  const [date, time] = ends.split("T");
+  return `until ${formatDate(sure(date))} · ${formatTime(sure(time))}`;
 }
 
 export function SeparatePlansPeople({

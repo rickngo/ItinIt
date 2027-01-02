@@ -1,5 +1,5 @@
 import { defaultGuests } from "@/lib/stays";
-import { type TravelerId, newRow, sameName, type Trip } from "@/lib/model";
+import { type TravelerId, newRow, sameName, someOf, type Trip } from "@/lib/model";
 import { saveTransport, saveStay } from "@/lib/planning";
 import { suggestedStay } from "@/lib/suggestedType";
 import { inspectLegs } from "../../transport/inspectLegs";
@@ -34,7 +34,7 @@ function addStay(trip: Trip, stay: StayFields, person: TravelerId) {
       ...newRow(trip),
       options: [{ activityId, deadline }],
       primaryActivityId: activityId,
-      travelerIds: guests && guests.length < trip.travelers.length ? guests : undefined,
+      travelerIds: someOf(trip, guests),
       checkIn,
       checkOut,
       bookings: [{ activityId, reference: reference.trim() || undefined }],

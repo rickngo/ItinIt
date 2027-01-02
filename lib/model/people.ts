@@ -50,6 +50,9 @@ export function visitPath(trip: Trip, { pathId }: Pick<TimedVisit, "pathId">) {
 
 const everyone = (trip: Trip) => trip.travelers.map((t) => t.id);
 
+export const someOf = (trip: Trip, ids: TravelerId[] = []) =>
+  ids.length && ids.length < trip.travelers.length ? ids : undefined;
+
 export const guests = (trip: Trip, stay: Stay) => stay.travelerIds ?? everyone(trip);
 
 export const ideaPeople = ({ placement }: DayIdea) =>

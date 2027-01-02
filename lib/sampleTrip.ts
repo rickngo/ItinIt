@@ -261,7 +261,15 @@ function withCompany(trip: Trip, you: string) {
   return { trip: next, self: self.id };
 }
 
+const anyId = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+
 export function newSampleTrip(you: string) {
-  const copy = decodeTrip(JSON.parse(JSON.stringify(sampleTrip).replaceAll(sampleTrip.id, newId())));
+  const ids = new Map<string, string>();
+  const fresh = (id: string) => {
+    const known = ids.get(id) ?? newId();
+    ids.set(id, known);
+    return known;
+  };
+  const copy = decodeTrip(JSON.parse(JSON.stringify(sampleTrip).replace(anyId, fresh)));
   return withCompany(copy, you);
 }
