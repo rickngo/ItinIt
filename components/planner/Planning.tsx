@@ -2,6 +2,9 @@
 
 import { type ReactNode, useMemo } from "react";
 import { AddingTo } from "../adding/adding";
+import { feedbackSent } from "../feedback/feedbackDraft";
+import { FeedbackNow } from "../feedback/feedbackNow";
+import { LitFeedback } from "../feedback/LitFeedback";
 import { NextUp } from "../phone/NextUp";
 import { PhoneHeader } from "../phone/PhoneHeader";
 import { ItineraryNames } from "../travelers/ItineraryNames";
@@ -28,20 +31,33 @@ import { type Planner, type PlannerProps, usePlanner } from "./usePlanner";
 function Contexts({
   app,
   view,
+  page,
+  dialogs,
+  notices,
   work,
   adding,
   children,
-}: Pick<Planner, "app" | "view" | "work" | "adding"> & { children: ReactNode }) {
+}: Pick<Planner, "app" | "view" | "page" | "dialogs" | "notices" | "work" | "adding"> & {
+  children: ReactNode;
+}) {
   const { on } = app.store.photos;
   const { id } = view.trip;
   const photos = useMemo(() => on(id), [on, id]);
+  const { show } = dialogs.feedback;
+  const sent = notices.result === feedbackSent;
+  const feedback = useMemo(
+    () => ({ open: () => show(true), sent, phone: page.compact }),
+    [show, sent, page.compact],
+  );
   return (
     <ItineraryNames.Provider value={view.labels}>
       <TripPalette.Provider value={view.colors}>
         <TravelerPhotos.Provider value={photos}>
           <Typing.Provider value={work.setTyping}>
             <MapLookNow.Provider value={app.appearance.dark ? "dark" : "light"}>
-              <AddingTo.Provider value={adding.adding}>{children}</AddingTo.Provider>
+              <AddingTo.Provider value={adding.adding}>
+                <FeedbackNow.Provider value={feedback}>{children}</FeedbackNow.Provider>
+              </AddingTo.Provider>
             </MapLookNow.Provider>
           </Typing.Provider>
         </TravelerPhotos.Provider>
@@ -96,7 +112,10 @@ function Stage({ planner }: { planner: Planner }) {
         interest={interest}
       />
       {page.compact && panels.sideOpen && (
-        <div className="panel-scrim" aria-hidden="true" onClick={panels.close} />
+        <>
+          <div className="panel-scrim" aria-hidden="true" onClick={panels.close} />
+          <LitFeedback covers="the phone’s header" />
+        </>
       )}
       <SidePanels
         view={view}
@@ -126,6 +145,7 @@ function TopBar({ planner }: { planner: Planner }) {
       agenda={agenda}
       group={group}
       openers={openers}
+      dialogs={dialogs}
       saving={saving}
       drafts={drafts}
       status={status}
@@ -150,7 +170,12 @@ function TopBar({ planner }: { planner: Planner }) {
 function Dialogs({ planner }: { planner: Planner }) {
   const { app, view, page, group, panels, dialogs, saves, saving, travelers, notices, palette } = planner;
   return (
-    <DialogPart close={() => dialogs.open(null)}>
+    <DialogPart
+      close={() => {
+        dialogs.open(null);
+        dialogs.feedback.show(false);
+      }}
+    >
       <PlannerDialogs
         app={app}
         view={view}
@@ -260,7 +285,15 @@ export function Planning(props: PlannerProps) {
       </>
     );
   return (
-    <Contexts app={app} view={view} work={work} adding={adding}>
+    <Contexts
+      app={app}
+      view={view}
+      page={page}
+      dialogs={dialogs}
+      notices={notices}
+      work={work}
+      adding={adding}
+    >
       <Workspace planner={planner} />
     </Contexts>
   );

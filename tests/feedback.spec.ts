@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { open, test } from "./app";
 
 test.use({ reducedMotion: "reduce" });
@@ -151,4 +151,90 @@ test("what is open stays open behind the form and is in its picture", async ({ p
   const shown = await windows["Add transport"].boundingBox();
   const picture = await page.screenshot({ animations: "disabled", clip: shown! });
   expect(await difference(page, picture, sent[0]!.p_screenshot!, shown!)).toBeLessThan(0.05);
+});
+
+const lit = (page: Page) => page.locator(".lit-feedback:popover-open").last();
+
+async function reportFrom(page: Page, window: Locator, field: Locator) {
+  const sent = outgoing(page);
+  await field.fill("Kyoto typed");
+  const place = await window.boundingBox();
+  await lit(page).click();
+  await expect(form(page).getByLabel(words)).toBeFocused();
+  await expect(lit(page)).toHaveAccessibleName("Send feedback");
+  expect(await window.boundingBox()).toEqual(place);
+  await form(page).getByLabel(words).fill("This looks off");
+  await button(page, "Add screenshot of this page").click();
+  await expect(button(page, "Remove screenshot")).toBeVisible();
+  await button(page, "Send").click();
+  await expect(form(page)).toHaveCount(0);
+  await expect(page.locator(".lit-feedback + [role=status]").last()).toHaveText("Feedback sent");
+  await expect(field).toHaveValue("Kyoto typed");
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  const picture = await page.screenshot({ animations: "disabled", clip: place! });
+  expect(await difference(page, picture, sent[0]!.p_screenshot!, place!)).toBeLessThan(0.05);
+}
+
+test("feedback can be sent from an open dialog, which stays as it was", async ({ page }) => {
+  await open(page);
+  const usual = await button(page, "Send feedback").boundingBox();
+  await button(page, "Edit trip").click();
+  const dialog = page.getByRole("dialog", { name: "Edit trip" });
+  await expect(lit(page)).toBeVisible();
+  expect(await lit(page).boundingBox()).toEqual(usual);
+  await reportFrom(page, dialog, dialog.getByLabel("Trip name"));
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(lit(page)).toHaveCount(0);
+});
+
+test("in a narrow window the feedback icon and the dialog never cover each other", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 560 });
+  await open(page);
+  await button(page, "Profile").click();
+  const dialog = (await page.getByRole("dialog", { name: "Profile" }).boundingBox())!;
+  const icon = (await lit(page).boundingBox())!;
+  expect(icon.y + icon.height).toBeLessThanOrEqual(dialog.y);
+  await expect(button(page, "Delete account")).toBeInViewport({ ratio: 1 });
+});
+
+test.describe("from a sheet on a phone", () => {
+  test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+
+  test("feedback takes the place of More and the sheet stays as it was", async ({ page }) => {
+    await open(page);
+    const usual = await button(page, "More").boundingBox();
+    await button(page, "More").click();
+    await button(page, "Edit trip").click();
+    const dialog = page.getByRole("dialog", { name: "Edit trip" });
+    expect(await lit(page).boundingBox()).toEqual(usual);
+    await reportFrom(page, dialog, dialog.getByLabel("Trip name"));
+  });
+
+  test("a window for adding stays open behind the form", async ({ page }) => {
+    await open(page);
+    await button(page, /^Add an activity on/)
+      .first()
+      .click();
+    await button(page, "New activity").first().click();
+    const window = page.locator(".add-window");
+    await reportFrom(page, window, window.getByRole("combobox", { name: "Name" }));
+  });
+
+  test("a panel stays open behind the form, and Escape closes one at a time", async ({ page }) => {
+    await open(page);
+    await button(page, /^Kiyomizu-dera/)
+      .first()
+      .click();
+    const panel = page.locator(".activity-panel");
+    await expect(panel).toBeVisible();
+    await lit(page).click();
+    await expect(form(page).getByLabel(words)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(form(page)).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+  });
 });

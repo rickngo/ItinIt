@@ -22,9 +22,12 @@ export function PhoneMenu({
   agenda,
   group,
   openers,
+  dialogs: { feedback },
   saving,
   recovery,
-}: Pick<Planner, "view" | "page" | "agenda" | "group" | "openers" | "saving"> & { recovery: RecoveryState }) {
+}: Pick<Planner, "view" | "page" | "agenda" | "group" | "openers" | "dialogs" | "saving"> & {
+  recovery: RecoveryState;
+}) {
   const { cloudTrip, colors, trip } = view;
   const { tab } = page;
   const { addTransport, show } = openers;
@@ -33,7 +36,7 @@ export function PhoneMenu({
   const icon = { size: 16, "aria-hidden": true } as const;
   return (
     <>
-      <ViewMenu label="More" icon={<Ellipsis size={18} />} className="tool" menuClass="phone-menu">
+      <ViewMenu label="More" icon={<Ellipsis size={18} />} className="tool phone-more" menuClass="phone-menu">
         <div className="pill-choices">
           <RecoveryButtons recovery={recovery} words />
           <hr />
@@ -87,7 +90,7 @@ export function PhoneMenu({
           <MenuChoice mark={<Palette {...icon} />} choose={() => show({ kind: "legend" })}>
             Legend
           </MenuChoice>
-          <MenuChoice mark={<MessageSquareWarning {...icon} />} choose={() => show({ kind: "feedback" })}>
+          <MenuChoice mark={<MessageSquareWarning {...icon} />} choose={() => feedback.show(true)}>
             Send feedback
           </MenuChoice>
           <MenuChoice mark={<UserRound {...icon} />} choose={() => show({ kind: "account" })}>
