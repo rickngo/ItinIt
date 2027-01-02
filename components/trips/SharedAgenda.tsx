@@ -1,22 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { asId, type SharedPlan, type TravelClock, type Trip } from "@/lib/model";
+import { type ReactNode, useMemo, useState } from "react";
+import { asId, decodeSharedTrip } from "@/lib/model";
 import Agenda from "../agenda/Agenda";
 import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
 import { designColors } from "../ui/marks/CategoryColors";
 import { usePhone } from "../ui/hooks/useMedia";
 import { ReadOnlyTrip } from "./ReadOnlyTrip";
 
-export default function SharedAgenda({
-  trip,
-  plans,
-  clock,
-}: {
-  trip: Trip;
-  plans: SharedPlan[];
-  clock: TravelClock;
-}) {
+export default function SharedAgenda({ itinerary, notice }: { itinerary: unknown; notice?: ReactNode }) {
+  const { trip, plans, clock } = useMemo(() => decodeSharedTrip(itinerary), [itinerary]);
   const [selection, select] = useState<Record<string, number>>({});
   const hidden = new Set<string>();
   const separatePlans = plans.map(({ time, groups }, i) => {
@@ -50,6 +43,7 @@ export default function SharedAgenda({
           </a>
         </>
       }
+      notice={notice}
     >
       <Agenda
         readOnly

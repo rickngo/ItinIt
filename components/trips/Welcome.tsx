@@ -31,15 +31,21 @@ export function MissingTrip({
   store: TripsStore;
   leave: () => void;
 }) {
-  const { incoming, apply } = store;
-  useWhenReady(incoming, apply);
+  const { incoming, apply, forgetLost } = store;
+  useWhenReady(incoming, (rows) => apply(rows));
   return (
     <Welcome>
       <h1>You can’t open this trip</h1>
       <p>
         It was deleted or isn’t shared with <strong>{account.email}</strong>.
       </p>
-      <button className="primary" onClick={leave}>
+      <button
+        className="primary"
+        onClick={() => {
+          forgetLost();
+          leave();
+        }}
+      >
         Open my trips
       </button>
       <OtherAccount />

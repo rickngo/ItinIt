@@ -1,5 +1,6 @@
 import type { Panels } from "./panels/usePanels";
 import { useRecovery } from "./saving/Recovery";
+import { usePanelFollowsTrip } from "./panels/usePanelFollowsTrip";
 import { useIncomingTrips } from "./saving/useIncomingTrips";
 import type { Saving } from "./saving/useSaving";
 import { useWork } from "./saving/useWork";
@@ -38,22 +39,22 @@ function useIncoming(
   { openers }: Panels,
   { inUse, unsaved }: Work,
 ) {
-  return useIncomingTrips({
+  const incoming = useIncomingTrips({
     store,
     account,
     cloud,
     cloudTrip,
     trip,
-    busy: saving.busy,
     inUse,
     unsaved,
     panels,
     edits,
     open: dialogs.open,
     openTrip: (id) => page.setActive(id, true),
-    reopen: openers.reopen,
     setResult: notices.setResult,
   });
+  usePanelFollowsTrip({ trip, busy: saving.busy, panels, reopen: openers.reopen });
+  return incoming;
 }
 
 function useUndoing(

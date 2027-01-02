@@ -1,5 +1,6 @@
 "use client";
 
+import { askedViewLink } from "@/lib/address";
 import { Invited } from "../trips/Invited";
 import { SignIn } from "../trips/SignIn";
 import { useTrips } from "../trips/useTrips";
@@ -7,7 +8,7 @@ import { Opening, Unavailable } from "../trips/WelcomePage";
 import { useOnDevice } from "../ui/hooks/useOnDevice";
 import { useAppearance } from "./layout/Appearance";
 import { OpenTrip, WithoutTrips } from "./OpenTrip";
-import { OfflineTrip } from "./parts";
+import { OfflineTrip, OfflineViewLink } from "./parts";
 
 function Trips() {
   const store = useTrips();
@@ -30,5 +31,6 @@ function Trips() {
 }
 
 export function SignedInPlanner() {
-  return useOnDevice() ? <Trips /> : <Opening />;
+  if (!useOnDevice()) return <Opening />;
+  return askedViewLink() ? <OfflineViewLink /> : <Trips />;
 }

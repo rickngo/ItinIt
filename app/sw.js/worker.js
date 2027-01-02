@@ -32,7 +32,8 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
-  if (request.mode === "navigate" && /^\/(trips\/|$)/.test(url.pathname)) event.respondWith(page(request));
+  if (request.mode === "navigate" && /^\/(trips\/|share\/|$)/.test(url.pathname))
+    event.respondWith(page(request));
   else if (url.pathname.startsWith("/_next/static/"))
     event.respondWith(caches.match(request, { ignoreSearch: true }).then((kept) => kept ?? fetch(request)));
 });

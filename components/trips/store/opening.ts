@@ -1,5 +1,6 @@
 import { openAccount } from "@/lib/cloud";
 import { eraseOffline, readOffline } from "@/lib/offline";
+import { eraseViewCopy } from "@/lib/viewCopy";
 import { createPause } from "../../ui/timers";
 import { message } from "../../ui/message";
 import type { TripsStateHolder } from "./tripsState";
@@ -23,8 +24,11 @@ export function createOpening({ set }: TripsStateHolder) {
       const { account, trips, closed } = await openAccount();
       if (late()) return;
       settled++;
-      if (!trips.length && !closed.length) eraseOffline();
-      set({ account, trips, closed, loadedAt: Date.now(), error: "", offline: null });
+      const kept = copy?.cloudTrip.trip;
+      const gone = kept && ![...trips.map((c) => c.trip), ...closed].some((t) => t.id === kept.id);
+      if (gone) eraseOffline();
+      const lost = gone && copy.account.id === account?.id ? kept.title : undefined;
+      set({ account, trips, closed, lost, loadedAt: Date.now(), error: "", offline: null });
     } catch (e) {
       if (late()) return;
       set(copy ? { offline: copy } : { error: message(e, "Your trips could not be loaded.") });
@@ -38,6 +42,7 @@ export function createOpening({ set }: TripsStateHolder) {
     signedOut: () => {
       settled++;
       eraseOffline();
+      eraseViewCopy();
       set({ offline: null, account: null, trips: [] });
     },
   };

@@ -1,37 +1,20 @@
 import { z } from "zod";
 import { idKinds } from "./model";
 import { decodeCloudTrip, type Account, type CloudTrip } from "./cloud";
-import { eraseStored, keepStored, readStored } from "./storage";
+import { deviceCopy, type DeviceCopy } from "./deviceCopy";
 
-const key = "itinit.offline.v1";
 const stored = z.object({
   account: z.object({ id: idKinds.account, email: z.string() }),
   savedAt: z.string(),
-  cloudTrip: z.unknown(),
+  cloudTrip: z.unknown().transform(decodeCloudTrip),
 });
-export type OfflineCopy = {
-  account: Pick<Account, "id" | "email">;
-  savedAt: string;
-  cloudTrip: CloudTrip;
-};
+type Kept = { account: Pick<Account, "id" | "email">; cloudTrip: CloudTrip };
+export type OfflineCopy = DeviceCopy<Kept>;
+
+const copy = deviceCopy<Kept>("itinit.offline.v1", (value) => stored.parse(value));
 
 export function keepOffline({ id, email }: Account, cloudTrip: CloudTrip) {
-  if (cloudTrip.trouble) return;
-  const copy = JSON.stringify({
-    account: { id, email },
-    savedAt: new Date().toISOString(),
-    cloudTrip,
-  });
-  if (!keepStored(key, copy)) eraseOffline();
+  if (!cloudTrip.trouble) copy.keep({ account: { id, email }, cloudTrip });
 }
 
-export const eraseOffline = () => void eraseStored(key);
-
-export function readOffline(): OfflineCopy | null {
-  try {
-    const copy = stored.parse(JSON.parse(readStored(key) ?? "null"));
-    return { ...copy, cloudTrip: decodeCloudTrip(copy.cloudTrip) };
-  } catch {
-    return null;
-  }
-}
+export const { erase: eraseOffline, read: readOffline } = copy;

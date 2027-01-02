@@ -6,7 +6,7 @@ import { usePage } from "./usePage";
 
 export function useScreen({ store, account }: PlannerProps, opened: OpenTrip) {
   const { place, cloudTrip, trip, historyKey, names } = opened;
-  const notices = useNotices(store.closed);
+  const notices = useNotices(store);
   const { dialogs, deferral, leave } = useDialogs(cloudTrip, historyKey, store);
   const panels = useVisitPanels(trip.id);
   const { page, agenda, group } = usePage({

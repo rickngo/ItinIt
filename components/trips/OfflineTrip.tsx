@@ -1,23 +1,43 @@
+import { useState } from "react";
 import type { Design } from "@/lib/accountSettings";
-import { formatDate, formatTime, localEndpoint } from "@/lib/model";
+import { askedPlace, setAddress } from "@/lib/address";
 import type { OfflineCopy } from "@/lib/offline";
+import { OfflineNotice } from "./OfflineNotice";
 import { TripToRead } from "./TripToRead";
+import { Welcome } from "./WelcomePage";
+
+function OtherTripOffline({ title, open }: { title: string; open: () => void }) {
+  return (
+    <Welcome>
+      <h1>You can’t open this trip offline</h1>
+      <p>Only the last trip you opened is kept on this device.</p>
+      <button className="primary" onClick={open}>
+        Open {title}
+      </button>
+    </Welcome>
+  );
+}
 
 export function OfflineTrip({ copy, design }: { copy: OfflineCopy; design: Design }) {
-  const saved = localEndpoint({
-    instant: copy.savedAt,
-    zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-  });
+  const { account, cloudTrip, savedAt } = copy;
+  const { id, title } = cloudTrip.trip;
+  const [asked, ask] = useState(() => askedPlace()?.trip ?? id);
+  if (asked !== id)
+    return (
+      <OtherTripOffline
+        title={title}
+        open={() => {
+          setAddress({ trip: id, section: "agenda" }, true);
+          ask(id);
+        }}
+      />
+    );
   return (
     <TripToRead
-      account={copy.account.id}
-      cloudTrip={copy.cloudTrip}
+      account={account.id}
+      cloudTrip={cloudTrip}
       design={design}
-      notice={
-        <>
-          <strong>Offline</strong> Read-only copy from {formatDate(saved.date)}, {formatTime(saved.time)}.
-        </>
-      }
+      notice={<OfflineNotice savedAt={savedAt} />}
     />
   );
 }

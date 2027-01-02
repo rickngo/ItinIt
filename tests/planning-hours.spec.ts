@@ -235,3 +235,14 @@ test("at default planning hours, a date-line flight past midnight keeps every da
   await expect(mar3.locator(".ag-event", { hasText: "Departs YVR" })).toBeVisible();
   await expect(mar4.locator(".ag-event", { hasText: "Departs YVR" })).toHaveCount(0);
 });
+
+test("in Fit day, a short gap at the end of a day adds nothing to scroll", async ({ page }) => {
+  await open(page, plan(sampleTrip, "Late show", "2027-04-06", "21:00", { endTime: "23:50" }));
+  await openSettings(page);
+  await page.getByLabel("Grid zoom").selectOption("Fit day");
+  await page.keyboard.press("Escape");
+  await expect(day(page, "2027-04-06").locator('.ag-gap[data-last="true"]')).toHaveCount(1);
+  await expect
+    .poll(() => grid(page).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+    .toBeLessThanOrEqual(1);
+});

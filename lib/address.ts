@@ -27,6 +27,8 @@ export const askedInvite = () => inviteAt(window.location.pathname);
 
 const inviteAt = (path: string) => /^\/invite\/([a-f0-9]{64})\/?$/.exec(path)?.[1];
 
+export const askedViewLink = () => /^\/share\/([a-f0-9]{64})\/?$/.exec(window.location.pathname)?.[1];
+
 export const leaveAddress = () => window.history.replaceState(null, "", "/");
 
 export function setAddress(place: Place, replace = false) {

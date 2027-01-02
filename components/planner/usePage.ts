@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { TripSection } from "@/lib/address";
 import type { Account, CloudTrip } from "@/lib/cloud";
 import { type TripId, type TravelerId, type AgendaItem, dayOf, duringTrip, type Trip } from "@/lib/model";
+import { goneMessage } from "../trips/goneMessage";
 import { useAgendaSettings } from "../agenda/controls/AgendaSettings";
 import { useSelection } from "../selection/selection";
 import { useDayMap } from "../map/useDayMap";
@@ -14,7 +15,6 @@ import type { useTripView } from "./useTripView";
 import { firstOf } from "@/lib/sure";
 
 export type PlannerTab = TripSection;
-export const goneMessage = "That trip was deleted or is no longer shared with you";
 
 export function usePage({
   place: { section: tab, go },
@@ -98,7 +98,7 @@ export function usePage({
   function visitTrip(id: TripId, found: "opened" | "closed" | "gone", section?: PlannerTab) {
     if (found === "opened") setActive(id, false, section);
     else if (found === "closed") showClosed(id);
-    else setResult(goneMessage);
+    else setResult(goneMessage());
   }
   function navigate(next: PlannerTab) {
     if (next === tab) return;

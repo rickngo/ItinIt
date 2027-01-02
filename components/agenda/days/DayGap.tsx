@@ -156,6 +156,7 @@ export function DayGap({
         data-minute={start}
         data-short={short}
         data-open={open}
+        data-last={!after}
         data-drop={list && dropTarget?.day === day && dropTarget.minute === start}
         data-tools={before && after && onTransport ? 2 : 1}
         onContextMenu={(event) =>
