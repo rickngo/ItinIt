@@ -120,6 +120,7 @@ export {
   timeOverlaps,
   fitsSeparatePlans,
   staysInSeparatePlans,
+  crossesZones,
 } from "./time";
 export {
   applyTravelClock,
@@ -135,6 +136,7 @@ export {
 } from "./clock";
 export { type CalendarDay, calendarDays, dateOf, dayAt, dayIn, duringTrip, zoneOf, zoneToKeep } from "./days";
 export {
+  hasSeat,
   transportFor,
   modeOf,
   pendingArrival,

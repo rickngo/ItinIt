@@ -3,7 +3,7 @@ import { sure } from "@/lib/sure";
 import type { AgendaPlan } from "../useAgendaPlan";
 import { separatePlansCard } from "./cardCopy";
 import type { Grab } from "./followCard";
-import { isSeparatePlans } from "./landing";
+import { isSeparatePlans, staysPut } from "./landing";
 
 export function grabCard(
   { guests, items, trip }: AgendaPlan,
@@ -20,7 +20,7 @@ export function grabCard(
   if (!card) return;
   if (["middle", "last"].includes(card.dataset.legSegment ?? "")) return;
   const plan = [...items, ...trip.separatePlans].find((row) => row.id === card.dataset.agItem);
-  if (!saved && (!plan || guests.has(plan.id))) return;
+  if (!saved && (!plan || guests.has(plan.id) || staysPut(plan))) return;
   const id = asId(saved ? sure(saved.dataset.liftId) : sure(plan).id);
   const kind = saved ? (saved.dataset.lift as "activity" | "transport") : "plan";
   const stay =

@@ -4,6 +4,7 @@ import {
   elapsedTime,
   endpointLabel,
   groupAt,
+  hasSeat,
   instantOf,
   isCalendarDate,
   leavesDuring,
@@ -12,11 +13,12 @@ import {
   type TimeRange,
   type Trip,
 } from "@/lib/model";
-import type { LegPlan } from "@/lib/planning";
+import { type LegPlan, withOwnTravelers } from "@/lib/planning";
+import { sure } from "@/lib/sure";
 import { isTimeZone } from "@/lib/timeZones";
 import { message } from "../ui/message";
 import { readTicket } from "../visits/ticket";
-import { airportCode, hasSeat, type LegDraft } from "./transportDraft";
+import { airportCode, type LegDraft } from "./transportDraft";
 
 export type LegField =
   | "from"
@@ -107,7 +109,7 @@ function checkPlaces({ from, mode, to }: LegDraft) {
 export function inspectLegs(trip: Trip, legs: LegDraft[], person?: TravelerId) {
   let previous: TimeRange | undefined;
   let earliest = -Infinity;
-  return legs.map((l, index) => {
+  const checks = legs.map((l, index) => {
     let time: TimeRange | undefined;
     let error = "";
     let field: LegField | undefined;
@@ -138,6 +140,12 @@ export function inspectLegs(trip: Trip, legs: LegDraft[], person?: TravelerId) {
     previous = time;
     return { time, plan: legPlan(trip, l, days, time, person), error, field, connection, index };
   });
+  if (checks.some(({ error }) => error)) return checks;
+  const plans = withOwnTravelers(
+    trip,
+    checks.map(({ plan }) => plan),
+  );
+  return checks.map((check, i) => ({ ...check, plan: sure(plans[i]) }));
 }
 
 function legPlan(
@@ -153,6 +161,7 @@ function legPlan(
       l.passengers === undefined
         ? time && groupAt(trip, person, time.start.instant)
         : (l.passengers ?? undefined),
+    addedFor: l.passengers === undefined ? person : undefined,
     id: l.id,
     mode: l.mode,
     booked: l.booked,

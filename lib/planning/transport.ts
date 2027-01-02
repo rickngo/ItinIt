@@ -20,6 +20,7 @@ import {
 } from "../model";
 import { finishTravelEdit } from "./clocks";
 import { clean } from "./records";
+import { followTransport, separateOwn } from "./separateTransport";
 
 export function saveMode(trip: Trip, mode: SavedMode) {
   const t = structuredClone(trip);
@@ -43,6 +44,7 @@ export function deleteMode(trip: Trip, id: ModeId) {
 }
 
 export type LegPlan = {
+  addedFor?: TravelerId;
   travelerIds?: TravelerId[];
   id: LegId;
   mode: Mode;
@@ -103,6 +105,18 @@ function legOf(plan: LegPlan, previous?: Leg): Leg {
   };
 }
 
+const addedFor = (plans: LegPlan[]) => plans.find((plan) => plan.addedFor)?.addedFor;
+
+export function withOwnTravelers(trip: Trip, plans: LegPlan[]): LegPlan[] {
+  const person = addedFor(plans);
+  if (!person) return plans;
+  const t = structuredClone(trip);
+  const transport = { ...newRow(t), legs: plans.map((plan) => legOf(plan)) };
+  t.transport.push(transport);
+  separateOwn(t, transport, person);
+  return plans.map((plan, i) => ({ ...plan, travelerIds: transport.legs[i]?.travelerIds }));
+}
+
 export function saveTransport(trip: Trip, original: Transport | undefined, plans: LegPlan[]) {
   const t = structuredClone(trip);
   const old = byId(structuredClone(original?.legs ?? []));
@@ -114,9 +128,13 @@ export function saveTransport(trip: Trip, original: Transport | undefined, plans
   }
   if (legs.length) {
     const row = trip.transport.find((j) => j.id === original?.id) ?? newRow(t);
-    t.transport.push({ ...row, legs });
+    const transport = { ...row, legs };
+    t.transport.push(transport);
+    const person = original ? undefined : addedFor(plans);
+    if (person) separateOwn(t, transport, person);
   }
   finishTravelEdit(trip, t);
-  validateTrip(t);
-  return t;
+  const next = followTransport(trip, t);
+  validateTrip(next);
+  return next;
 }

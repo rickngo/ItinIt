@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import type { LegId, Mode, SavedMode } from "@/lib/model";
+import { hasSeat, type LegId, type Mode, type SavedMode } from "@/lib/model";
 import { isWebsite } from "@/lib/website";
 import { BookingWarning } from "../ui/marks/BookingWarning";
 import { EditWindow } from "../ui/windows/EditWindow";
 import { PeopleField } from "../ui/fields/PeopleField";
 import { changeMode } from "./changeMode";
 import type { LegField } from "./inspectLegs";
-import { hasSeat, type LegDraft, modeChoices, modeKey, nextLeg, train } from "./transportDraft";
+import { type LegDraft, modeChoices, modeKey, nextLeg, train } from "./transportDraft";
 import { RouteFields, TimeFields } from "./LegFields";
 import ModeDialog from "./ModeDialog";
 import { nightChanges } from "./nightChanges";

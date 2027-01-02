@@ -8,6 +8,8 @@ import {
   type Path,
   pathFor,
   type SeparatePlans,
+  parentOf,
+  timedLegs,
   timeOverlaps,
   type TravelClock,
   type Trip,
@@ -26,8 +28,10 @@ export type OpenSeparatePlans = {
 export const showsOpen = (opened: OpenSeparatePlans | undefined, span: SeparatePlansSpan) =>
   opened?.id === span.separatePlans.id && opened.day === span.day;
 
-const visitsDuring = (trip: Trip, { time }: SeparatePlans) =>
-  new Set<string>(trip.visits.filter((v) => timeOverlaps(time, v.time)).map((v) => v.id));
+const plansDuring = (trip: Trip, { time }: SeparatePlans) =>
+  new Set<string>(
+    [...trip.visits, ...timedLegs(trip)].filter((plan) => timeOverlaps(time, plan.time)).map(({ id }) => id),
+  );
 
 export function pathItems(
   trip: Trip,
@@ -36,11 +40,11 @@ export function pathItems(
   follows?: TravelerId,
   own?: TravelClock,
 ) {
-  const during = visitsDuring(trip, separatePlans);
+  const during = plansDuring(trip, separatePlans);
   const items = agendaItems(trip, path.travelerIds[0] ?? asId(path.id), follows, own);
-  const visits = items.filter((item) => item.kind === "visit" && !item.holds && during.has(item.id));
-  const parents = new Set(visits.map((visit) => visit.kind === "visit" && visit.parentId));
-  return [...items.filter((item) => item.kind === "visit" && item.holds && parents.has(item.id)), ...visits];
+  const plans = items.filter((item) => !(item.kind === "visit" && item.holds) && during.has(item.id));
+  const parents = new Set(plans.map(parentOf));
+  return [...items.filter((item) => item.kind === "visit" && item.holds && parents.has(item.id)), ...plans];
 }
 
 export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], selecting = false) {
@@ -76,12 +80,10 @@ export function useSeparatePlans(options: AgendaOptions, own: AgendaItem[], sele
     for (const separatePlans of trip.separatePlans) {
       const path = separatePlans.paths.find((p) => p.id === viewed[scope + separatePlans.id]);
       if (!path || path === pathFor(separatePlans, travelerId)) continue;
-      const theirs = pathItems(trip, separatePlans, path, follows, ownClock).filter(
-        (i) => i.kind === "visit",
-      );
+      const theirs = pathItems(trip, separatePlans, path, follows, ownClock);
       const ids = new Set<string>(theirs.map((item) => item.id));
       const known = new Set<string>(own.map((item) => item.id));
-      const during = visitsDuring(trip, separatePlans);
+      const during = plansDuring(trip, separatePlans);
       items = items.filter((item) => !during.has(item.id) || ids.has(item.id));
       for (const item of theirs)
         if (!known.has(item.id)) {

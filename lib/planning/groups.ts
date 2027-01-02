@@ -22,6 +22,7 @@ import {
 } from "../model";
 import { shareVisit, visitsInSeparatePlans } from "./attendance";
 import { finishTravelEdit } from "./clocks";
+import { followTransport } from "./separateTransport";
 import { EditConflict } from "./merging";
 import {
   activityForCopy,
@@ -255,6 +256,7 @@ export function changeSelection(trip: Trip, selection: string[], action: GroupAc
     }
   }
   finishTravelEdit(trip, next);
-  validateTrip(next);
-  return next;
+  const followed = followTransport(trip, next);
+  validateTrip(followed);
+  return followed;
 }

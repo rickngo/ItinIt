@@ -132,5 +132,3 @@ export function changeDay(l: LegDraft, date: string) {
     end: { ...l.end, date: isCalendarDate(date) ? addDays(date, offset) : l.end.date },
   };
 }
-
-export const hasSeat = (type?: string) => ["Train", "Bus", "Flight", "Ferry"].includes(type ?? "");

@@ -3,6 +3,7 @@ import { quickItem } from "../components/visits/quickItems";
 import {
   agendaItems,
   emptyTrip,
+  instantAt,
   type ItemDraft,
   makeRange,
   newId,
@@ -125,6 +126,22 @@ export function sleepingApart(): Trip {
     ],
     transport: [ride("Kyoto", "Nara", "09"), ride("Nara", "Uji", "12", pair)],
   };
+}
+
+export function flyingTogether(): Trip {
+  const empty = { ...lisbon("Japan together"), destination: "Tokyo", timeZone: "Asia/Tokyo" };
+  const people = [traveler(empty, "Alex", me), traveler(empty, "Maya"), traveler(empty, "Sam")];
+  const at = (day: string, time: string, zone: string) => ({ zone, instant: instantAt(day, time, zone) });
+  const flight = {
+    id: newId(),
+    type: "Flight" as const,
+    route: { from: "YEG", to: "HND" },
+    time: {
+      start: at("2027-05-05", "11:00", "America/Edmonton"),
+      end: at("2027-05-06", "14:30", "Asia/Tokyo"),
+    },
+  };
+  return { ...addTravelers(empty, people), transport: [{ ...newRow(empty), legs: [flight] }] };
 }
 
 export function anytimeForSome(): Trip {

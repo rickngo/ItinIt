@@ -1,3 +1,4 @@
+import { placementPreview } from "../agenda/agendaPreview";
 import { isPlacedActivity, transportFor } from "@/lib/model";
 import type { AgendaProps } from "../agenda/agendaProps";
 import type { Planner } from "./usePlanner";
@@ -35,6 +36,7 @@ export function planActions(
     onEditSeparatePlans: (separatePlansId) =>
       show({ kind: "separatePlans", separatePlansId, mode: "edit", base }),
     onResizeSeparatePlans: resizePlans,
+    previewPlacement: placementPreview,
     onMoveSeparatePlans: movePlans,
     onEdit: edit,
     onAddStay: addStay,

@@ -66,6 +66,7 @@ Planning needs this setup, because trips live only in the cloud. Use a Supabase 
 | 48 | `202701020002_spots` | Keeps the pin or area that people set for an activity, and lets looked-up positions be areas. Apply it right before the app that uses it |
 | 49 | `202701020003_count_searches` | Counts searches at Google apart from place lookups. Apply it before the app that uses it |
 | 50 | `202701020004_limit_requests_by_month` | Stops requests to Google at 7,000 a month, raises the daily limits, and keeps the count when an account is deleted |
+| 51 | `202701020005_flights_apart_on_view_links` | Says on the view link which transport belongs to which separate plan. The app works before and after it |
 | 52 | `202701020006_map_for_members` | Counts requests to Google only for people on the trip, and deletes old positions in a daily job. Turn on `pg_cron` first, and apply it right before the app that uses it |
 | 53 | `202701020007_clear_answers` | Lets a trip whose answer got lost be created again, and keeps error 42501 for missing access |
 | 54 | `202701020008_same_rules` | Refuses what the app refuses too: two bookings of one activity, check-in hours on other activities, and visits to places to stay |

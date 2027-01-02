@@ -6,12 +6,12 @@ import {
   daySpans,
   endsLeg,
   type Span,
-  separatePlansSpans,
   transportSpans,
 } from "../../components/agenda/agendaLayout";
 import { earlierPlans } from "../../components/agenda/days/earlierPlans";
 import { placementPreview } from "../../components/agenda/agendaPreview";
 import { resolveAgendaSpans } from "../../components/agenda/agendaSpans";
+import { separatePlansSpans } from "../../components/agenda/separatePlansSpans";
 import { withNewZone, zoneLines } from "../../components/agenda/zoneLines";
 import {
   agendaItems,
@@ -88,8 +88,9 @@ test("separate plans over two days fill both", () => {
     time: makeRange(day, "20:00", "34:00", trip.timeZone),
     paths: [],
   };
+  const calendar = { days: [], cut: 0, clock: travelClock(trip) };
   const on = (date: string) =>
-    separatePlansSpans([separatePlans], date, 1440).map((s) => [s.start, s.end, s.last]);
+    separatePlansSpans([separatePlans], date, 1440, calendar).map((s) => [s.start, s.end, s.last]);
   expect(on(day)).toEqual([[1200, 1440, false]]);
   expect(on("2027-05-06")).toEqual([[0, 600, true]]);
   expect(on("2027-05-07")).toEqual([]);
@@ -269,7 +270,8 @@ test("after-midnight visits, parent activities, and Day 1 respect the 2 AM cutof
 
 test("separate plans divide and shift cleanly at a 2 AM cutoff", () => {
   const trip = lisbon("Plans");
-  const dates = calendarDays(travelClock(trip), trip);
+  const clock = travelClock(trip);
+  const dates = calendarDays(clock, trip);
   const make = (date: string, from: string, to: string) => ({
     ...newRow(trip),
     title: "Apart",
@@ -277,7 +279,12 @@ test("separate plans divide and shift cleanly at a 2 AM cutoff", () => {
     paths: [],
   });
   const on = (period: ReturnType<typeof make>, date: string) =>
-    separatePlansSpans([period], date, 1560, dates, 120).map((s) => [s.start, s.end, s.first, s.last]);
+    separatePlansSpans([period], date, 1560, { days: dates, cut: 120, clock }).map((s) => [
+      s.start,
+      s.end,
+      s.first,
+      s.last,
+    ]);
   const overnight = make(day, "20:00", "34:00");
   expect([on(overnight, day), on(overnight, "2027-05-06")]).toEqual([
     [[1200, 1560, true, false]],
@@ -329,9 +336,10 @@ test("plans extending past midnight set the same cutoff for every day, unless on
   const trip = saveTransport(nightFlightHome(), undefined, [
     flight("YVR", "CAN", ["2027-03-04", "00:20", vancouver], ["2027-03-05", "05:35", "Asia/Shanghai"]),
   ]);
-  const dates = calendarDays(travelClock(trip), trip);
+  const clock = travelClock(trip);
+  const dates = calendarDays(clock, trip);
   const items = agendaItems(trip).filter(isTimed);
-  const resolved = resolveAgendaSpans(items, trip.separatePlans, dates, 7, 1440, false);
+  const resolved = resolveAgendaSpans(items, trip.separatePlans, dates, clock, 7, 1440, false);
   expect(resolved.cutHour).toBe(2);
   expect(
     resolved.timed
@@ -345,7 +353,7 @@ test("plans extending past midnight set the same cutoff for every day, unless on
   const early = earlierPlans(resolved.baseTimed, 420);
   expect(early.get("2027-03-04")?.map((p) => p.minute)).toEqual([20]);
   expect(early.get("2027-03-05")?.map((p) => p.minute)).toEqual([335]);
-  expect(resolveAgendaSpans(items, trip.separatePlans, dates, 7, 1440, true).cutHour).toBe(0);
+  expect(resolveAgendaSpans(items, trip.separatePlans, dates, clock, 7, 1440, true).cutHour).toBe(0);
 
   let cascade = plan(lisbon("Cascade"), "Late show", day, "22:00", { endTime: "25:30" });
   cascade = plan(cascade, "Afterparty", "2027-05-06", "01:30", { endTime: "02:45" });
@@ -354,6 +362,7 @@ test("plans extending past midnight set the same cutoff for every day, unless on
     agendaItems(cascade).filter(isTimed),
     cascade.separatePlans,
     cascadeDates,
+    travelClock(cascade),
     7,
     1440,
     false,

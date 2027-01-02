@@ -5,8 +5,10 @@ import {
   byId,
   agendaItems,
   attendees,
+  crossesZones,
   itemTitle,
   pathFor,
+  type SeparatePlans,
   ticketEndpoint,
   travelerNames,
   type Trip,
@@ -17,6 +19,7 @@ import { message } from "../ui/message";
 import { useItineraryNames } from "./ItineraryNames";
 import {
   changeSeparatePlans,
+  type Clock,
   openSeparatePlans,
   type SeparatePlansChange,
   type SeparatePlansDraft,
@@ -31,12 +34,14 @@ export type SeparatePlansFormProps = SeparatePlansStart & {
   onCancel: () => void;
 };
 
-function period(trip: Trip, { start, end }: SeparatePlansDraft) {
+function period(trip: Trip, { start, end }: SeparatePlansDraft, initial?: SeparatePlans) {
   const clock = travelClock(trip);
+  const zoneFor = (edge: Clock) =>
+    initial && crossesZones(initial.time) ? edge.zone : zoneForClock(clock, edge.date, edge.time);
   try {
     const time = {
-      start: ticketEndpoint(start.date, start.time, zoneForClock(clock, start.date, start.time)),
-      end: ticketEndpoint(end.date, end.time, zoneForClock(clock, end.date, end.time)),
+      start: ticketEndpoint(start.date, start.time, zoneFor(start)),
+      end: ticketEndpoint(end.date, end.time, zoneFor(end)),
     };
     if (Date.parse(time.start.instant) < Date.parse(time.end.instant)) return time;
   } catch {
@@ -75,7 +80,7 @@ export function useSeparatePlansForm(props: SeparatePlansFormProps) {
     draft,
     change,
     fill,
-    time: period(trip, draft),
+    time: period(trip, draft, initial),
     visit,
     attending: visit ? attendees(trip, visit) : [],
     current: initial && pathFor(initial, viewer.id),
