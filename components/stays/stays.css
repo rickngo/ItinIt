@@ -157,6 +157,11 @@
   }
 }
 
+.place-to-stay-area > span:not(:only-child) {
+  display: block;
+  margin-block: 6px -6px;
+}
+
 .place-to-stay-results .area-prompt {
   min-height: 36px;
   margin-left: -6px;
