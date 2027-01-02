@@ -1,5 +1,4 @@
 import { type RefObject, useLayoutEffect, useMemo, useRef } from "react";
-import { placementPreview } from "../agendaPreview";
 import type { DropTarget } from "./landing";
 import type { AgendaPlan } from "../useAgendaPlan";
 import type { AgendaResize } from "./useAgendaResize";
@@ -10,8 +9,9 @@ export function usePlacementFeedback(
   preview: AgendaResize["preview"],
   scrollRef: RefObject<HTMLDivElement | null>,
 ) {
-  const { dayAgenda, hourHeight, items, list, timed, travelerId, trip } = plan;
+  const { dayAgenda, hourHeight, items, list, previewPlacement, timed, travelerId, trip } = plan;
   const feedback = useMemo(() => {
+    if (!previewPlacement) return;
     if (preview) {
       const separatePlans = dayAgenda
         .flatMap((day) => day.windows)
@@ -25,10 +25,10 @@ export function usePlacementFeedback(
             end: preview.end + offset,
           }
         : preview;
-      return placementPreview(trip, items, adjusted, travelerId);
+      return previewPlacement(trip, items, adjusted, travelerId);
     }
     if (dropTarget?.minute === undefined) return;
-    return placementPreview(
+    return previewPlacement(
       trip,
       items,
       {
@@ -38,7 +38,7 @@ export function usePlacementFeedback(
       },
       travelerId,
     );
-  }, [dropTarget, preview, trip, items, timed, travelerId, dayAgenda]);
+  }, [dropTarget, preview, trip, items, timed, travelerId, dayAgenda, previewPlacement]);
   const proposal = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = scrollRef.current;
