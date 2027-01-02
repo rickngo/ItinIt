@@ -33,13 +33,14 @@ async function ask(trip: Trip["id"], keys: string[]) {
   const wanted = keys.map((key) => JSON.parse(key) as Wanted);
   await attempt(
     async () => {
-      const answer = await findMapPositions(trip, wanted);
+      const { positions, limited, failed = false } = await findMapPositions(trip, wanted);
+      const complete = !limited && !failed;
       const found = keys.flatMap((key, i) => {
-        const spot = answer.positions[i] ?? null;
-        return spot || !answer.limited ? [[key, spot] as const] : [];
+        const spot = positions[i] ?? null;
+        return spot || complete ? [[key, spot] as const] : [];
       });
       const spots = { ...known(trip).spots, ...Object.fromEntries(found) };
-      memory.write(trip, { spots, limited: answer.limited, failed: false });
+      memory.write(trip, { spots, limited, failed });
     },
     {
       failed: (error) => {

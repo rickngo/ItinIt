@@ -231,6 +231,17 @@ test("the places of a list are looked up once each, keep their position, and sto
   expect((await ask(findPlaces, 109, { trip: trip.id, placeIds: Array(26).fill("x") })).status).toBe(400);
 });
 
+test("an error at Google is told apart from a place that isn’t there, and isn’t kept", async () => {
+  const trip = await start(113);
+  const noted = vi.spyOn(console, "error").mockImplementation(() => {});
+  const wanted = [{ words: "Station" }];
+  google = () => new Response("", { status: 500 });
+  expect(await positions(113, trip, wanted)).toEqual({ positions: [null], limited: false, failed: true });
+  google = () => Response.json({ places: [] });
+  expect(await positions(113, trip, wanted)).toEqual({ positions: [null], limited: false });
+  noted.mockRestore();
+});
+
 test("Google’s own limit is told apart from a failure", async () => {
   const trip = await start(105);
   google = () => new Response("", { status: 429 });
