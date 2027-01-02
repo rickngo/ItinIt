@@ -8,6 +8,7 @@ export const placesAtOnce = 25;
 
 const wanted = z.union([z.object({ placeId }), z.object({ words }), z.object({ area: words })]);
 export type Wanted = z.infer<typeof wanted>;
+export type Sought = Exclude<Wanted, { placeId: string }>;
 
 export const suggestionsAsked = z.object({ trip: idKinds.trip, near: z.string().max(300), words, session });
 export const placeAsked = z.object({ trip: idKinds.trip, placeId, session });

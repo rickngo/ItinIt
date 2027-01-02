@@ -11,8 +11,13 @@ import { copyTrip } from "../trips";
 
 vi.mock("../../lib/map/key", () => ({ mapKey: "fixture", mapConfigured: true }));
 
-type Google = { url: string; body: { textQuery?: string; input?: string; locationBias?: object } };
+type Google = {
+  url: string;
+  body: { textQuery?: string; input?: string; locationBias?: object };
+  fields: string | null;
+};
 let asked: Google[] = [];
+let counted: { p_kind: string; p_wanted: number }[] = [];
 let google: (request: Google) => Response;
 const real = globalThis.fetch;
 const kyoto = { latitude: 35.01, longitude: 135.77 };
@@ -23,8 +28,10 @@ const area = { south: 35, west: 135.77, north: 35.01, east: 135.78 };
 beforeAll(() => {
   globalThis.fetch = (input, init) => {
     const url = String(input instanceof Request ? input.url : input);
+    const body = init?.body ? JSON.parse(String(init.body)) : {};
+    if (url.endsWith("itinit_count_map_requests")) counted.push(body);
     if (!url.startsWith("https://places.googleapis.com/")) return real(input, init);
-    const request = { url, body: init?.body ? JSON.parse(String(init.body)) : {} };
+    const request = { url, body, fields: new Headers(init?.headers).get("X-Goog-FieldMask") };
     asked.push(request);
     return Promise.resolve(google(request));
   };
@@ -34,6 +41,7 @@ afterAll(() => {
 });
 beforeEach(() => {
   asked = [];
+  counted = [];
   google = ({ url }) =>
     Response.json(
       url.endsWith(":searchText") ? { places: [{ id: "found" }] } : { location: kyoto, suggestions: [] },
@@ -77,6 +85,23 @@ test("words that fit several places or none have no position, and aren’t looke
     await positions(102, trip, wanted);
     expect(asked).toHaveLength(1);
   }
+});
+
+test("searches are counted apart from place lookups, and ask only for the ID, which is free", async () => {
+  const trip = await start(110);
+  google = ({ url, body }) =>
+    url.endsWith(":searchText")
+      ? Response.json({ places: body.textQuery === "Nowhere" ? [] : [{ id: "found" }] })
+      : Response.json({ location: kyoto });
+  const wanted = [{ placeId: "one" }, { words: "Hana House, Kyoto" }, { words: "Nowhere" }];
+  expect((await positions(110, trip, wanted)).positions).toEqual([pin, pin, null]);
+  expect(counted).toEqual([
+    { p_kind: "search", p_wanted: 2 },
+    { p_kind: "place", p_wanted: 2 },
+  ]);
+  const searches = asked.filter(({ url }) => url.endsWith(":searchText"));
+  expect(searches.map(({ fields }) => fields)).toEqual(["places.id", "places.id"]);
+  expect(asked).toHaveLength(4);
 });
 
 test("a neighborhood is kept as an area, and a subregion has a place only when it is one", async () => {
@@ -211,6 +236,7 @@ test("a day’s requests stop at 200 for one person and 300 for everyone, each k
   expect(await count(2, "place", 150)).toBe(100);
   expect(await count(3, "place", 1)).toBe(0);
   expect(await count(3, "map", 1)).toBe(1);
+  expect(await count(3, "search", 1)).toBe(1);
   await db.query("update itinit_private.map_requests set day=day-1");
   expect(await count(1, "place", 1)).toBe(1);
   await expect(count(1, "place", -5)).resolves.toBe(0);

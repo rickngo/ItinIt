@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { limitedFetch } from "../cloud/limitedFetch";
 import { mapKey } from "./key";
-import { type Position, position, type Spot, spot, isArea, pinAt } from "../model";
-import type { MapSuggestion, PlaceDetails, Wanted } from "./schema";
+import { type Position, position, type Spot, spot, pinAt } from "../model";
+import type { MapSuggestion, PlaceDetails, Sought } from "./schema";
 
 const host = "https://places.googleapis.com/v1/";
 const ask = limitedFetch(8_000);
@@ -120,19 +120,14 @@ export async function findPlace(
   };
 }
 
-const locate = async (placeId: string) =>
+export const locate = async (placeId: string) =>
   spotOf(await request("places/" + encodeURIComponent(placeId), located, "location,viewport,types"));
 
 const search = async (textQuery: string, pageSize: number) =>
   (await request("places:searchText", matches, "places.id", { textQuery, pageSize })).places;
 
-export async function findSpot(wanted: Wanted): Promise<Spot | null> {
-  if ("placeId" in wanted) return locate(wanted.placeId);
-  if ("words" in wanted) {
-    const [only, another] = await search(wanted.words, 2);
-    return only && !another ? locate(only.id) : null;
-  }
-  const [first] = await search(wanted.area, 1);
-  const found = first ? await locate(first.id) : null;
-  return found && isArea(found) ? found : null;
+export async function findMatch(sought: Sought): Promise<string | null> {
+  if ("area" in sought) return (await search(sought.area, 1))[0]?.id ?? null;
+  const [only, another] = await search(sought.words, 2);
+  return only && !another ? only.id : null;
 }

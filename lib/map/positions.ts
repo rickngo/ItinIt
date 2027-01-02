@@ -2,10 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { call } from "../cloud/call";
-import { type Spot, spot } from "../model";
+import { isArea, type Spot, spot } from "../model";
 import { askGoogle } from "./askGoogle";
-import { findSpot } from "./google";
-import type { PositionsFound, Wanted } from "./schema";
+import { findMatch, locate } from "./google";
+import type { PositionsFound, Sought, Wanted } from "./schema";
 
 const kept = z.array(z.object({ key: z.string(), spot: spot.nullable() }));
 
@@ -27,6 +27,27 @@ export async function keepPositions(db: SupabaseClient, trip: string, found: Fou
   if (error) throw error;
 }
 
+async function findSpots(db: SupabaseClient, missing: [string, Wanted][]) {
+  const chosen: { key: string; placeId: string; onlyArea: boolean }[] = [];
+  const sought: { key: string; one: Sought }[] = [];
+  for (const [key, one] of missing) {
+    if ("placeId" in one) chosen.push({ key, placeId: one.placeId, onlyArea: false });
+    else sought.push({ key, one });
+  }
+  const searched = await askGoogle(db, "search", "Search for a place", sought, ({ one }) => findMatch(one));
+  const found: Found[] = [];
+  for (const [{ key, one }, placeId] of searched.answers) {
+    if (placeId) chosen.push({ key, placeId, onlyArea: "area" in one });
+    else found.push({ key, spot: null });
+  }
+  const located = await askGoogle(db, "place", "Position on the map", chosen, ({ placeId }) =>
+    locate(placeId),
+  );
+  for (const [{ key, onlyArea }, spot] of located.answers)
+    found.push({ key, spot: onlyArea && spot && !isArea(spot) ? null : spot });
+  return { found, limited: searched.limited || located.limited };
+}
+
 export async function findPositions(
   db: SupabaseClient,
   trip: string,
@@ -37,10 +58,7 @@ export async function findPositions(
   if (error) throw error;
   const known = new Map(kept.parse(data).map(({ key, spot }) => [key, spot] as const));
   const missing = [...byKey].filter(([key]) => !known.has(key));
-  const { answers, limited } = await askGoogle(db, "Position on the map", missing, ([, one]) =>
-    findSpot(one),
-  );
-  const found = answers.map(([[key], spot]) => ({ key, spot }));
+  const { found, limited } = await findSpots(db, missing);
   await keepPositions(db, trip, found);
   for (const { key, spot } of found) known.set(key, spot);
   return { positions: wanted.map((one) => known.get(keyOf(one)) ?? null), limited };
