@@ -1,10 +1,11 @@
 "use client";
 
 import { use, useState } from "react";
-import { readMapLists } from "@/lib/mapLists/readLists";
+import { type MapList, readMapLists } from "@/lib/mapLists/readLists";
 import { noteProblem } from "@/lib/problems";
 import { sure } from "@/lib/sure";
 import { attempt } from "../../ui/attempt";
+import { useSteady } from "../../ui/hooks/useSteady";
 import { useTyping } from "../../ui/windows/typing";
 import { AddingTo } from "../adding";
 import { StepsWindow, type WindowStep } from "../StepsWindow";
@@ -37,7 +38,7 @@ export function ImportWindow({ anchor, onClose }: { anchor: string; onClose: () 
   const state = useAddWindow(onClose);
   const problem = useProblem(state.form);
   const [input, setInput] = useState<HTMLInputElement | null>(null);
-  const find = useFindPlaces(trip, current, change);
+  const { find, findInstead, stop } = useFindPlaces(trip, current, change);
   useTyping(lists.length > 0);
   const places = placesOf(current);
   const picked = places.filter((place) => isPicked(trip, place));
@@ -53,8 +54,15 @@ export function ImportWindow({ anchor, onClose }: { anchor: string; onClose: () 
 
   function openList(list: number, all = lists) {
     update({ step: "places", list, opened: undefined });
-    void find(sure(all[list]).places.filter((place) => isPicked(trip, place)));
+    findInstead(sure(all[list]).places.filter((place) => isPicked(trip, place)));
   }
+  function openFile(found: MapList[]) {
+    problem.clear();
+    change((now) => withLists(now, found));
+    if (found.length === 1) openList(0, found);
+    else stop();
+  }
+  const latest = useSteady({ open: openFile });
   async function read(file: File) {
     const found = await attempt(() => readMapLists(file), {
       failed: (error) => {
@@ -64,15 +72,14 @@ export function ImportWindow({ anchor, onClose }: { anchor: string; onClose: () 
     });
     if (!found.length)
       return problem.show("No saved places in this file. Export “Saved” from Google Takeout.");
-    update(withLists(found));
-    if (found.length === 1) openList(0, found);
+    latest.open(found);
   }
   function pick(places: FoundPlace[], picked: boolean) {
     revise(
       places.map(({ id }) => id),
       { picked },
     );
-    if (picked) void find(places);
+    if (picked) find(places);
   }
   function add() {
     if (!picked.length) return problem.show("Choose at least one place.");

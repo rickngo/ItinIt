@@ -121,9 +121,9 @@ Each trip has at most one working link, with no end date. The owner can copy it 
 
 - The device keeps one read-only copy of the last trip opened, including booking details. It shows the agenda and the details of each item. Unscheduled ideas are not shown. Another trip’s address says that only the last one is kept, and offers to open it.
 - A device that opened a view link keeps a copy of the last one, with only what the link shows. It is erased when the link turns out to have ended.
-- The copy opens when the device is offline or the server does not answer. It says when it was saved. The planner returns by itself once there is a connection.
+- The copy opens when the device is offline, or the server does not answer or answers with an error. It says when it was saved. The planner returns by itself once there is a connection.
 - Signing out erases both copies. The trip’s copy also goes with the next successful load after the trip was deleted or the person lost access to it, and ItinIt then says so.
-- The page and all its files, also the fonts and the airport names, are kept by [a service worker](../app/sw.js/worker.js), in production builds only. [Each build](../app/sw.js/route.ts) lists its own files, and replaces those of the build before once it has them all. It never stores trips.
+- The page and all its files, also the fonts and the airport names, are kept by [a service worker](../app/sw.js/worker.js), in production builds only. [Each build](../app/sw.js/route.ts) lists its own files. Those of the build before stay until the next one, so that a tab that is still open keeps working after a release. It never stores trips.
 
 ## Deleting and leaving
 

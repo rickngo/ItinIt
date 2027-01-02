@@ -58,7 +58,7 @@ export function useActivityGroups(
     bulkIds: order.filter((id) => matching.has(id)),
     failed: stored.failed,
     group: stored.save,
-    retry: () => stored.save(preferred),
+    retry: stored.retry,
   };
 }
 export type ActivityGroups = ReturnType<typeof useActivityGroups>;

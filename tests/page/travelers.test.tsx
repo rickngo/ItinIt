@@ -392,3 +392,17 @@ test("a view link calls separate groups A and B, and shows each its own day", as
   expect(document.body.textContent).not.toMatch(/Kai|Amy/);
   expect(screen.queryByRole("button", { name: "Manage travelers" })).toBeNull();
 });
+
+test("a choice without a connection says so at once, without waiting for the trip to load again", async () => {
+  await invited();
+  await stored(person.n, person.id);
+  await arrive();
+  await manage();
+  intercept((path) => {
+    if (path === "/api/trips") return Promise.reject(new TypeError("Failed to fetch"));
+    if (path.endsWith("/itinit_load_trips")) return new Promise(() => {});
+  });
+  await click("This is me", await group("Alex"));
+  await says(alert, "Check your connection");
+  intercept();
+});

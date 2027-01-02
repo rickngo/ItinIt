@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { makeRange, newRow, type Trip } from "../../lib/model";
+import { noHistory, recorded } from "../../components/planner/saving/personalHistory";
+import { makeRange, newRow, recordKinds, recordsOf, type Trip } from "../../lib/model";
 import {
   addTravelers,
   applyItem,
@@ -115,4 +116,28 @@ test("two people who add one kind of transport with different details keep both"
     ["Tram", "Bus"],
     ["Tram", "Other"],
   ]);
+});
+
+test("the steps to undo share every plan that stayed the same, so many of them take little memory", () => {
+  let trip = sampleTrip;
+  let history = noHistory;
+  for (const notes of ["One", "Two", "Three"]) {
+    const before = structuredClone(trip);
+    trip = edit(before, (t) => (t.visits[0].notes = notes));
+    history = recorded(history, personalEdit(before, trip)!).history;
+  }
+  expect(history.Undo.at(-1)!.after).toEqual(trip);
+  const copies = history.Undo.flatMap(({ before, after }) => [before, after]);
+  expect(copies.map(({ visits }) => visits[0].notes)).toEqual([
+    sampleTrip.visits[0].notes,
+    "One",
+    "One",
+    "Two",
+    "Two",
+    "Three",
+  ]);
+  for (const kind of recordKinds) {
+    const different = new Set(copies.flatMap((copy) => recordsOf(copy, kind)));
+    expect(different.size).toBe(sampleTrip[kind].length + (kind === "visits" ? 3 : 0));
+  }
 });

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { sampleTrip } from "../../lib/sampleTrip";
-import { mapListZip, placeIds, wantToGo } from "../mapListFile";
+import { mapListZip, place, placeIds, wantToGo } from "../mapListFile";
 import {
   button,
   click,
@@ -29,6 +29,7 @@ const answers: Record<string, string[]> = {
 let asked: string[][] = [];
 let limited = false;
 let broken = false;
+let held = Promise.resolve();
 
 function answerPlaces() {
   const real = globalThis.fetch;
@@ -44,16 +45,17 @@ function answerPlaces() {
         address: placeId.slice(4, 8) + " Street, Kyoto",
         region: "Kyoto",
         subRegion: "",
-        types: answers[placeId],
+        types: answers[placeId] ?? [],
       },
     }));
-    return Promise.resolve(Response.json({ places, limited }));
+    return held.then(() => Response.json({ places, limited }));
   });
 }
 beforeEach(() => {
   vi.restoreAllMocks();
   asked = [];
   limited = broken = false;
+  held = Promise.resolve();
   answerPlaces();
 });
 
@@ -190,4 +192,35 @@ test("a file without places says so, and a failed save can be retried", async ()
   await click("Retry");
   await waitFor(async () => expect(await added()).toHaveLength(4));
   intercept();
+});
+
+test("choosing another list stops looking up the one before, after the group that is under way", async () => {
+  const places = (from: number, count: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const name = "Place " + (from + i);
+      return `${name},,${place(name, "0x1:0x" + (from + i).toString(16))},,`;
+    });
+  const list = (rows: string[]) => ["Title,Note,URL,Tags,Comment", ...rows].join("\r\n");
+  const long = places(1, 60);
+  let answer = () => {};
+  held = new Promise((resolve) => (answer = resolve));
+  await start();
+  await choose(mapListZip({ Long: list(long), Short: list([...long.slice(40, 42), ...places(100, 1)]) }));
+  await click(/^Long/, await popup());
+  await click("Lists", await popup());
+  await click(/^Short/, await popup());
+  expect(asked.map((ids) => ids.length)).toEqual([25, 3]);
+  answer();
+  await button("Add 3 places", await popup());
+  await waitFor(async () =>
+    expect(await button("Add 3 places", await popup())).toHaveProperty("disabled", false),
+  );
+  await click("Lists", await popup());
+  expect(asked).toHaveLength(2);
+  await click(/^Long/, await popup());
+  await waitFor(async () =>
+    expect(await button("Add 60 places", await popup())).toHaveProperty("disabled", false),
+  );
+  expect(asked.slice(2).flat()).toHaveLength(33);
+  expect(new Set(asked.flat()).size).toBe(61);
 });

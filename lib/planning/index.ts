@@ -30,5 +30,5 @@ export { EditConflict, keepMine, foreseeEdit, sameTrip, mergeEdit } from "./merg
 export { type PersonalEdit, personalEdit, reverseEdit } from "./history";
 export { afterOwnEdits, type Edit, editName, sentVersions } from "./ownEdits";
 export { changeOf, type TripChange, tripChange, withChange } from "./changes";
-export { raiseRevisions } from "./records";
+export { raiseRevisions, sharingRows } from "./records";
 export { type DamagedPlan, salvageTrip } from "./salvage";

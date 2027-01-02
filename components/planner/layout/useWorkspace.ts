@@ -46,7 +46,7 @@ export function useWorkspace(key: string, today?: string) {
   const [opening, moveOn] = useScoped(key, today);
   const current = useMemo(() => read(stored.value), [stored.value]);
   const change = (update: (current: Preferences) => Partial<Preferences>) =>
-    stored.save((value) => {
+    stored.change((value) => {
       const latest = read(value);
       return JSON.stringify({ ...latest, ...update(latest) });
     });

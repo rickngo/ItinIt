@@ -22,13 +22,8 @@ import { createTripsState } from "./tripsState";
 type InterestListener = (activities: Scope<ActivityId>, tripId?: TripId) => void;
 type TripsChange = ListedTrip[] | ((current: ListedTrip[]) => ListedTrip[]);
 
-const sameTrip = (a: ListedTrip, b: ListedTrip) =>
-  a.revision === b.revision &&
-  a.unopened === b.unopened &&
-  a.role === b.role &&
-  a.automatic === b.automatic &&
-  JSON.stringify([a.access, a.labels, a.members, a.trouble]) ===
-    JSON.stringify([b.access, b.labels, b.members, b.trouble]);
+const aboutTrip = (listed: ListedTrip) => JSON.stringify({ ...listed, trip: undefined });
+const sameTrip = (a: ListedTrip, b: ListedTrip) => aboutTrip(a) === aboutTrip(b);
 
 function adopt(current: ListedTrip[], rows: ListedTrip[]) {
   return rows.map((row) => {

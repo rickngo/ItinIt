@@ -13,7 +13,7 @@ const sizes = {
 const keys = keysOf(columns);
 
 export function useActivityColumns(viewer: string, field: ActivityGroup) {
-  const { value, save, error } = usePreference(
+  const { value, save, change, retry, error } = usePreference(
     "itinit.columns.activities." + viewer,
     columnSettings,
     initialColumns,
@@ -30,15 +30,18 @@ export function useActivityColumns(viewer: string, field: ActivityGroup) {
       category: field === "category" ? "Subcategory" : "Category",
     },
     toggle: (key: Column) =>
-      save({ widths, hidden: hidden.includes(key) ? hidden.filter((h) => h !== key) : [...hidden, key] }),
+      change((now) => ({
+        ...now,
+        hidden: [...now.hidden.filter((h) => h !== key), ...(hidden.includes(key) ? [] : [key])],
+      })),
     resize: (key: Column, width: number) =>
-      save({
-        hidden,
-        widths: { ...widths, [key]: Math.max(key === "name" ? 160 : 98, Math.min(width, 580)) },
-      }),
+      change((now) => ({
+        ...now,
+        widths: { ...now.widths, [key]: Math.max(key === "name" ? 160 : 98, Math.min(width, 580)) },
+      })),
     reset: () => save(initialColumns),
     failed: !!error,
-    retry: () => save(value),
+    retry,
   };
 }
 export type ActivityColumns = ReturnType<typeof useActivityColumns>;

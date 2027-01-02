@@ -23,6 +23,7 @@ import {
   screen,
   select,
   signIn,
+  tick,
   user,
   waitFor,
   within,
@@ -261,4 +262,20 @@ test("signing out returns to the sign-in page, and leaves no plans or address be
   await waitFor(() => expect(localStorage.getItem("sb-127-auth-token")).toBeNull());
   await button("Continue with Google");
   expect(localStorage.getItem("itinit.offline.v1")).toBeNull();
+});
+
+test("somebody else on the same device starts with the usual look, not that of the person before", async () => {
+  await open();
+  await click("Profile");
+  await select("Theme", "Rosewood");
+  await click("Dark");
+  await tick("Trip illustration");
+  await click("Save changes");
+  await closed();
+  history.replaceState(null, "", "/");
+  await open();
+  await waitFor(() =>
+    expect(document.documentElement.dataset).toMatchObject({ design: "daybreak", theme: "light" }),
+  );
+  expect(document.querySelector(".trip-art")).not.toBeNull();
 });

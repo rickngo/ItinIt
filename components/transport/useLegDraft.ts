@@ -39,9 +39,12 @@ export function useLegDraft(props: TransportWindowProps) {
     setLegs(latest.current);
     return latest.current;
   }
+  const recognize = (update: (leg: LegDraft) => LegDraft) => {
+    changeEach((l) => (l.id === id ? update(l) : l));
+  };
   const change = (update: (leg: LegDraft) => LegDraft) => {
     setDirty(true);
-    changeEach((l) => (l.id === id ? update(l) : l));
+    recognize(update);
   };
 
   function refuse(next: LegDraft[], fields: LegField[]) {
@@ -65,7 +68,7 @@ export function useLegDraft(props: TransportWindowProps) {
     check: firstOf(checks),
     dirty,
     change,
-    recognize: change,
+    recognize,
     changeAll: (patch: Partial<LegDraft>) => {
       setDirty(true);
       changeEach((l) => ({ ...l, ...patch }));

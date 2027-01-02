@@ -1,4 +1,4 @@
-import type { PersonalEdit } from "@/lib/planning";
+import { type PersonalEdit, sharingRows } from "@/lib/planning";
 import { lastOf } from "@/lib/sure";
 
 export type Direction = "Undo" | "Redo";
@@ -12,8 +12,14 @@ const without = (steps: Step[], id: number) => steps.filter((step) => step.id !=
 
 let steps = 0;
 
+function sharing(history: History, { before, after, label }: PersonalEdit): PersonalEdit {
+  const last = history.Undo.at(-1)?.after;
+  const from = last ? sharingRows(last, before) : before;
+  return { before: from, after: sharingRows(from, after), label };
+}
+
 export function recorded(history: History, edit: PersonalEdit): Changed {
-  const step: Step = { ...edit, id: ++steps, redo: history.Redo };
+  const step: Step = { ...sharing(history, edit), id: ++steps, redo: history.Redo };
   return {
     history: { Undo: [...history.Undo, step], Redo: [] },
     revert: (now) => {

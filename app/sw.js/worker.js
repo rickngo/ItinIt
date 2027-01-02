@@ -13,16 +13,22 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name))))
+      .then((names) => {
+        const older = names.filter((name) => name !== CACHE).slice(0, -1);
+        return Promise.all(older.map((name) => caches.delete(name)));
+      })
       .then(() => self.clients.claim()),
   );
 });
 
+const savedPage = () => caches.open(CACHE).then((cache) => cache.match("/"));
+
 async function page(request) {
   try {
-    return await fetch(request);
+    const answer = await fetch(request);
+    return answer.status < 500 ? answer : ((await savedPage()) ?? answer);
   } catch (error) {
-    const saved = await caches.match("/");
+    const saved = await savedPage();
     if (saved) return saved;
     throw error;
   }

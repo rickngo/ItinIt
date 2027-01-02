@@ -2,6 +2,7 @@ import {
   changeCloudTraveler,
   CloudConflictError,
   type CloudTrip,
+  ConnectionError,
   DamagedTripError,
   isOpened,
   saveCloudTrip,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/cloud";
 import type { TravelerAction, Trip } from "@/lib/model";
 import { afterOwnEdits, type Edit, sameTrip, sentVersions } from "@/lib/planning";
+import { only } from "@/lib/scope";
 import type { TripsStore } from "../../trips/useTrips";
 
 type Sending = {
@@ -61,6 +63,7 @@ export async function sendEdit(sending: Sending): Promise<CloudTrip> {
     return keep(await send(edit, store.openedTrip(id) ?? cloudTrip));
   } catch (e) {
     if (e instanceof DamagedTripError) store.hold(await store.reload({ only: [id] }));
+    else if (traveler && e instanceof ConnectionError) void store.refresh(only(id));
     else if (e instanceof CloudConflictError || e instanceof TripAccessError || traveler) return catchUp(e);
     throw e;
   }
