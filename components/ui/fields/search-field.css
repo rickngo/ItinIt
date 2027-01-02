@@ -159,8 +159,21 @@
   margin-left: auto;
   color: var(--muted);
 }
+.search-field-list .place-suggestion {
+  display: grid;
+  min-width: 0;
+}
+.search-field-list .place-suggestion small {
+  margin-left: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .search-field-list .search-field-credit {
+  position: sticky;
+  bottom: -0.25rem;
   min-height: 24px;
+  background: var(--paper);
   color: var(--muted);
   font-size: 0.75rem;
 }
@@ -196,7 +209,8 @@
 .add-window > .search-field {
   flex: none;
 }
-.search-field:not([data-above="true"]) input,
+.search-field:not([data-above="true"], :has(> .search-input)) input,
+.search-field:has(> .search-input) > label,
 .search-field[data-above="true"] {
   anchor-name: var(--suggest);
 }

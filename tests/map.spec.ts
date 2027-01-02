@@ -89,6 +89,29 @@ test("what has no pin is listed, and its address can be filled in from there", a
   expect(soba).toMatchObject({ placeId: "soba", address: "3 River Street", region: "Kyoto" });
 });
 
+test("a name suggests places, and the chosen one is saved with its address and area", async ({ page }) => {
+  await page.route("**/api/map/suggestions", (route) =>
+    route.fulfill({ json: [{ placeId: "market", name: "Nishiki Market", area: "Nakagyo, Kyoto" }] }),
+  );
+  await page.route("**/api/map/place", (route) =>
+    route.fulfill({ json: { address: "609 Nishi", region: "Kyoto", subRegion: "Nakagyo" } }),
+  );
+  await open(page, sampleTrip);
+  await button(page, "New activity").click();
+  await page.getByRole("combobox", { name: "Name" }).fill("nishiki");
+  await page.getByRole("option", { name: /Nishiki Market/ }).click();
+  await expect(page.getByText("609 Nishi")).toBeVisible();
+  await button(page, "Save activity").click();
+  await expect(page.getByRole("button", { name: /Nishiki Market Kyoto · Nakagyo/ })).toBeVisible();
+  const market = (await read(page)).activities.find(({ name }) => name === "Nishiki Market");
+  expect(market).toMatchObject({
+    placeId: "market",
+    address: "609 Nishi",
+    region: "Kyoto",
+    subRegion: "Nakagyo",
+  });
+});
+
 test("the Activities page shows what the search leaves on a map", async ({ page }) => {
   await standInForGoogle(page, kyoto);
   await open(page, sampleTrip);

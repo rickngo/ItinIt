@@ -69,7 +69,7 @@ export function useMapSuggestions(trip: Trip, choose: (place: ChosenPlace) => vo
     options: suggestions.map(({ placeId, name, area }) => ({
       id: placeId,
       text: (
-        <span>
+        <span className="place-suggestion">
           {name} {area && <small>{area}</small>}
         </span>
       ),
