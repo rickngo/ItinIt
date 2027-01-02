@@ -6,7 +6,6 @@ import { areaLabel, formatTime } from "@/lib/model";
 import { defaultCurrency, formatCurrency } from "@/lib/stays";
 import type { ActivityType } from "@/lib/suggestedType";
 import { priceProblem } from "@/lib/price";
-import { mapConfigured } from "@/lib/map/key";
 import { isWebsite } from "@/lib/website";
 import { PriceFields, taxesLabel } from "../stays/PriceFields";
 import { DetailLine } from "../ui/windows/DetailLine";
@@ -18,8 +17,8 @@ import { ItemIcon } from "../ui/marks/ItemIcon";
 import { categoryNames } from "../ui/items";
 import { type ActivityDetails, useDetailsDraft } from "./activityDetails";
 import { ActivityField } from "./ActivityFields";
+import { AddressWindow } from "./AddressWindow";
 import { type AreaPart, areaPrompts, missingArea } from "./areaPrompt";
-import { PlaceOnMap } from "./PlaceOnMap";
 import { TypePicker } from "./TypePicker";
 import { feeKind, kindOf, type Field, readSpot, type Values } from "./activityValues";
 import { focusNewName } from "../planner/pageFocus";
@@ -81,13 +80,9 @@ function ActivityWindowForm({
   details,
   label,
   close,
-  first,
-  more,
   children,
 }: WindowFormProps & {
   label: string;
-  first?: AreaPart;
-  more?: (values: Values, save: (last: Partial<Values>) => void) => ReactNode;
   children: (field: (name: Field) => ReactNode) => ReactNode;
 }) {
   const draft = useDetailsDraft(details);
@@ -104,11 +99,8 @@ function ActivityWindowForm({
       }}
     >
       {children((field) => (
-        <ActivityField {...{ trip, activity, field, first, edits: draft.source }} />
+        <ActivityField {...{ trip, activity, field, edits: draft.source }} />
       ))}
-      {more?.(draft.source.values(activity), (last) => {
-        if (draft.commit(false, last)) close();
-      })}
     </DetailWindow>
   );
 }
@@ -144,29 +136,7 @@ export function AddressLine({
         )
       }
     >
-      {window.name === "address" && (
-        <ActivityWindowForm
-          details={details}
-          label="Address"
-          close={window.close}
-          first={first}
-          more={
-            mapConfigured
-              ? (values, save) => <PlaceOnMap trip={details.trip} values={values} save={save} />
-              : undefined
-          }
-        >
-          {(field) => (
-            <>
-              {field("location")}
-              <div className="fields">
-                {field("region")}
-                {field("subRegion")}
-              </div>
-            </>
-          )}
-        </ActivityWindowForm>
-      )}
+      {window.name === "address" && <AddressWindow details={details} close={window.close} first={first} />}
     </DetailLine>
   );
 }
