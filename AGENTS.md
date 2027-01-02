@@ -22,8 +22,7 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 ## Deciding what to do
 
 - **Time and effort never decide,** including deadlines, the trip date or how much work something takes. Choose the best solution, even if it means rewriting something.
-- **Fix every code smell when you find it,** and never leave it for later. Judge it by its design, not by whether it is slow or has caused a bug. Leave one only if the claim is wrong or Rick decided it, and tell Rick which and why. If it is outside the task at hand, make it its own piece of work.
-- **Ask Rick before fixing a code smell that an earlier note left alone.**
+- **Fix every code smell when you find it,** and never leave it for later. Judge it by its design, not by whether it is slow or has caused a bug. Before every push, look through your own change for them: hooks or functions doing several jobs, copied code, the same fact stored twice, links between tables without an index, silenced lint rules, and workarounds such as a lint rule avoided by rebuilding the same thing in another form. Leave one only if the claim is wrong or Rick decided it, and tell Rick which and why. Ask before fixing one that an earlier note left alone. If one is outside the task at hand, make it its own piece of work.
 - **Rick picks between real design options** before anything is built.
 - **Leave open product choices visible.** Ask, or put them in the backlog.
 
@@ -48,20 +47,19 @@ Write down a decision Rick makes in [docs/decisions.md](docs/decisions.md), with
 ## Tests
 
 - **Test each bug fix.** Add a test that fails without the fix. When you fix a kind of problem, add a lint or test that stops it from coming back, if one can.
-- **Never change an existing test just to make it pass.** Tell Rick why it fails and let Rick decide.
+- **Ask Rick before changing what an existing test checks,** and say why it fails. Making it wait properly needs no approval. Tell Rick afterwards.
 
 ## Database rules
 
-- Try every change on the beta database first. Its data can be [emptied](docs/cloud.md#beta-setup) at any time, so never keep or convert it for its own sake.
-- When saved data changes form, one migration converts all of it. The app and the database know only the new form, and copies that devices keep offline don’t count.
-- Never break trips on live. Each one still opens after a migration, with all its data.
+- Try every change on the beta database first.
+- Beta’s data can be [emptied](docs/cloud.md#beta-setup) at any time, so never keep or convert it for its own sake. On live, when saved data changes form, one migration converts all of it, and each trip still opens afterwards with all its data. Never support old forms or offline copies.
 - When a rule about trips changes, change it in both the app and the database, and test a wrong trip against both.
 - Ask Rick before touching the live database, each time, and back it up before every change.
 
 ## Release workflow
 
 1. When a change is finished, commit it and push it straight to `codex/beta` without asking. This is Rick’s explicit permission for cloud sessions too, even when a session is assigned its own branch. It does not cover `main`. If you were asked only to review or suggest, report first and change nothing.
-2. Run the related tests while working, and [all checks](README.md#verify-changes) once before pushing. Test only in Chrome, and in Safari’s engine only when Rick asks. Look through your own change for code smells: hooks or functions doing several jobs, copied code, the same fact stored twice, links between tables without an index, and silenced lint rules. Commit only the files that belong to the change. The repository is public, so keep credentials and personal travel details out of it, also out of examples and screenshots.
+2. Run the related tests while working, and [all checks](README.md#verify-changes) once before pushing. Test only in Chrome, and in Safari’s engine only when Rick asks. Commit only the files that belong to the change. The repository is public, so keep credentials and personal travel details out of it, also out of examples and screenshots.
 3. Several sessions push to this branch. Fetch and merge the latest `origin/codex/beta` before pushing, and again if the push is rejected. Never force-push. While a pull request to `main` is open, hold your push, because it would join that release.
 4. After the push, `git rev-list --left-right --count HEAD...origin/codex/beta` shows `0 0` when GitHub has the commit. Check that the GitHub checks pass on it. A newer push cancels them. If that happens, check the run on the newest commit instead.
 5. Check the change on the [beta preview](https://itinit-git-codex-beta-argo-ce75.vercel.app/) once it serves that commit, or say that you couldn’t. Give Rick the link and the commit.
